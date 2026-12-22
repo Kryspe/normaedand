@@ -6,7 +6,7 @@
   <string name="w_label">Tên tiện ích (không bắt buộc)</string>
   <string name="w_profile">Hồ sơ</string>
   <string name="w_follow">Dùng hồ sơ đang hoạt động</string>
-  <string name="w_no_profiles">Đăng nhập vào Baka để xem thời khóa biểu.</string>
+  <string name="w_no_profiles">Đăng nhập vào Tahák để xem thời khóa biểu.</string>
   <string name="w_missing">Hồ sơ đã bị xóa. Hãy chọn hồ sơ khác.</string>
   <string name="w_error">Không thể tải thời khóa biểu. Hãy thử lại.</string>
   <string name="w_retry">Thử lại</string>

@@ -6,7 +6,7 @@
   <string name="w_label">Назва віджета (необов’язково)</string>
   <string name="w_profile">Профіль</string>
   <string name="w_follow">Використовувати активний профіль</string>
-  <string name="w_no_profiles">Увійдіть у Baka, щоб побачити розклад.</string>
+  <string name="w_no_profiles">Увійдіть у Tahák, щоб побачити розклад.</string>
   <string name="w_missing">Профіль видалено. Виберіть інший профіль.</string>
   <string name="w_error">Не вдалося завантажити розклад. Спробуйте ще раз.</string>
   <string name="w_retry">Спробувати ще раз</string>

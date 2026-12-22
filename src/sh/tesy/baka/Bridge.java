@@ -445,7 +445,7 @@ final class Bridge {
     private boolean iconEnabled(PackageManager pm, AppIcons icon) {
         int state = pm.getComponentEnabledSetting(iconComponent(icon));
         return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == AppIcons.ANIME);
+                || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == AppIcons.MINT);
     }
 
     private AppIcons currentAppIcon() {

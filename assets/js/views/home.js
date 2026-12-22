@@ -765,7 +765,7 @@
       var schoolStatus;
       var kids = h('div', { class: 'home-kids chips hscroll' });
       var brand = h('div', { class: 'history-brand' },
-        h('span', { class: 'history-wordmark' }, 'Baka'),
+        h('span', { class: 'history-wordmark' }, 'Tahák'),
         h('span', { class: 'history-caption' }, t('Přehled')));
       var banner = h('div', { class: 'home-alarm-slot' });
       var strip = h('section', { class: calendarHome ? 'db-schedule' : 'card home-today' });

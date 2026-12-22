@@ -87,7 +87,7 @@ pub(crate) fn run_with_permission(core: &Core, now: Option<&str>, manual: bool, 
                     }
                     let marks = channel == "marks";
                     if prefs.private || initial.private {
-                        item["title"] = json!("Baka");
+                        item["title"] = json!("Tahák");
                         item["text"] = json!(t(current["language"].as_str().unwrap_or("en"), "private"));
                         item["private"] = json!(true);
                         item.as_object_mut().unwrap().remove("preset");

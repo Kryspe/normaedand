@@ -9,8 +9,8 @@
     'Pro nastavení vypněte režim pro snímky obrazovky.': ['Turn off screenshot mode to change these settings.', 'Щоб змінити налаштування, вимкніть режим знімків екрана.', 'Tắt chế độ chụp màn hình để thay đổi cài đặt.'],
     'Ve výchozím nastavení použijete šablonu v telefonu. Na výběr máte 7 jazyků i bez AI.': [
       'Drafts use a template on your phone by default. All 7 languages work without AI.',
-      'За замовчуванням Baka створює чернетку за шаблоном на телефоні. Усі 7 мов доступні без ШІ.',
-      'Theo mặc định, Baka dùng mẫu trên điện thoại để soạn nháp. Bạn có thể dùng cả 7 ngôn ngữ mà không cần AI.'
+      'За замовчуванням Tahák створює чернетку за шаблоном на телефоні. Усі 7 мов доступні без ШІ.',
+      'Theo mặc định, Tahák dùng mẫu trên điện thoại để soạn nháp. Bạn có thể dùng cả 7 ngôn ngữ mà không cần AI.'
     ],
     'Odeslání přes Komens není dostupné. Návrh můžete připravit v telefonu bez odeslání.': [
       'Sending through Komens is unavailable. You can still draft a note on this device.',
@@ -20,15 +20,15 @@
     'Nastavení AI (volitelné)': ['AI settings (optional)', 'Налаштування ШІ (необов’язково)', 'Cài đặt AI (tùy chọn)'],
     'Bez poskytovatele': ['No provider connected', 'Постачальника не підключено', 'Chưa kết nối nhà cung cấp'],
     'Nastavení AI se nepodařilo načíst.': ['Could not load AI settings.', 'Не вдалося завантажити налаштування ШІ.', 'Không tải được cài đặt AI.'],
-    'Po potvrzení dostane AI jen jazyk a údaj, za koho píšete (za sebe, dítě, syna nebo dceru). Termín, důvod ani text zprávy jí Baka nepošle.': [
-      'If you confirm, AI gets only the language and who the note is for (yourself, your child, son or daughter). Baka never sends AI the dates, reason or message.',
-      'Після підтвердження ШІ отримає лише мову й те, за кого ви пишете (за себе, дитину, сина чи доньку). Baka не надсилає ШІ дат, причини чи тексту повідомлення.',
-      'Sau khi bạn xác nhận, AI chỉ nhận thông tin về ngôn ngữ và người xin nghỉ (bạn, con, con trai hoặc con gái). Baka không gửi ngày nghỉ, lý do hay nội dung tin nhắn cho AI.'
+    'Po potvrzení dostane AI jen jazyk a údaj, za koho píšete (za sebe, dítě, syna nebo dceru). Termín, důvod ani text zprávy jí Tahák nepošle.': [
+      'If you confirm, AI gets only the language and who the note is for (yourself, your child, son or daughter). Tahák never sends AI the dates, reason or message.',
+      'Після підтвердження ШІ отримає лише мову й те, за кого ви пишете (за себе, дитину, сина чи доньку). Tahák не надсилає ШІ дат, причини чи тексту повідомлення.',
+      'Sau khi bạn xác nhận, AI chỉ nhận thông tin về ngôn ngữ và người xin nghỉ (bạn, con, con trai hoặc con gái). Tahák không gửi ngày nghỉ, lý do hay nội dung tin nhắn cho AI.'
     ],
-    'Baka pro tento účet uloží šifrovaně jedno připojení. Nové nahradí předchozí. Poskytovatel může účtovat poplatky.': [
-      'Baka saves one encrypted connection per account. A new connection replaces the previous one. The provider may charge for use.',
-      'Baka зберігає одне зашифроване підключення на обліковий запис. Нове замінює попереднє. Постачальник може стягувати плату.',
-      'Baka mã hóa và lưu một kết nối cho mỗi tài khoản. Kết nối mới sẽ thay thế kết nối cũ. Nhà cung cấp có thể tính phí.'
+    'Tahák pro tento účet uloží šifrovaně jedno připojení. Nové nahradí předchozí. Poskytovatel může účtovat poplatky.': [
+      'Tahák saves one encrypted connection per account. A new connection replaces the previous one. The provider may charge for use.',
+      'Tahák зберігає одне зашифроване підключення на обліковий запис. Нове замінює попереднє. Постачальник може стягувати плату.',
+      'Tahák mã hóa và lưu một kết nối cho mỗi tài khoản. Kết nối mới sẽ thay thế kết nối cũ. Nhà cung cấp có thể tính phí.'
     ],
     'Poskytovatel AI': ['AI provider', 'Постачальник ШІ', 'Nhà cung cấp AI'],
     'Vyberte poskytovatele': ['Choose a provider', 'Виберіть постачальника', 'Chọn nhà cung cấp'],
@@ -74,10 +74,10 @@
     'Zkontrolujte klíč API.': ['Check the API key.', 'Перевірте ключ API.', 'Kiểm tra khóa API.'],
     'Odpojit': ['Disconnect', 'Від’єднати', 'Ngắt kết nối'],
     'Odpojit poskytovatele?': ['Disconnect provider?', 'Від’єднати постачальника?', 'Ngắt kết nối nhà cung cấp?'],
-    'Baka smaže připojení jen z tohoto účtu v telefonu. Přístup nebo klíč zrušte přímo u poskytovatele.': [
-      'Baka removes the connection only from this account on your phone. Revoke access or the key with the provider.',
-      'Baka видалить підключення лише з цього облікового запису на телефоні. Відкличте доступ або ключ у постачальника.',
-      'Baka chỉ xóa kết nối khỏi tài khoản này trên điện thoại. Hãy thu hồi quyền truy cập hoặc khóa tại nhà cung cấp.'
+    'Tahák smaže připojení jen z tohoto účtu v telefonu. Přístup nebo klíč zrušte přímo u poskytovatele.': [
+      'Tahák removes the connection only from this account on your phone. Revoke access or the key with the provider.',
+      'Tahák видалить підключення лише з цього облікового запису на телефоні. Відкличте доступ або ключ у постачальника.',
+      'Tahák chỉ xóa kết nối khỏi tài khoản này trên điện thoại. Hãy thu hồi quyền truy cập hoặc khóa tại nhà cung cấp.'
     ],
     'Poskytovatel odpojen': ['Provider disconnected', 'Постачальника від’єднано', 'Đã ngắt kết nối nhà cung cấp'],
     'Napsat omluvenku': ['Write an absence note', 'Написати пояснювальну', 'Viết giấy xin phép nghỉ học']
@@ -219,15 +219,15 @@
     var clear = ui.button({ label: 'Odpojit', kind: 'tertiary', cls: 'k-disconnect', onClick: async function () {
       if (!current()) return;
       var yes = await ui.dialog({ title: 'Odpojit poskytovatele?',
-        body: 'Baka smaže připojení jen z tohoto účtu v telefonu. Přístup nebo klíč zrušte přímo u poskytovatele.',
+        body: 'Tahák smaže připojení jen z tohoto účtu v telefonu. Přístup nebo klíč zrušte přímo u poskytovatele.',
         actions: [{ label: 'Zrušit' }, { label: 'Odpojit', kind: 'danger', value: true }] });
       if (yes) submit('clear');
     } });
     var method, attempt;
     var fields = h('div', { class: 'writer-settings' },
-      h('p', { class: 'st-note' }, t('Po potvrzení dostane AI jen jazyk a údaj, za koho píšete (za sebe, dítě, syna nebo dceru). Termín, důvod ani text zprávy jí Baka nepošle.')),
+      h('p', { class: 'st-note' }, t('Po potvrzení dostane AI jen jazyk a údaj, za koho píšete (za sebe, dítě, syna nebo dceru). Termín, důvod ani text zprávy jí Tahák nepošle.')),
       h('div', { class: 'writer-settings k-provider-fields' }, provider.el, url.el, model.el, key.el, client.el, register),
-      h('p', { class: 'st-note' }, t('Baka pro tento účet uloží šifrovaně jedno připojení. Nové nahradí předchozí. Poskytovatel může účtovat poplatky.')),
+      h('p', { class: 'st-note' }, t('Tahák pro tento účet uloží šifrovaně jedno připojení. Nové nahradí předchozí. Poskytovatel může účtovat poplatky.')),
       h('div', { class: 'st-actions col' }, save, signIn, getCode, clear));
     clear.hidden = !status.baseUrl;
     panel.append(fields, error);

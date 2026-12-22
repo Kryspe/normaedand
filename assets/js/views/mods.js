@@ -5,7 +5,7 @@
   var h = BK.util.h;
   var t = BK.t;
   var labels = {
-    'Úpravy Baka': ['Baka Mods', 'Моди Baka', 'Bản mod Baka'],
+    'Úpravy Taháku': ['Tahák Mods', 'Моди Tahák', 'Bản mod Tahák'],
     'Skrytá známka': ['Hidden mark', 'Прихована оцінка', 'Điểm đã ẩn'],
     'Nástroje': ['Tools', 'Інструменти', 'Công cụ'],
     'Nouzový režim úprav': ['Mod safe mode', 'Безпечний режим модів', 'Chế độ an toàn cho bản mod'],
@@ -361,7 +361,7 @@
     };
   }
 
-  BK.route('#/mods', { title: 'Úpravy Baka', cls: 'st mods', subtitle: false, render: render });
+  BK.route('#/mods', { title: 'Úpravy Taháku', cls: 'st mods', subtitle: false, render: render });
   function visit(id) {
     return function (el) {
       var m = BK.visibleModules().find(function (item) { return item.id === id; });
@@ -379,14 +379,14 @@
     function (el) { el.appendChild(ui.list([ui.row({ title: t('Účty'), href: '#/ucty' })])); });
   add('appLock', 'privacy', 'AppLock', BK.ios ? [
     'Při otevření a návratu do aplikace vyžaduje Face ID, Touch ID nebo kód zařízení.',
-    'Require Face ID, Touch ID or your passcode when opening or returning to Baka.',
+    'Require Face ID, Touch ID or your passcode when opening or returning to Tahák.',
     'Під час відкриття та повернення потрібні Face ID, Touch ID або код пристрою.',
-    'Yêu cầu Face ID, Touch ID hoặc mật mã khi mở hay quay lại Baka.'
+    'Yêu cầu Face ID, Touch ID hoặc mật mã khi mở hay quay lại Tahák.'
   ] : [
     'Při otevření a návratu do aplikace vyžaduje biometrii nebo zámek obrazovky. Blokuje snímky obrazovky.',
-    'Require biometrics or your device credential when opening or returning to Baka. Blocks screenshots.',
+    'Require biometrics or your device credential when opening or returning to Tahák. Blocks screenshots.',
     'Під час відкриття та повернення потрібні біометрія чи код пристрою. Знімки екрана заблоковано.',
-    'Yêu cầu sinh trắc học hoặc mã khóa thiết bị khi mở hay quay lại Baka. Chặn ảnh chụp màn hình.'
+    'Yêu cầu sinh trắc học hoặc mã khóa thiết bị khi mở hay quay lại Tahák. Chặn ảnh chụp màn hình.'
   ], function (el) {
     el.append(h('p', { class: 'st-note' }, t(BK.ios ? 'Zámek skryje obsah oznámení a náhled aplikace. Snímkům obrazovky nezabrání.' : 'Widgety a oznámení zůstávají mimo zámek aplikace.')),
       ui.list([ui.row({ title: t('Zamknout nyní'), onClick: function () {

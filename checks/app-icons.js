@@ -35,9 +35,9 @@
   for (var button of buttons) {
     await choose(button);
     var id = button.dataset.id;
-    assert(selected() === id && BK.setting('appIcon', 'anime') === id, 'Icon selection was not committed: ' + id);
+    assert(selected() === id && BK.setting('appIcon', 'mint') === id, 'Icon selection was not committed: ' + id);
     var saved = await BK.native.settings();
-    assert((saved.appIcon || 'anime') === id, 'Icon selection was not persisted: ' + id);
+    assert((saved.appIcon || 'mint') === id, 'Icon selection was not persisted: ' + id);
     var image = button.querySelector('img');
     if (!image.complete) await new Promise(function (resolve, reject) { image.onload = resolve; image.onerror = reject; });
     assert(image.naturalWidth > 0, 'Icon artwork did not load: ' + id);
@@ -50,7 +50,7 @@
   try {
     BK.native.setSetting = function () { return Promise.resolve({ ok: false, error: 'fixture refusal' }); };
     await choose(target);
-    assert(selected() === before && BK.setting('appIcon', 'anime') === before, 'A refused icon change replaced the active choice');
+    assert(selected() === before && BK.setting('appIcon', 'mint') === before, 'A refused icon change replaced the active choice');
     assert((await BK.native.settings()).appIcon === before, 'A refused icon change altered persisted selection');
   } finally {
     BK.native.setSetting = setter;

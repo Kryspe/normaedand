@@ -65,7 +65,7 @@ extension BakaController: WKScriptMessageHandlerWithReply {
             return true
         case ("settings", 0):
             guard var settings = await Core.request(["cmd": name]) as? [String: Any] else { return failure("unavailable") }
-            settings["appIcon"] = UIApplication.shared.alternateIconName ?? "anime"
+            settings["appIcon"] = UIApplication.shared.alternateIconName ?? "mint"
             return settings
         case ("setSetting", 2):
             let key = a[0]
@@ -120,9 +120,9 @@ extension BakaController: WKScriptMessageHandlerWithReply {
         guard let id = try? JSONDecoder().decode(String.self, from: Data(json.utf8)),
               let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any],
               let alternatives = icons["CFBundleAlternateIcons"] as? [String: Any],
-              id == "anime" || alternatives[id] != nil, app.supportsAlternateIcons else { return failure("unsupported") }
+              id == "mint" || alternatives[id] != nil, app.supportsAlternateIcons else { return failure("unsupported") }
         do {
-            let next = id == "anime" ? nil : id
+            let next = id == "mint" ? nil : id
             if app.alternateIconName != next { try await app.setAlternateIconName(next) }
             return ["ok": true]
         } catch { return failure(error.localizedDescription) }

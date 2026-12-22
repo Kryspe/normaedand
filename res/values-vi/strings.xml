@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="unlock_baka">Mở khóa Baka</string>
+  <string name="unlock_baka">Mở khóa Tahák</string>
   <string name="enable_lock">Bật khóa ứng dụng</string>
   <string name="disable_lock">Tắt khóa ứng dụng</string>
   <string name="pause_lock">Tạm dừng khóa và tất cả bản mod</string>

@@ -342,7 +342,7 @@
           h('div', { class: 'day-tools' }, actionsEl, search, refresh)));
       } else {
         if (badge && family !== 'baka') who.prepend(badge);
-        var title = modern ? h('h1', { class: 'baka-home-title' }, 'Baka') : null;
+        var title = modern ? h('h1', { class: 'baka-home-title' }, 'Tahák') : null;
         bar.appendChild(h('div', { class: 'bar-row' },
           iconButton('menu-2', 'Menu', function () { drawer.open(); }), h('div', { class: 'grow' }, title, attendance),
           actionsEl, search, refresh, who));
@@ -1319,7 +1319,7 @@
           BK.quickSwitcher();
         } }, h('span', { class: 'drow-ic' }, icon('search', 22)), h('span', { class: 'drow-label' }, 'QuickSwitcher')) : null,
         mods, h('div', { class: 'drawer-sep' }),
-        link('#/mods', 'adjustments', 'Úpravy Baka'), link('#/nastaveni', 'settings', 'Nastavení')));
+        link('#/mods', 'adjustments', 'Úpravy Taháku'), link('#/nastaveni', 'settings', 'Nastavení')));
     }
   };
 

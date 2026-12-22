@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="unlock_baka">Розблокувати Baka</string>
+  <string name="unlock_baka">Розблокувати Tahák</string>
   <string name="enable_lock">Увімкнути блокування</string>
   <string name="disable_lock">Вимкнути блокування</string>
   <string name="pause_lock">Призупинити блокування та всі моди</string>

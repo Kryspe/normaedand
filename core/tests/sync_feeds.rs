@@ -272,7 +272,7 @@ fn private_notifications_never_include_account_or_message_templates() {
     push(&mut mail["Messages"], json!({"Id":"4", "Sender":{"Name":"Teacher"}, "Title":"Secret"}));
     server.route("POST /api/3/komens/messages/received", 200, &mail.to_string());
     let n = &of_channel(&sync(&core, "2026-10-05T07:15"), "komens")[0];
-    assert_eq!(n["title"], "Baka");
+    assert_eq!(n["title"], "Tahák");
     assert!(!n["text"].as_str().unwrap().contains("Secret"));
     assert!(n.get("preset").is_none());
     assert_eq!(n["route"], "#/komens/prijate/4");

@@ -401,7 +401,7 @@
         BK.ui.icon('language', 20), h('span', null, (BK.lang || 'cs').toUpperCase())));
 
     var heading = once ? 'Jednorázové přihlášení' : canClose ? 'Nový účet' : 'Přihlášení';
-    var hero = h('div', { class: 'lg-hero' }, mark(40), h('div', { class: 'lg-brand' }, 'Baka'));
+    var hero = h('div', { class: 'lg-hero' }, mark(40), h('div', { class: 'lg-brand' }, 'Tahák'));
     top.querySelector('.grow').appendChild(hero);
 
     var schoolBody = h('div', { class: 'lg-school' });

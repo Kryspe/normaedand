@@ -124,7 +124,7 @@
             ui.row({ href: '#/ucty', lead: ui.profileAvatar(BK.profile, 48), title: name || t('Účty'),
               meta: !BK.mod('privacy') && BK.profile.schoolName, cls: 'school-profile' }),
             ui.row({ href: '#/nastaveni', icon: 'settings', title: t('Nastavení') }),
-            ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Baka') }),
+            ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Taháku') }),
             ui.row({ href: '#/vzhled', icon: 'palette', title: t('Vzhled') })
           ]));
         }
@@ -141,8 +141,8 @@
           el.append(ui.list([ui.row({ href: '#/o-aplikaci', icon: 'info-circle', title: t('O aplikaci') })]));
           return;
         }
-        el.append(ui.section('Baka'), ui.list([
-          ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Baka') }),
+        el.append(ui.section('Tahák'), ui.list([
+          ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Taháku') }),
           ui.row({ href: '#/ucty', icon: 'user-circle', title: t('Účty'), meta: BK.mod('privacy') ? BK.maskedName(BK.profile) : BK.user.name() }),
           ui.row({ href: '#/vzhled', icon: 'palette', title: t('Vzhled') }),
           ui.row({ href: '#/nastaveni', icon: 'settings', title: t('Nastavení') }),

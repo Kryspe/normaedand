@@ -32,7 +32,7 @@
     'Ukládání pro tento účet se zastaví. Školní data zůstanou beze změny.': ['Saving stops for this account. School records on the server stay unchanged.', 'Збереження для цього облікового запису припиниться. Записи на сервері школи не зміняться.', 'Ứng dụng sẽ ngừng lưu cho tài khoản này. Hồ sơ trên máy chủ của trường không thay đổi.'],
     'Moje aktivita': ['My activity', 'Мої дії', 'Hoạt động của tôi'],
     'Zaznamenávat moje přístupy': ['Log my activity', 'Записувати мої дії', 'Ghi lại hoạt động của tôi'],
-    'Jen tento účet v Baka na tomto zařízení. Ukládá čas, obrazovku, ID zprávy, název souboru nebo export.': ['Only this account in Baka on this device. Logs the time, screen, message ID, file name or export.', 'Лише цей обліковий запис у Baka на цьому пристрої. Записує час, екран, ID повідомлення, назву файлу або експорт.', 'Chỉ tài khoản này trong Baka trên thiết bị này. Ghi thời gian, màn hình, mã tin nhắn, tên tệp hoặc lần xuất.'],
+    'Jen tento účet v Taháku na tomto zařízení. Ukládá čas, obrazovku, ID zprávy, název souboru nebo export.': ['Only this account in Tahák on this device. Logs the time, screen, message ID, file name or export.', 'Лише цей обліковий запис у Tahák на цьому пристрої. Записує час, екран, ID повідомлення, назву файлу або експорт.', 'Chỉ tài khoản này trong Tahák trên thiết bị này. Ghi thời gian, màn hình, mã tin nhắn, tên tệp hoặc lần xuất.'],
     'Vymazat protokol přístupů?': ['Clear the access log?', 'Очистити журнал доступу?', 'Xóa nhật ký truy cập?'],
     'Žádné zaznamenané přístupy.': ['No activity logged yet.', 'Дій ще не записано.', 'Chưa ghi nhận hoạt động nào.'],
     'Zobrazená obrazovka': ['Viewed', 'Переглянуто', 'Đã xem'],
@@ -498,7 +498,7 @@
       }
       var mine = activity(db);
       var toggle = ui.toggle({ label: 'Zaznamenávat moje přístupy', checked: !!mine.logging,
-        meta: 'Jen tento účet v Baka na tomto zařízení. Ukládá čas, obrazovku, ID zprávy, název souboru nebo export.',
+        meta: 'Jen tento účet v Taháku na tomto zařízení. Ukládá čas, obrazovku, ID zprávy, název souboru nebo export.',
         onChange: function (on) {
           if (!current() || archive() !== db || mine !== activity(db)) return;
           mine.logging = on;
@@ -586,8 +586,8 @@
 
   BK.mods.add(id, 'grades', 'Školní záznamy', [
     'Uchovejte známky, vysvědčení, absenci a zprávy Komens i po změně pololetí. Volitelně můžete zaznamenávat svou aktivitu v aplikaci.',
-    'Keep marks, report cards, attendance and Komens messages across terms. You can also log your own activity in Baka.',
-    'Зберігайте оцінки, табелі, відвідування та повідомлення Komens за різні семестри. За бажанням записуйте свої дії в Baka.',
-    'Lưu điểm, học bạ, chuyên cần và tin nhắn Komens qua các học kỳ. Bạn cũng có thể ghi lại hoạt động của mình trong Baka.'
+    'Keep marks, report cards, attendance and Komens messages across terms. You can also log your own activity in Tahák.',
+    'Зберігайте оцінки, табелі, відвідування та повідомлення Komens за різні семестри. За бажанням записуйте свої дії в Tahák.',
+    'Lưu điểm, học bạ, chuyên cần và tin nhắn Komens qua các học kỳ. Bạn cũng có thể ghi lại hoạt động của mình trong Tahák.'
   ], render);
 })();

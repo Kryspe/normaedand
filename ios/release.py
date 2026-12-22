@@ -16,7 +16,7 @@ ipa = folder / 'baka.ipa'
 app = 'Payload/Baka.app/'
 with ZipFile(ipa) as archive:
     info = plistlib.loads(archive.read(app + 'Info.plist'))
-    if info['CFBundleIdentifier'] != 'sh.tesy.baka' or info['CFBundleSupportedPlatforms'] != ['iPhoneOS'] or info['UIDeviceFamily'] != [1]:
+    if info['CFBundleIdentifier'] != 'io.github.kryspe.tahak' or info['CFBundleSupportedPlatforms'] != ['iPhoneOS'] or info['UIDeviceFamily'] != [1]:
         sys.exit('Expected the Baka iPhone device build')
     if len(info['CFBundleIcons']['CFBundleAlternateIcons']) != 8:
         sys.exit('Missing alternative icons')
@@ -28,7 +28,7 @@ with ZipFile(ipa) as archive:
 
 version = info['CFBundleShortVersionString']
 build = info['CFBundleVersion']
-repo = 'https://github.com/ItsTesy/baka'
+repo = 'https://github.com/Kryspe/tahak'
 base = f'{repo}/releases/download/ios-{version}/'
 source = ios.parent / 'altstore.json'
 previous = json.loads(source.read_text())['apps'][0]['versions'] if source.exists() else []
@@ -48,15 +48,15 @@ shots = {attachment['suggestedHumanReadableName'].split('_')[0]: attachment['exp
 previews = ['today', 'week', 'marks']
 for screen in previews:
     shutil.copyfile(screens / Path(shots[screen]).name, folder / f'{screen}.png')
-shutil.copyfile(ios / 'Generated/Icons.xcassets/anime.appiconset/icon.png', folder / 'icon.png')
+shutil.copyfile(ios / 'Generated/Icons.xcassets/mint.appiconset/icon.png', folder / 'icon.png')
 
 listing = {
     'name': info['CFBundleDisplayName'],
     'bundleIdentifier': info['CFBundleIdentifier'],
-    'developerName': 'tesy',
+    'developerName': 'Kryspe, based on Baka by tesy',
     'localizedDescription': 'An unofficial Bakaláři app for students and parents. Check your timetable, marks, homework and Komens messages. Requires a school account.',
     'iconURL': base + 'icon.png',
-    'tintColor': '#0078BF',
+    'tintColor': '#5FE0C0',
     'screenshots': [base + name + '.png' for name in previews],
     'versions': [current] + [v for v in previous if v['version'] != version],
     'appPermissions': {
@@ -64,11 +64,11 @@ listing = {
         'privacy': {k: v for k, v in info.items() if k.endswith('UsageDescription')},
     },
 }
-feed = {'name': 'Baka', 'website': repo, 'apps': [listing], 'news': []}
+feed = {'name': 'Tahák', 'website': repo, 'apps': [listing], 'news': []}
 (folder / 'altstore.json').write_text(json.dumps(feed, indent=2, ensure_ascii=False) + '\n')
 digest = hashlib.sha256()
 with ipa.open('rb') as binary:
     for chunk in iter(lambda: binary.read(1 << 20), b''):
         digest.update(chunk)
 (folder / 'baka.ipa.sha256').write_text(f'{digest.hexdigest()}  {ipa.name}\n')
-print(f'Baka {version} ({build}), iOS {info["MinimumOSVersion"]}+, {digest.hexdigest()}')
+print(f'Tahák {version} ({build}), iOS {info["MinimumOSVersion"]}+, {digest.hexdigest()}')

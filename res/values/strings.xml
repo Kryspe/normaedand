@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">Baka</string>
-  <string name="unlock_baka">Odemknout Baka</string>
+  <string name="app_name">Tahák</string>
+  <string name="unlock_baka">Odemknout Tahák</string>
   <string name="enable_lock">Zapnout zámek aplikace</string>
   <string name="disable_lock">Vypnout zámek aplikace</string>
   <string name="pause_lock">Pozastavit zámek i všechny úpravy</string>

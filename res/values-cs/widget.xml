@@ -6,7 +6,7 @@
   <string name="w_label">Název widgetu (nepovinný)</string>
   <string name="w_profile">Profil</string>
   <string name="w_follow">Použít právě aktivní profil</string>
-  <string name="w_no_profiles">Pro zobrazení rozvrhu se přihlaste v aplikaci Baka.</string>
+  <string name="w_no_profiles">Pro zobrazení rozvrhu se přihlaste v aplikaci Tahák.</string>
   <string name="w_missing">Profil byl odebrán. Vyberte jiný profil.</string>
   <string name="w_error">Rozvrh nelze načíst. Zkuste to znovu.</string>
   <string name="w_retry">Zkusit znovu</string>

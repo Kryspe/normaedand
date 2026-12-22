@@ -15,14 +15,14 @@
     'Vybrat kalendář': ['Choose calendar', 'Вибрати календар', 'Chọn lịch'],
     'Vybraný kalendář může údaje sdílet s dalšími lidmi nebo synchronizovat online.': ['The calendar you choose may share event details with others or sync them online.', 'Вибраний календар може показувати події іншим людям або синхронізувати їх онлайн.', 'Lịch bạn chọn có thể chia sẻ chi tiết sự kiện với người khác hoặc đồng bộ lên mạng.'],
     'Synchronizovat teď': ['Sync now', 'Синхронізувати зараз', 'Đồng bộ ngay'],
-    'Při obnovení dat v aplikaci': ['Sync when Baka refreshes', 'Синхронізувати під час оновлення даних у Baka', 'Đồng bộ khi Baka làm mới dữ liệu'],
+    'Při obnovení dat v aplikaci': ['Sync when Tahák refreshes', 'Синхронізувати під час оновлення даних у Tahák', 'Đồng bộ khi Tahák làm mới dữ liệu'],
     'Synchronizace upraví i zruší dříve exportované události z vybraných zdrojů. Ostatní ponechá.': ['Sync updates or removes events previously exported from the selected sources. Other events stay in place.', 'Синхронізація оновить або видалить раніше експортовані події з вибраних джерел. Інші події залишаться.', 'Đồng bộ sẽ cập nhật hoặc xóa các sự kiện đã xuất từ nguồn đã chọn. Các sự kiện khác vẫn giữ nguyên.'],
     'Odstranit exportované události': ['Remove exported events', 'Видалити експортовані події', 'Xóa sự kiện đã xuất'],
     'Vypnout synchronizaci a odstranit z tohoto kalendáře všechny události tohoto profilu od dneška?': ['Stop syncing and remove all events exported by this profile from today onward in this calendar?', 'Вимкнути синхронізацію та видалити з цього календаря всі події, експортовані з цього профілю, від сьогодні?', 'Tắt đồng bộ và xóa khỏi lịch này mọi sự kiện hồ sơ này đã xuất từ hôm nay trở đi?'],
     'Uloženo: {n} · odstraněno: {r}': ['Saved: {n} · removed: {r}', 'Збережено: {n} · видалено: {r}', 'Đã lưu: {n} · đã xóa: {r}'],
     'Přístup ke kalendáři chybí. Povolte ho v nastavení Androidu.': ['Allow calendar access in Android settings.', 'Дозвольте доступ до календаря в налаштуваннях Android.', 'Cho phép truy cập lịch trong cài đặt Android.'],
     'Přidejte v Androidu kalendář, do kterého můžete zapisovat.': ['Add a writable calendar in Android.', 'Додайте в Android календар, який можна редагувати.', 'Thêm lịch có thể chỉnh sửa trong Android.'],
-    'V nastavení iOS povolte aplikaci Baka plný přístup ke kalendářům.': ['In iOS Settings, give Baka full access to calendars.', 'У налаштуваннях iOS надайте Baka повний доступ до календарів.', 'Trong Cài đặt iOS, hãy cho phép Baka truy cập đầy đủ vào lịch.'],
+    'V nastavení iOS povolte aplikaci Tahák plný přístup ke kalendářům.': ['In iOS Settings, give Tahák full access to calendars.', 'У налаштуваннях iOS надайте Tahák повний доступ до календарів.', 'Trong Cài đặt iOS, hãy cho phép Tahák truy cập đầy đủ vào lịch.'],
     'V aplikaci Kalendář přidejte kalendář, do kterého můžete zapisovat.': ['In the Calendar app, add a calendar you can edit.', 'У програмі «Календар» додайте календар, який можна редагувати.', 'Trong ứng dụng Lịch, hãy thêm lịch mà bạn có thể chỉnh sửa.'],
     'Kalendář není dostupný. Vyberte jiný.': ['Calendar unavailable. Choose another one.', 'Календар недоступний. Виберіть інший.', 'Không thể dùng lịch này. Hãy chọn lịch khác.'],
     'Chybí aktuální data. Před exportem je znovu načtěte.': ['Some data is missing or out of date. Reload before exporting.', 'Частина даних відсутня або застаріла. Оновіть їх перед експортом.', 'Một số dữ liệu bị thiếu hoặc đã cũ. Hãy tải lại trước khi xuất.'],
@@ -311,7 +311,7 @@
     }
     function report(r) {
       if (!r || !r.ok) status.textContent = t(r && r.error === 'denied' ?
-        (BK.ios ? 'V nastavení iOS povolte aplikaci Baka plný přístup ke kalendářům.' : 'Přístup ke kalendáři chybí. Povolte ho v nastavení Androidu.') :
+        (BK.ios ? 'V nastavení iOS povolte aplikaci Tahák plný přístup ke kalendářům.' : 'Přístup ke kalendáři chybí. Povolte ho v nastavení Androidu.') :
         r && r.error === 'calendar_unavailable' ? 'Kalendář není dostupný. Vyberte jiný.' : 'Export se nezdařil. Zkuste to znovu.');
       else if (r.changed != null) status.textContent = t('Uloženo: {n} · odstraněno: {r}', { n: r.changed, r: r.removed });
       else status.textContent = '';
