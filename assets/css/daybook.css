@@ -593,6 +593,6 @@ html[data-ui="modern"][data-family="baka"] .k-cards:has(.k-card) { border: 1px s
   --radius-tab: 6px;
 }
 html[data-theme^="daybook-teal-"][data-family="daybook"] { --control-radius: 6px; }
-html[data-theme^="daybook-teal-"] :is(.db-tile b, .db-grade, .baka-home-title, .bar-title, .db-date h2, .db-date time, .db-days b, .db-row time, .db-room, .db-subject > b, .db-when, .db-heading h3, .zn-savg, .abs-big) { font-family: var(--font-mono); letter-spacing: -.03em; }
+html[data-theme^="daybook-teal-"] :is(.db-tile b, .db-grade, .baka-home-title, .bar-title, .db-date h2, .db-date time, .db-days b, .db-row time, .db-room, .db-subject > b, .db-when, .db-heading h3, .zn-savg, .abs-big):not([data-family]:not(html, [data-theme^="daybook-teal-"]) *) { font-family: var(--font-mono); letter-spacing: -.03em; }
 html[data-theme^="daybook-teal-"] .db-days > * { border: 1px solid var(--border-soft); }
 html[data-theme^="daybook-teal-"] .db-days [aria-pressed="true"] { border-color: var(--accent); }
