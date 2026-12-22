@@ -39,3 +39,11 @@ test('absence shows the subject closest to its own limit, not just the highest p
   assert.equal(worst.over, true);
   assert.equal(home.worstAbsence({}), null);
 });
+
+test('absence percentage stays hidden unless the school allows it', () => {
+  let allowed = false;
+  BK.user = { data: { EnabledModules: [] }, hasRight: (module, right) => allowed && module === 'Absence' && right === 'ShowAbsencePercentage' };
+  assert.equal(home.absenceHidden(), true);
+  allowed = true;
+  assert.equal(home.absenceHidden(), false);
+});

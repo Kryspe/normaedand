@@ -62,7 +62,7 @@
       }
       var colors = BK.themes.palettes(family.id).length ? BK.themes.palettes(family.id) : [family];
       for (var color of colors) {
-        if (family.id === 'material') {
+        if (color !== family) {
           Array.from(document.querySelectorAll('.vz-colors button')).find(function (c) { return c.textContent === color.label; }).click();
         }
         for (var p of presets.filter(function (p) { return p.group === color.group; })) {

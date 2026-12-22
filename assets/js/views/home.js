@@ -682,7 +682,11 @@
     return worst;
   }
 
-  BK.homeData = { latestMarks: latestMarks, openHomework: openHomework, worstAbsence: worstAbsence };
+  BK.homeData = { latestMarks: latestMarks, openHomework: openHomework, worstAbsence: worstAbsence, absenceHidden: absenceHidden };
+
+  function absenceHidden() {
+    return !!BK.user.data.EnabledModules && !BK.user.hasRight('Absence', 'ShowAbsencePercentage');
+  }
 
   function glance(row, mods, data) {
     var tiles = {
@@ -707,7 +711,7 @@
     };
     row.replaceChildren.apply(row, Object.keys(tiles).map(function (id) {
       var m = mods.find(function (item) { return item.id === id; });
-      if (!m) return null;
+      if (!m || (id === 'absence' && absenceHidden())) return null;
       var x = tiles[id]();
       return h('a', { class: 'db-tile' + (x[3] ? ' over' : ''), href: m.route }, h('span', null, t(x[0])), h('b', null, x[1] || '–'), h('small', null, x[2] || ''));
     }).filter(Boolean));
