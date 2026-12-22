@@ -2002,7 +2002,7 @@
   };
 
   function formKey(mode, query) {
-    return JSON.stringify([mode, query.id, query.local, query.type, query.rt, query.to, query.box]);
+    return JSON.stringify([mode, query.id, query.local, query.type, query.rt, query.to, query.box].concat(query.date || []));
   }
 
   // A one-time account may hand text to the next screen, never to settings or the URL.
@@ -2130,7 +2130,7 @@
     var S = {
       types: [], type: null, rtype: null, recips: [], title: '', lifetime: 'ToRemoval', dateFrom: u.isoDate(), dateTo: u.isoDate(),
       range: 'wholeDay', timeFrom: '08:00', timeTo: '09:00', hourFrom: null, hourTo: null, rating: null,
-      flags: { RequireConfirmation: false, EmailNotification: false, CopyForClassTeacher: false, CopyForParent: false, CopyForStudent: false, CopyForDirector: false },
+      flags: { RequireConfirmation: false, EmailNotification: mode !== 'edit' && mode !== 'concept' && !!BK.setting('komens.email', false), CopyForClassTeacher: false, CopyForParent: false, CopyForStudent: false, CopyForDirector: false },
       asDirector: false, atts: [], conceptId: null, localId: mode === 'concept' ? query.local || null : null, prev: null, editId: mode === 'edit' ? query.id : null,
       draftDate: null, html: ''
     };
@@ -3157,6 +3157,16 @@
       box.appendChild(err);
       if (writerRole()) box.appendChild(BK.ui.button({ label: 'Návrh omluvenky', kind: modern && localOnly ? 'primary' : 'secondary', icon: 'pencil', onClick: openWriter }));
     }
+    function renderEmail() {
+      var ty = curType();
+      sec('email').replaceChildren.apply(sec('email'), ty && ty.ShowEmailNotification ? [BK.ui.toggle({
+        label: 'Upozornit přijemce emailem', checked: S.flags.EmailNotification, onChange: function (v) {
+          S.flags.EmailNotification = v;
+          if (!owner.temporary && mode !== 'edit') BK.setSetting('komens.email', v);
+          touch();
+        }
+      }).el] : []);
+    }
     function renderFlags() {
       var box = sec('flags');
       box.textContent = '';
@@ -3167,11 +3177,8 @@
       function cb(label, k) {
         items.push(option({ label: label, checked: !!S.flags[k], onChange: function (v) { S.flags[k] = v; touch(); } }).el);
       }
-      if (mode === 'edit') {
-        if (ty && ty.ShowEmailNotification) cb('Upozornit přijemce emailem', 'EmailNotification');
-      } else {
+      if (mode !== 'edit') {
         if (ty && ty.ShowConfirmation) cb('S potvrzením', 'RequireConfirmation');
-        if (ty && ty.ShowEmailNotification) cb('Upozornit přijemce emailem', 'EmailNotification');
         if (rt && rt.ShowCopyForClassTeacher) cb('Kopie třídnímu učiteli', 'CopyForClassTeacher');
         if (rt && rt.ShowCopyForParent) cb('Kopie rodiči žáka', 'CopyForParent');
         if (rt && rt.ShowCopyForStudent) cb('Kopie žákovi', 'CopyForStudent');
@@ -3248,6 +3255,7 @@
       renderTitle();
       renderRating();
       renderDates();
+      renderEmail();
       renderFlags();
       renderAtts();
       renderPrev();
@@ -3334,7 +3342,7 @@
       titleField.value(S.title);
       editor.innerHTML = S.html || '';
       var replyInfo = mode === 'reply' && S.prev ? h('div', { class: 'k-replyinfo label' }, BK.ui.icon('send', 16), h('span', null, t('Odpověď na zprávu: {t}', { t: S.prev.Title || oneLine(S.prev.Text).slice(0, 60) }))) : null;
-      var main = BK.ui.card(h('div', { class: 'stack' }, replyInfo, sec('type'), sec('recips'), titleField.el, sec('rating'), sec('dates')), { cls: 'k-fcard k-envelope' });
+      var main = BK.ui.card(h('div', { class: 'stack' }, replyInfo, sec('type'), sec('recips'), titleField.el, sec('rating'), sec('dates'), sec('email')), { cls: 'k-fcard k-envelope' });
       var text = BK.ui.card(modern ? [editor, editorErr, toolbar()] : [h('div', { class: 'k-flabel' }, t('Text zprávy')), toolbar(), editor, editorErr], { cls: 'k-fcard k-textcard' });
       var opt = BK.ui.card(h('div', { class: 'stack' }, sec('flags'), sec('atts')), { cls: 'k-fcard k-optcard' });
       var prev = BK.ui.card(sec('prev'), { cls: 'k-fcard k-prevcard' });
@@ -3494,6 +3502,11 @@
       if (query.type) S.type = String(query.type).toUpperCase();
       if (query.rt) S.rtype = query.rt;
       if (query.to) S.recips = String(query.to).split(',');
+      var absent = /^\d{4}-\d\d-\d\d$/.test(query.date) && u.parseDay(query.date);
+      if (absent && u.isoDate(absent) === query.date) {
+        S.dateFrom = S.dateTo = query.date;
+        S.title = 'Absence ' + absent.getDate() + '. ' + (absent.getMonth() + 1) + '. ' + absent.getFullYear(); // the school reads this, so it stays Czech
+      }
       start = loadTypes(false).then(function () {
         if (owner.active() && query.type && S.type !== String(query.type).toUpperCase()) BK.ui.toast(t('K tomuto typu zpráv vám škola neudělila přístup'));
       });

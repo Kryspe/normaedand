@@ -302,3 +302,8 @@ html[data-ui="modern"] .abs-form-cur { color: var(--text-2); font-size: calc(15p
   .abs-gc-check { transition: transform .16s var(--ease), opacity .12s; }
   .abs-gc:not(.sel) .abs-gc-check { transform: scale(.75); }
 }
+
+.abs-excuse { margin-bottom: 20px; }
+.abs-excuse .row-value, .abs-go { color: var(--accent); font-weight: 560; }
+.abs-go { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-self: end; font-size: calc(15px * var(--fs)); }
+a.abs-drow:active { background: var(--surface-2); }

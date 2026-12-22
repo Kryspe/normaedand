@@ -720,3 +720,24 @@ test('Emergency distinguishes service failures from idle and scopes confirmed sa
   await tick();
   assert.equal(writes.length, 2);
 });
+
+test('an excuse link fills in its day, ignores a bad date, and the email choice is remembered', async () => {
+  for (const [date, title] of [['2026-12-15', 'Absence 15. 12. 2026'], ['2026-02-31', '']]) {
+    const { BK, controls, render, settings } = app();
+    BK.ui.toggle = BK.ui.checkbox;
+    BK.util.parseDay = v => new Date(v + 'T00:00:00');
+    BK.util.isoDate = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    BK.api.get = async () => ({ data: { MessageTypes: [{ Abbreviation: 'OMLUVENKA', HasTitle: true, ShowEmailNotification: true,
+      RecipientsTypes: [{ Code: 'TU', TypeOfSelection: 'ZERO' }] }] } });
+    await render('#/komens/nova', { type: 'OMLUVENKA', date });
+    assert.equal(controls.get('Upozornit přijemce emailem').checked, false);
+    controls.get('Upozornit přijemce emailem').onChange(true);
+    await render('#/komens');
+    const { state } = Object.values(settings['komens.draft.a'])[0];
+    assert.equal(state.title, title);
+    assert.equal(state.dateFrom === date, !!title);
+    assert.equal(state.dateTo, state.dateFrom);
+    await render('#/komens/nova', { type: 'OMLUVENKA' });
+    assert.equal(controls.get('Upozornit přijemce emailem').checked, true);
+  }
+});

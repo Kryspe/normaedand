@@ -119,7 +119,7 @@ if (teacher) {
   }
   fixture('/subjects', { Subjects: week.Subjects.map(s => ({ SubjectID: s.Id, SubjectName: s.Name,
     SubjectAbbrev: s.Abbrev, TeacherID: instructors.get(s).Id, TeacherName: instructors.get(s).Name })) });
-  fixture('/absence/student', { PercentageThreshold: 25, Absences: [{ Date: date(monday - 7), Ok: 2 }],
+  fixture('/absence/student', { PercentageThreshold: 25, Absences: [{ Date: date(monday - 7), Ok: 2 }, { Date: date(monday - 5), Unsolved: 2 }, { Date: date(monday - 11), Missed: 1, Ok: 3 }],
     AbsencesPerSubject: week.Subjects.map(s => ({ SubjectName: s.Name, SubjectId: s.Id,
       Base: [math, english].includes(s) ? 1 : 0, LessonsCount: 6 * schedule.filter(day => day.includes(s)).length })) });
 }
@@ -204,13 +204,13 @@ const event = { Id: 'E1', Title: 'Turnaj ve florbalu', Description: 'Sraz týmů
 fixture('/events', { Events: [event] });
 fixture('/events/my', { Events: [event] });
 const regular = {
-  Abbreviation: 'OBECNA', Name: 'Obecná zpráva', HasTitle: true,
+  Abbreviation: 'OBECNA', Name: 'Obecná zpráva', HasTitle: true, ShowEmailNotification: true,
   RecipientsTypes: [{ Code: 'U', Name: 'Učitel', TypeOfSelection: 'ONE',
     Recipients: week.Teachers.filter(t => !teacher || t !== week.Teachers[0]).map(t => ({ Code: t.Id, Name: t.Name })) }]
 };
 const messageTypes = [regular];
 if (!teacher) messageTypes.push({
-  Abbreviation: 'OMLUVENKA', Name: 'Omluvenka', HasTitle: true,
+  Abbreviation: 'OMLUVENKA', Name: 'Omluvenka', HasTitle: true, ShowEmailNotification: true,
   RecipientsTypes: [{ Code: 'TU', Name: 'Třídní učitelka', TypeOfSelection: 'ZERO' }]
 });
 fixture('/komens/message-types?asDirector=false', { MessageTypes: messageTypes });

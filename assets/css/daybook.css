@@ -661,3 +661,7 @@ html[data-ui="modern"] .tt-fit :is(.tt-hh.abs, .tt-cell.abs) { grid-row: 1; grid
 }
 html[data-theme^="daybook-teal-"][data-family="daybook"] { --control-radius: 6px; }
 html[data-theme^="daybook-teal-"] :is(.baka-home-title, .db-date time, .db-row time, .db-room, .db-subject > b, .db-marks b, .db-line b, .zn-savg, .abs-big):not([data-family]:not(html, [data-theme^="daybook-teal-"]) *) { font-family: var(--font-mono); letter-spacing: -.03em; }
+/* A teal "off" track reads as "on". */
+html[data-theme="daybook-teal-dark"] .sw-input:not(:checked) ~ .sw { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--border); }
+html[data-theme="daybook-teal-dark"] .sw-input:not(:checked) ~ .sw .sw-knob { background: var(--text-3); }
+.k-sec[data-sec="email"] .sw-row { padding-inline: 0; }

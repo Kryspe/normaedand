@@ -589,7 +589,7 @@
     "Uložit koncept": {"en": "Save draft", "uk": "Зберегти чернетку", "vi": "Lưu bản nháp"},
     "Uložit vybrané": {"en": "Save selected", "uk": "Зберегти вибране", "vi": "Lưu mục đã chọn"},
     "Uložit úpravy": {"en": "Save modifications", "uk": "Зберегти зміни", "vi": "Lưu thay đổi"},
-    "Upozornit přijemce emailem": {"en": "Email notification", "uk": "Повідомити одержувача електронною поштою", "vi": "Thông báo cho người nhận bằng e-mail"},
+    "Upozornit přijemce emailem": {"en": "Also notify by email", "uk": "Повідомити одержувача електронною поштою", "vi": "Thông báo cho người nhận bằng e-mail"},
     "Upozornění": {"en": "Notice", "uk": "Примітка", "vi": "Ghi chú"},
     "Upravit": {"en": "Edit", "uk": "Редагувати", "vi": "Sửa"},
     "Upravit klasifikaci": {"en": "Edit classification", "uk": "Редагувати класифікацію", "vi": "Chỉnh sửa phân loại"},

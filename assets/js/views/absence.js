@@ -5,6 +5,12 @@
   var U = BK.util;
   var t = function (s, v) { return BK.t(s, v); };
   var labels = {
+    'K omluvení': ['To excuse', 'Пояснити', 'Cần xin phép'],
+    'Omluvit': ['Excuse', 'Пояснити', 'Xin phép'],
+    '{n} hodina': ['{n} lesson', '{n} урок', '{n} tiết'],
+    '{n} hodiny': ['{n} lessons', '{n} уроки', '{n} tiết'],
+    '{n} hodin': ['{n} lessons', '{n} уроків', '{n} tiết'],
+    'Všechny dny': ['All days', 'Усі дні', 'Tất cả các ngày'],
     'Kalkulačka absence': ['Absence calculator', 'Калькулятор пропусків', 'Tính số tiết nghỉ'],
     'Další zameškané hodiny': ['More lessons missed', 'Ще пропущених уроків', 'Số tiết nghỉ thêm'],
     'Další hodiny s účastí': ['More lessons attended', 'Ще відвіданих уроків', 'Số tiết tham dự thêm'],
@@ -555,12 +561,33 @@
       h('span', { class: 'abs-dh-t' }, BK.ui.icon('info-circle', 18), t('Legenda')));
   }
 
+  // Lessons the school has not excused yet; it reports only how many per day, not which ones.
+  function openLessons(d) { return num(d.Unsolved) + num(d.Missed); }
+
+  BK.excuseLink = function (d) {
+    return openLessons(d) > 0 && BK.komens && BK.komens.canWrite() && ['student', 'parent'].includes(BK.user.role()) ?
+      '#/komens/nova?type=OMLUVENKA&date=' + dayKey(d.Date) : null;
+  };
+
+  function toExcuse(data) {
+    var open = days(data).filter(BK.excuseLink);
+    if (!open.length) return null;
+    var rows = open.slice(0, 5).map(function (d) {
+      return BK.ui.row({ title: U.fmtWeekday(d.Date) + ' ' + U.fmtDate(d.Date, false), meta: plural(openLessons(d), '{n} hodina', '{n} hodiny', '{n} hodin'),
+        value: t('Omluvit'), href: BK.excuseLink(d) });
+    });
+    if (open.length > 5) rows.push(BK.ui.row({ title: t('Všechny dny'), value: String(open.length), href: '#/absence?tab=daily' }));
+    return h('div', { class: 'abs-excuse' }, BK.ui.section('K omluvení'), BK.ui.list(rows));
+  }
+
   function dayRow(d) {
-    return h('div', { class: 'abs-drow' },
+    var link = BK.excuseLink(d);
+    return h(link ? 'a' : 'div', { class: 'abs-drow', href: link },
       h('span', { class: 'abs-dlabel' },
         h('span', { class: 'abs-dwd' }, U.fmtWeekday(d.Date)),
         h('span', { class: 'abs-ddate' }, U.fmtDate(d.Date, false))),
-      typeCells(sumDays([d])));
+      typeCells(sumDays([d])),
+      link ? h('span', { class: 'abs-go' }, t('Omluvit'), BK.ui.icon('chevron-right', 18)) : null);
   }
 
   function attendanceList(list, first, onLegend, rows) {
@@ -668,6 +695,8 @@
       body.textContent = '';
       if (!last || session !== BK.session || profile !== (BK.profile && BK.profile.id) || !BK.user.hasRight('Absence', 'ShowAbsence')) return;
       if (tab === 'subject') {
+        var excuses = toExcuse(last);
+        if (excuses) body.appendChild(excuses);
         if (!modern) showPlan(body, last, ts);
         body.appendChild(subjectTab(last));
         if (modern) showPlan(body, last, ts, true);
