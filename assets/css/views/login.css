@@ -45,7 +45,9 @@ html.ios .lg-lang { margin-inline-start: auto; }
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: #0078B4;
+  background: #030909;
+  color: #5fe0c0;
+  box-shadow: inset 0 0 0 1px #146a60;
 }
 
 .lg-mark-svg { width: 74%; height: 74%; }
