@@ -13,7 +13,7 @@ pub const NOTIFY_KINDS: &[&str] = &[
 
 pub fn defaults() -> Value {
     json!({
-        "theme": "bakalari-dark",
+        "theme": "daybook-teal-dark",
         "customThemes": {},
         "customCss": "",
         "font": "Source Sans 3",

@@ -1,4 +1,18 @@
 @font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 599;
+  font-display: block;
+  src: url("../fonts/jetbrains-mono-medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: block;
+  src: url("../fonts/jetbrains-mono-bold.woff2") format("woff2");
+}
+@font-face {
   font-family: "Source Sans 3";
   font-style: normal;
   font-weight: 200 900;

@@ -59,6 +59,75 @@
   --scrim: rgb(30 20 12 / 36%);
 }
 
+/* Black and mint, matching a teal terminal desktop. No yellow or orange tokens. */
+[data-theme="daybook-teal-dark"], [data-theme="daybook-teal-oled"] {
+  color-scheme: dark;
+  --bg: #000;
+  --surface: #071614;
+  --surface-2: #0d2421;
+  --surface-3: #143531;
+  --text: #e4fff8;
+  --text-2: #a9dccf;
+  --text-3: #74b3a5;
+  --border: #146a60;
+  --border-soft: #0c3a36;
+  --border-strong: #1fa090;
+  --accent: #5fe0c0;
+  --accent-text: #00211a;
+  --accent-soft: #0b302b;
+  --ok: #4fd09a;
+  --added-soft: #0b2f21;
+  --warn: #8cc9f2;
+  --change-soft: #0f2b3d;
+  --danger: #f07070;
+  --cancel-soft: #3a1518;
+  --allday: #a9c4ff;
+  --cool: #7fd8ea;
+  --today: var(--accent);
+  --mark-1: #5fe0c0;
+  --mark-2: #4fd09a;
+  --mark-3: #8cc9f2;
+  --mark-4: #e89aa4;
+  --mark-5: #f07070;
+  --scrim: rgb(0 8 7 / 72%);
+}
+[data-theme="daybook-teal-oled"] {
+  --surface: #000;
+  --surface-2: #071614;
+  --surface-3: #0d2421;
+}
+[data-theme="daybook-teal-light"] {
+  color-scheme: light;
+  --bg: #f4fbf9;
+  --surface: #e6f4f0;
+  --surface-2: #d9ece7;
+  --surface-3: #c9e2db;
+  --text: #06211c;
+  --text-2: #27493f;
+  --text-3: #44665c;
+  --border: #a5cbc1;
+  --border-soft: #cbe3dc;
+  --border-strong: #4f8a7c;
+  --accent: #086354;
+  --accent-text: #fff;
+  --accent-soft: #cdeee5;
+  --ok: #136341;
+  --added-soft: #d3eedf;
+  --warn: #1b5a8a;
+  --change-soft: #d8eaf8;
+  --danger: #a82c35;
+  --cancel-soft: #f9dfe0;
+  --allday: #40549f;
+  --cool: #0a6173;
+  --today: var(--accent);
+  --mark-1: #086354;
+  --mark-2: #136341;
+  --mark-3: #1b5a8a;
+  --mark-4: #9a3f53;
+  --mark-5: #a82c35;
+  --scrim: rgb(4 28 23 / 40%);
+}
+
 /* Daybook 0.36 */
 [data-theme="steel-dark"], [data-theme="steel-oled"] {
   color-scheme: dark;
@@ -498,3 +567,32 @@ html[data-ui="modern"][data-family="baka"] .k-cards:has(.k-card) { border: 1px s
 @media (min-width: 1000px) {
   html[data-ui="modern"][data-family="baka"] .home-grid .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* What students open most, directly under the next lesson. */
+.db-schedule:has(.db-glance) { container-type: inline-size; }
+.db-glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+@container (min-width: 20em) { .db-glance { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+.db-glance[hidden] { display: none; }
+.db-tile { display: grid; align-content: start; gap: 2px; min-width: 0; min-height: 84px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface); color: var(--text); }
+.db-tile :is(span, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--fs)); color: var(--text-2); }
+.db-tile small { color: var(--text-3); }
+.db-tile b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(22px * var(--fs)); line-height: 1.25; color: var(--accent); }
+.db-tile.over { border-color: var(--danger); }
+.db-tile.over b { color: var(--danger); }
+.db-tile:active { background: var(--surface-2); }
+.db-recent small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--fs)); color: var(--text-3); }
+.db-recent .db-update > span:first-of-type { min-width: 0; }
+.db-grade { min-width: 22px; text-align: center; font-size: calc(18px * var(--fs)); color: var(--accent); }
+
+/* Teal keeps body text in Source Sans; headings, times and numbers use the terminal face. */
+[data-theme^="daybook-teal-"] {
+  --font-mono: "JetBrains Mono", "Source Sans 3", ui-monospace, monospace;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 8px;
+  --radius-tab: 6px;
+}
+html[data-theme^="daybook-teal-"][data-family="daybook"] { --control-radius: 6px; }
+html[data-theme^="daybook-teal-"] :is(.db-tile b, .db-grade, .baka-home-title, .bar-title, .db-date h2, .db-date time, .db-days b, .db-row time, .db-room, .db-subject > b, .db-when, .db-heading h3, .zn-savg, .abs-big) { font-family: var(--font-mono); letter-spacing: -.03em; }
+html[data-theme^="daybook-teal-"] .db-days > * { border: 1px solid var(--border-soft); }
+html[data-theme^="daybook-teal-"] .db-days [aria-pressed="true"] { border-color: var(--accent); }

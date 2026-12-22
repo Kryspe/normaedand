@@ -6,6 +6,10 @@
   var t = function (s, v) { return BK.t(s, v); };
 
   var DICT = {
+    "Rychlý přehled": {"en": "At a glance", "uk": "Коротко", "vi": "Tổng quan nhanh"},
+    "Poslední známky": {"en": "Latest marks", "uk": "Останні оцінки", "vi": "Điểm gần đây"},
+    "Nejbližší úkoly": {"en": "Homework due", "uk": "Найближчі завдання", "vi": "Bài tập sắp đến hạn"},
+    "Skrytá známka": {"en": "Hidden mark", "uk": "Прихована оцінка", "vi": "Điểm đã ẩn"},
     "Ve škole": {"en": "At school", "uk": "У школі", "vi": "Ở trường"},
     "Mimo školu": {"en": "Away from school", "uk": "Поза школою", "vi": "Ngoài trường"},
     "Změna učebny": {"en": "Room changed", "uk": "Кабінет змінено", "vi": "Đã đổi phòng học"},
@@ -320,7 +324,7 @@
     if (classicDaybook) {
       if (lead) renderLesson(lead);
       var later = same && lead && remaining.length > 1 && remaining[0] === lead;
-      agenda.appendChild(h('div', { class: 'db-heading' },
+      if (!lead || remaining.length > 1) agenda.appendChild(h('div', { class: 'db-heading' },
         h('h3', null, t(later ? 'Ještě dnes' : 'Rozvrh')), h('a', { href: week }, t('Celý týden'))));
     }
     if (!loaded) {
@@ -636,6 +640,99 @@
     }
   }
 
+  function due(date) {
+    var day = u.parseDay(date);
+    if (!day) return '';
+    var today = u.today();
+    return u.sameDay(day, today) ? t('Dnes') : u.sameDay(day, u.addDays(today, 1)) ? t('Zítra') : u.fmtDate(day, false);
+  }
+
+  function latestMarks(data) {
+    var list = [];
+    (data && Array.isArray(data.Subjects) ? data.Subjects : []).forEach(function (s) {
+      if (!s || !s.Subject) return;
+      (s.Marks || []).forEach(function (m) {
+        if (!m) return;
+        var hidden = BK.gradeHidden(s.Subject.Id, m);
+        list.push({ date: String(m.MarkDate || ''), subject: BK.markSubject(s.Subject), short: s.Subject.Abbrev || s.Subject.Name || '',
+          caption: m.Caption || '', hidden: hidden, text: hidden ? '?' : BK.markLabel(m) });
+      });
+    });
+    return list.sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 3);
+  }
+
+  function openHomework(data) {
+    var today = u.today();
+    return (data && Array.isArray(data.Homeworks) ? data.Homeworks : []).filter(function (item) {
+      return !item.Done && !item.Closed && !item.Finished && u.parseDay(item.DateEnd || item.DateControl) >= today;
+    }).sort(function (a, b) { return u.parseDay(a.DateEnd || a.DateControl) - u.parseDay(b.DateEnd || b.DateControl); });
+  }
+
+  // The subject closest to (or furthest over) its own limit matters more than the overall total.
+  function worstAbsence(data) {
+    var worst = null;
+    (data && Array.isArray(data.AbsencesPerSubject) ? data.AbsencesPerSubject : []).forEach(function (s) {
+      var lessons = s && Number(s.LessonsCount);
+      if (!(lessons > 0)) return;
+      var ratio = (Number(s.Base) || 0) / lessons;
+      var limit = BK.absenceThreshold(data, s);
+      var risk = limit ? ratio / limit : ratio;
+      if (!worst || risk > worst.risk) worst = { risk: risk, ratio: ratio, over: limit > 0 && ratio > limit, subject: s.SubjectName || '' };
+    });
+    return worst;
+  }
+
+  BK.homeData = { latestMarks: latestMarks, openHomework: openHomework, worstAbsence: worstAbsence };
+
+  function glance(row, mods, data) {
+    var tiles = {
+      marks: function () {
+        var last = latestMarks(data.marks)[0];
+        return ['Známky', data.marks && (last ? last.text : '0'), last && last.short];
+      },
+      homework: function () {
+        var open = openHomework(data.homework);
+        return ['Úkoly', data.homework && String(open.length), open[0] && due(open[0].DateEnd || open[0].DateControl)];
+      },
+      komens: function () {
+        var n = BK.badges.komens;
+        return ['Komens', n === undefined ? null : String(n), n ? t('Nové') : ''];
+      },
+      absence: function () {
+        var worst = worstAbsence(data.absence);
+        // Absence rows carry only full names, so borrow the abbreviation from the marks.
+        var known = worst && data.marks && (data.marks.Subjects || []).find(function (s) { return s.Subject && s.Subject.Name === worst.subject; });
+        return ['Absence', data.absence && (worst ? Math.round(worst.ratio * 100) + ' %' : '0'), worst && worst.ratio ? known && known.Subject.Abbrev || worst.subject : '', worst && worst.over];
+      }
+    };
+    row.replaceChildren.apply(row, Object.keys(tiles).map(function (id) {
+      var m = mods.find(function (item) { return item.id === id; });
+      if (!m) return null;
+      var x = tiles[id]();
+      return h('a', { class: 'db-tile' + (x[3] ? ' over' : ''), href: m.route }, h('span', null, t(x[0])), h('b', null, x[1] || '–'), h('small', null, x[2] || ''));
+    }).filter(Boolean));
+    row.hidden = !row.children.length;
+  }
+
+  function recent(grid, mods, data) {
+    function section(title, id, rows) {
+      if (!rows.length || !mods.some(function (m) { return m.id === id; })) return;
+      grid.append(h('div', { class: 'db-heading' }, h('h3', null, t(title))), h('div', { class: 'db-recent' }, rows));
+    }
+    function row(href, lead, title, detail, date) {
+      return h('a', { class: 'db-update', href: href }, lead,
+        h('span', null, title, detail ? h('small', null, detail) : null), h('span', null, date), BK.ui.icon('chevron-right', 17, 'chev'));
+    }
+    section('Nejbližší úkoly', 'homework', openHomework(data.homework).slice(0, 3).map(function (item) {
+      var s = item.Subject || {};
+      return row(item.ID ? '#/ukoly?id=' + u.enc(item.ID) : '#/ukoly', BK.ui.icon('home-edit', 22), s.Name || s.Abbrev || t('Domácí úkol'),
+        BK.sanitize.toText(item.Content || ''), due(item.DateEnd || item.DateControl));
+    }));
+    section('Poslední známky', 'marks', latestMarks(data.marks).map(function (m) {
+      return row('#/znamky', h('b', { class: 'db-grade', 'aria-label': m.hidden ? t('Skrytá známka') : null }, m.text), m.subject, m.caption, u.fmtDate(m.date, false));
+    }));
+  }
+
   BK.route('#/prehled', {
     title: 'Přehled',
     shell: 'home',
@@ -652,6 +749,10 @@
       var calendarHome = BK.uiStyle.current() === 'modern' && family !== 'baka';
       var classicDaybook = family === 'daybook' || family === 'steel';
       var masked = BK.mod('privacy');
+      // Privacy mode and a custom overview keep the plain counts.
+      var practical = classicDaybook && !masked && !BK.mod('dashboard');
+      var data = {};
+      var quick = h('nav', { class: 'db-glance', 'aria-label': t('Rychlý přehled') });
       var route = BK.router.current();
       var entry = route && route.state;
       var lastDay = u.isoDate();
@@ -742,6 +843,12 @@
           grid.appendChild(BK.ui.list(mods.map(function (m) {
             return BK.ui.row({ href: m.route, title: t(m.id === 'marks' ? 'Známky' : m.label), icon: m.icon, badge: BK.badges[m.badge] });
           })));
+        } else if (practical) {
+          glance(quick, mods, data);
+          if (strip.hidden) grid.appendChild(quick);
+          recent(grid, mods, data);
+          var other = mods.filter(function (m) { return !['marks', 'homework', 'komens'].includes(m.id); });
+          if (strip.hidden || other.some(function (m) { return BK.badges[m.badge] > 0; })) updates(grid, other, strip.hidden);
         } else if (calendarHome) updates(grid, mods, strip.hidden);
         else grid.appendChild(BK.ui.tileGrid(mods, BK.badges));
       }
@@ -781,6 +888,11 @@
         strip.textContent = '';
         if (calendarHome) {
           daybook(strip, weeks, weeksLoaded, selected, classicDaybook, pickDate, motion);
+          if (practical) {
+            var next = strip.querySelector('.db-next');
+            if (next) next.after(quick);
+            else strip.querySelector('.db-agenda').before(quick);
+          }
           if (weeksLoaded) dayLinks(strip, weeks);
           if (focused) {
             var restore = focused.dataset.date ? strip.querySelector('[data-date="' + focused.dataset.date + '"]') :
@@ -881,10 +993,28 @@
         });
       }
 
+      var dataStarted = false;
+      function startData() {
+        if (dataStarted || !practical || !BK.user.data) return;
+        dataStarted = true;
+        var ids = BK.dashboardModules().map(function (m) { return m.id; });
+        function load(id, spec) {
+          if (!ids.includes(id)) return;
+          BK.load(spec, function (d) {
+            data[id] = d && typeof d === 'object' ? d : null;
+            drawGrid();
+          }, { skeleton: false, error: function () {} });
+        }
+        load('marks', BK.Q.marks);
+        load('homework', BK.Q.homeworks());
+        load('absence', BK.Q.absence);
+      }
+
       function onUser() {
         drawAll();
         loadWeb();
         startTimetable();
+        startData();
         checkAlarm();
         pollSchool();
       }
@@ -913,6 +1043,7 @@
       drawAll();
       loadWeb();
       startTimetable();
+      startData();
       checkAlarm();
       pollSchool();
       if (mounts > 1 && BK.user.data) BK.updateBadges(true);

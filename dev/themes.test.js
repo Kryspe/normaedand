@@ -116,7 +116,7 @@ test('historical skins select the classic layout and never leak into another ski
 
 test('each automatic palette follows Android and keeps its family after reload', () => {
   for (const [id, light, dark] of [['auto', 'bakalari', 'bakalari-dark'],
-    ...['baka', 'material', 'material-jade', 'material-rose', 'original', 'daybook', 'steel'].map(p => [p + '-auto', p + '-light', p + '-dark'])]) {
+    ...['baka', 'material', 'material-jade', 'material-rose', 'original', 'daybook', 'daybook-teal', 'steel'].map(p => [p + '-auto', p + '-light', p + '-dark'])]) {
     const a = app({}, false);
     a.BK.themes.apply(id);
     assert.equal(a.html.getAttribute('data-theme'), light);
@@ -154,7 +154,7 @@ test('Android night mode overrides a dark WebView without overwriting manual cho
 test('family and Material color changes keep the mode and never inherit historic tiles', () => {
   const { BK, html } = app();
   BK.themes.apply('bakalari-2017');
-  for (const [family, light] of [['apple', 'baka-light'], ['material', 'material-light'], ['daybook', 'daybook-light'],
+  for (const [family, light] of [['apple', 'baka-light'], ['material', 'material-light'], ['daybook', 'daybook-teal-light'],
     ['steel', 'steel-light'], ['baka', 'original-light'], ['classic', 'bakalari']]) {
     BK.themes.apply(BK.themes.forFamily(family));
     assert.equal(BK.themes.active(), light);
@@ -250,7 +250,7 @@ test('hiding presets survives restart, preserves auto and leaves only reachable 
   assert.equal(t.active(), BK.settings.theme);
   assert.equal(t.forFamily('apple'), null);
   assert.equal(t.forFamily('material', null, 'material'), null);
-  assert.deepEqual(Array.from(t.materialColors, c => c.label), ['Teal', 'Pink']);
+  assert.deepEqual(Array.from(t.palettes('material'), c => c.label), ['Teal', 'Pink']);
   assert.ok(!hidden.includes(t.forStyle('modern', 'bakalari-dark')));
   t.apply('material-jade-auto');
   scheme.matches = false;

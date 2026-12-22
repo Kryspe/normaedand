@@ -474,7 +474,7 @@
   };
 
   BK.SETTING_DEFAULTS = {
-    theme: 'bakalari-dark',
+    theme: 'daybook-teal-dark',
     customThemes: {},
     customCss: '',
     font: 'source-sans',

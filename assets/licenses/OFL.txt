@@ -1,3 +1,7 @@
+JetBrains Mono
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Bundled as WOFF2 subsets (Medium and Bold) of the official fonts.
+
 Source Sans 3
 Copyright 2010-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 Bundled as WOFF2 subsets from the @fontsource-variable/source-sans-3 5.3.0 package.

@@ -60,7 +60,7 @@
       if (BK.themes.active() !== expected || row().querySelector('.row-value').textContent !== family.label) {
         throw new Error('Wrong layout or color mode: ' + family.label);
       }
-      var colors = family.id === 'material' ? BK.themes.materialColors : [family];
+      var colors = BK.themes.palettes(family.id).length ? BK.themes.palettes(family.id) : [family];
       for (var color of colors) {
         if (family.id === 'material') {
           Array.from(document.querySelectorAll('.vz-colors button')).find(function (c) { return c.textContent === color.label; }).click();

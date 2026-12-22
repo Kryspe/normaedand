@@ -162,6 +162,9 @@
     return '?';
   }
 
+  BK.markLabel = markLabel;
+  BK.markSubject = subjectName;
+
   function numericGrade(text) {
     if (typeof text !== 'number' && typeof text !== 'string') return null;
     var v = NUM[trim(text).replace(/(?:[.,]5|[\u2013\u2212])$/, '-')];

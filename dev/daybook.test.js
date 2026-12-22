@@ -96,11 +96,11 @@ test('a stale widget cannot open the same lesson under a different account', () 
   assert.deepEqual(opened, [['bob', target], target, target]);
 });
 
-test('a fresh client opens classic, while saved themes and switches survive loading preferences', async () => {
+test('a fresh client opens Minimal Teal, while saved themes and switches survive loading preferences', async () => {
   const { BK } = app();
   BK.native.settings = async () => ({});
   await BK.loadSettings();
-  assert.equal(BK.setting('theme'), 'bakalari-dark');
+  assert.equal(BK.setting('theme'), 'daybook-teal-dark');
   assert.equal(BK.mod('privacy'), false);
   BK.native.settings = async () => ({ theme: 'baka-light', 'mod.privacy': true, 'mod.compact': 'false' });
   await BK.loadSettings();

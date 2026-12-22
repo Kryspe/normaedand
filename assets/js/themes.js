@@ -12,11 +12,17 @@
     { id: 'baka', label: 'Baka', group: 'original' },
     { id: 'classic', label: 'Bakaláři', group: 'bakalari' }
   ];
-  var MATERIAL_COLORS = [
-    { group: 'material', label: 'Purple' },
-    { group: 'material-jade', label: 'Teal' },
-    { group: 'material-rose', label: 'Pink' }
-  ];
+  var PALETTES = {
+    material: [
+      { group: 'material', label: 'Purple' },
+      { group: 'material-jade', label: 'Teal' },
+      { group: 'material-rose', label: 'Pink' }
+    ],
+    daybook: [
+      { group: 'daybook-teal', label: 'Teal' },
+      { group: 'daybook', label: 'Peach' }
+    ]
+  };
   var PRESETS = [];
   FAMILIES.forEach(function (f) {
     var classic = f.id === 'classic';
@@ -33,7 +39,7 @@
       if (!classic) mode(f.id === 'apple' ? 'oled' : group + '-oled', 'OLED', 'oled');
       mode(classic ? 'auto' : group + '-auto', 'Automatický (systém)', 'auto');
     }
-    if (f.id === 'material') MATERIAL_COLORS.forEach(function (c) { add(c.group, f.label + ' ' + c.label); });
+    if (PALETTES[f.id]) PALETTES[f.id].forEach(function (c) { add(c.group, f.label + ' ' + c.label); });
     else add(f.group, classic ? 'Bakaláři 4.2' : f.label);
   });
   PRESETS.push(
@@ -584,9 +590,9 @@
       var visible = visiblePresets();
       return FAMILIES.filter(function (f) { return visible.some(function (p) { return p.family === f.id; }); });
     },
-    get materialColors() {
+    palettes: function (id) {
       var visible = visiblePresets();
-      return MATERIAL_COLORS.filter(function (c) { return visible.some(function (p) { return p.group === c.group; }); });
+      return (PALETTES[id] || []).filter(function (c) { return visible.some(function (p) { return p.group === c.group; }); });
     },
     family: family,
     group: group,

@@ -242,6 +242,8 @@
     return lo;
   }
 
+  BK.absenceThreshold = threshold;
+
   function calculator(data, ts, compact) {
     if (BK.user.data.EnabledModules && !BK.user.hasRight('Absence', 'ShowAbsencePercentage')) return null;
     var rows = Array.isArray(data.AbsencesPerSubject) && data.AbsencesPerSubject.filter(function (r) {
