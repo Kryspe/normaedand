@@ -1827,8 +1827,9 @@
         grid.classList.add('tt-fit');
         grid.style.setProperty('--days', String(model.days.length || 1));
       }
-      grid.style.setProperty('--z', zoom.toFixed(3));
-      if (zoom > 1.3 || window.innerWidth >= 600) grid.classList.add('roomy');
+      var size = fitted ? 1 : zoom; // a saved zoom would push the fitted week off screen
+      grid.style.setProperty('--z', size.toFixed(3));
+      if (size > 1.3 || window.innerWidth >= 600) grid.classList.add('roomy');
       var scroll = h('div', { class: 'tt-scroll no-swipe' + (BK.ios ? ' no-ptr' : '') }, grid);
       body.appendChild(h('div', { class: 'tt-frame' + motion }, scroll));
       if (!fitted) attachZoom(scroll, grid);

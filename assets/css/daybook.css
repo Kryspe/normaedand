@@ -592,7 +592,7 @@ html[data-ui="modern"][data-family="daybook"] .db-next { padding: 0 0 18px; bord
 html[data-ui="modern"][data-family="daybook"] .db-next .db-when { font-size: calc(15px * var(--fs)); }
 html[data-ui="modern"][data-family="daybook"] .db-progress { height: 3px; }
 html[data-ui="modern"][data-family="daybook"] .db-row { min-height: 40px; padding-block: 6px; border: 0; }
-html[data-ui="modern"][data-family="daybook"] .db-row :is(.db-end, small:not(.db-change)) { display: none; }
+html[data-ui="modern"][data-family="daybook"] .db-row:not([data-kind="notice"]) :is(.db-end, small:not(.db-change)) { display: none; }
 html[data-ui="modern"][data-family="daybook"] .db-row b { font-size: calc(17px * var(--fs)); font-weight: 560; }
 html[data-ui="modern"][data-family="daybook"] .db-room { color: var(--text-2); }
 html[data-ui="modern"][data-family="daybook"] .db-empty { padding: 0 0 18px; color: var(--text); font-size: min(28px * var(--fs), 8vw); font-weight: 670; line-height: 1.15; letter-spacing: -.02em; }
