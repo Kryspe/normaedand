@@ -332,8 +332,8 @@ public class WebActivity extends LockedActivity {
         String name = Files.safeName(URLUtil.guessFileName("download", disposition, mime));
         String save = tr("Save", "Uložit", "Зберегти", "Lưu");
         downloadPrompt = new AlertDialog.Builder(this)
-                .setTitle(tr("Save to Downloads/Tahák?", "Uložit do Stažené/Tahák?",
-                        "Зберегти в Завантаження/Tahák?", "Lưu vào Tệp tải xuống/Tahák?"))
+                .setTitle(tr("Save to Downloads/Normædand?", "Uložit do Stažené/Normædand?",
+                        "Зберегти в Завантаження/Normædand?", "Lưu vào Tệp tải xuống/Normædand?"))
                 .setMessage(target.getHost() + "\n" + name)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(save, (dialog, which) -> startDownload(target, ua, name, mime))
@@ -354,8 +354,8 @@ public class WebActivity extends LockedActivity {
             boolean saved = fetch(app, target, ua, cookies, name, mime);
             runOnUiThread(() -> {
                 downloading = false;
-                if (saved) toast(tr("Saved to Downloads/Tahák.", "Uloženo do Stažené/Tahák.",
-                        "Збережено в Завантаження/Tahák.", "Đã lưu vào Tệp tải xuống/Tahák."));
+                if (saved) toast(tr("Saved to Downloads/Normædand.", "Uloženo do Stažené/Normædand.",
+                        "Збережено в Завантаження/Normædand.", "Đã lưu vào Tệp tải xuống/Normædand."));
                 else downloadFailed();
             });
         });

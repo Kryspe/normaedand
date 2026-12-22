@@ -16,7 +16,7 @@ ipa = folder / 'baka.ipa'
 app = 'Payload/Baka.app/'
 with ZipFile(ipa) as archive:
     info = plistlib.loads(archive.read(app + 'Info.plist'))
-    if info['CFBundleIdentifier'] != 'io.github.kryspe.tahak' or info['CFBundleSupportedPlatforms'] != ['iPhoneOS'] or info['UIDeviceFamily'] != [1]:
+    if info['CFBundleIdentifier'] != 'io.github.kryspe.normaedand' or info['CFBundleSupportedPlatforms'] != ['iPhoneOS'] or info['UIDeviceFamily'] != [1]:
         sys.exit('Expected the Baka iPhone device build')
     if len(info['CFBundleIcons']['CFBundleAlternateIcons']) != 8:
         sys.exit('Missing alternative icons')
@@ -28,7 +28,7 @@ with ZipFile(ipa) as archive:
 
 version = info['CFBundleShortVersionString']
 build = info['CFBundleVersion']
-repo = 'https://github.com/Kryspe/tahak'
+repo = 'https://github.com/Kryspe/normaedand'
 base = f'{repo}/releases/download/ios-{version}/'
 source = ios.parent / 'altstore.json'
 previous = json.loads(source.read_text())['apps'][0]['versions'] if source.exists() else []
@@ -64,11 +64,11 @@ listing = {
         'privacy': {k: v for k, v in info.items() if k.endswith('UsageDescription')},
     },
 }
-feed = {'name': 'Tahák', 'website': repo, 'apps': [listing], 'news': []}
+feed = {'name': 'Normædand', 'website': repo, 'apps': [listing], 'news': []}
 (folder / 'altstore.json').write_text(json.dumps(feed, indent=2, ensure_ascii=False) + '\n')
 digest = hashlib.sha256()
 with ipa.open('rb') as binary:
     for chunk in iter(lambda: binary.read(1 << 20), b''):
         digest.update(chunk)
 (folder / 'baka.ipa.sha256').write_text(f'{digest.hexdigest()}  {ipa.name}\n')
-print(f'Tahák {version} ({build}), iOS {info["MinimumOSVersion"]}+, {digest.hexdigest()}')
+print(f'Normædand {version} ({build}), iOS {info["MinimumOSVersion"]}+, {digest.hexdigest()}')

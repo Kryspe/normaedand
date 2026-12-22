@@ -9,6 +9,9 @@
     "Rychlý přehled": {"en": "At a glance", "uk": "Коротко", "vi": "Tổng quan nhanh"},
     "Poslední známky": {"en": "Latest marks", "uk": "Останні оцінки", "vi": "Điểm gần đây"},
     "Nejbližší úkoly": {"en": "Homework due", "uk": "Найближчі завдання", "vi": "Bài tập sắp đến hạn"},
+    "Upravit přehled": {"en": "Edit overview"},
+    "Komens": {"en": "Messages"},
+    "Všechny známky": {"en": "All marks", "uk": "Усі оцінки", "vi": "Tất cả điểm"},
     "Skrytá známka": {"en": "Hidden mark", "uk": "Прихована оцінка", "vi": "Điểm đã ẩn"},
     "Ve škole": {"en": "At school", "uk": "У школі", "vi": "Ở trường"},
     "Mimo školu": {"en": "Away from school", "uk": "Поза школою", "vi": "Ngoài trường"},
@@ -658,7 +661,7 @@
           caption: m.Caption || '', hidden: hidden, text: hidden ? '?' : BK.markLabel(m) });
       });
     });
-    return list.sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 3);
+    return list.sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 4);
   }
 
   function openHomework(data) {
@@ -688,12 +691,18 @@
     return !!BK.user.data.EnabledModules && !BK.user.hasRight('Absence', 'ShowAbsencePercentage');
   }
 
+  function marksRow(box, mods, data) {
+    var list = latestMarks(data.marks);
+    box.hidden = !list.length || !mods.some(function (m) { return m.id === 'marks'; });
+    box.replaceChildren(h('div', { class: 'db-heading' }, h('h3', null, t('Poslední známky')), h('a', { href: '#/znamky' }, t('Všechny známky'))),
+      h('div', { class: 'db-glance' }, list.map(function (m) {
+        return h('a', { class: 'db-tile', href: '#/znamky', 'aria-label': [m.subject, m.hidden ? t('Skrytá známka') : m.text, m.caption].filter(Boolean).join(', ') },
+          h('b', null, m.text), h('span', null, m.short), h('small', null, u.fmtDate(m.date, false)));
+      })));
+  }
+
   function glance(row, mods, data) {
     var tiles = {
-      marks: function () {
-        var last = latestMarks(data.marks)[0];
-        return ['Známky', data.marks && (last ? last.text : '0'), last && last.short];
-      },
       homework: function () {
         var open = openHomework(data.homework);
         return ['Úkoly', data.homework && String(open.length), open[0] && due(open[0].DateEnd || open[0].DateControl)];
@@ -732,9 +741,6 @@
       return row(item.ID ? '#/ukoly?id=' + u.enc(item.ID) : '#/ukoly', BK.ui.icon('home-edit', 22), s.Name || s.Abbrev || t('Domácí úkol'),
         BK.sanitize.toText(item.Content || ''), due(item.DateEnd || item.DateControl));
     }));
-    section('Poslední známky', 'marks', latestMarks(data.marks).map(function (m) {
-      return row('#/znamky', h('b', { class: 'db-grade', 'aria-label': m.hidden ? t('Skrytá známka') : null }, m.text), m.subject, m.caption, u.fmtDate(m.date, false));
-    }));
   }
 
   BK.route('#/prehled', {
@@ -756,6 +762,7 @@
       // Privacy mode and a custom overview keep the plain counts.
       var practical = classicDaybook && !masked && !BK.mod('dashboard');
       var data = {};
+      var latest = h('div', { hidden: true });
       var quick = h('nav', { class: 'db-glance', 'aria-label': t('Rychlý přehled') });
       var route = BK.router.current();
       var entry = route && route.state;
@@ -769,7 +776,7 @@
       var schoolStatus;
       var kids = h('div', { class: 'home-kids chips hscroll' });
       var brand = h('div', { class: 'history-brand' },
-        h('span', { class: 'history-wordmark' }, 'Tahák'),
+        h('span', { class: 'history-wordmark' }, 'Normædand'),
         h('span', { class: 'history-caption' }, t('Přehled')));
       var banner = h('div', { class: 'home-alarm-slot' });
       var strip = h('section', { class: calendarHome ? 'db-schedule' : 'card home-today' });
@@ -849,7 +856,9 @@
           })));
         } else if (practical) {
           glance(quick, mods, data);
-          if (strip.hidden) grid.appendChild(quick);
+          marksRow(latest, mods, data);
+          if (strip.hidden) grid.appendChild(latest);
+          grid.appendChild(quick);
           recent(grid, mods, data);
           var other = mods.filter(function (m) { return !['marks', 'homework', 'komens'].includes(m.id); });
           if (strip.hidden || other.some(function (m) { return BK.badges[m.badge] > 0; })) updates(grid, other, strip.hidden);
@@ -894,8 +903,8 @@
           daybook(strip, weeks, weeksLoaded, selected, classicDaybook, pickDate, motion);
           if (practical) {
             var next = strip.querySelector('.db-next');
-            if (next) next.after(quick);
-            else strip.querySelector('.db-agenda').before(quick);
+            if (next) next.after(latest);
+            else strip.querySelector('.db-agenda').before(latest);
           }
           if (weeksLoaded) dayLinks(strip, weeks);
           if (focused) {

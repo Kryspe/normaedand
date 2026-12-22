@@ -45,7 +45,7 @@ const TEXTS: &[(&str, [&str; 4])] = &[
     ("brief.homework", ["Úkoly k odevzdání", "Homework due", "Завдання до здачі", "Bài tập đến hạn"]),
     ("brief.free", ["Bez vyučování", "No lessons", "Занять немає", "Không có tiết học"]),
     ("brief.noEntry", ["Zítřek v rozvrhu není.", "Tomorrow is not listed in the timetable.", "Завтрашнього дня немає в розкладі.", "Thời khóa biểu không có ngày mai."]),
-    ("private", ["Otevřete Tahák pro podrobnosti.", "Open Tahák for details.", "Відкрийте Tahák, щоб переглянути подробиці.", "Mở Tahák để xem chi tiết."]),
+    ("private", ["Otevřete Normædand pro podrobnosti.", "Open Normædand for details.", "Відкрийте Normædand, щоб переглянути подробиці.", "Mở Normædand để xem chi tiết."]),
     ("more", ["a další: {count}", "and {count} more", "і ще {count}", "và {count} mục khác"]),
     ("day.Celebration", ["státní svátek", "public holiday", "державне свято", "ngày lễ"]),
     ("day.DirectorDay", ["ředitelské volno", "headmaster's day off", "вихідний за рішенням директора", "ngày nghỉ của nhà trường"]),

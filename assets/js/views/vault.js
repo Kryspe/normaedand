@@ -14,7 +14,7 @@
     'Přihlaste se znovu a opakujte stažení.': ['Sign in again and retry the download.', 'Увійдіть знову та повторіть завантаження.', 'Đăng nhập lại rồi thử tải xuống.'],
     'Uvolněte místo odebráním offline kopií.': ['Remove offline copies to free up space.', 'Видаліть офлайн-копії, щоб звільнити місце.', 'Xóa bản ngoại tuyến để giải phóng dung lượng.'],
     'Automatické stahování': ['Automatic downloads', 'Автоматичне завантаження', 'Tự động tải xuống'],
-    'Při načtení vybraných složek ukládá Tahák přílohy jen v aplikaci. Používá i mobilní data.': ['When Tahák refreshes these folders, it saves attachments inside the app. This can use mobile data.', 'Під час оновлення вибраних папок Tahák зберігає вкладення лише в застосунку. Можливе використання мобільних даних.', 'Khi làm mới các mục đã chọn, Tahák chỉ lưu tệp trong ứng dụng. Quá trình này có thể dùng dữ liệu di động.'],
+    'Při načtení vybraných složek ukládá Normædand přílohy jen v aplikaci. Používá i mobilní data.': ['When Normædand refreshes these folders, it saves attachments inside the app. This can use mobile data.', 'Під час оновлення вибраних папок Normædand зберігає вкладення лише в застосунку. Можливе використання мобільних даних.', 'Khi làm mới các mục đã chọn, Normædand chỉ lưu tệp trong ứng dụng. Quá trình này có thể dùng dữ liệu di động.'],
     'Offline přílohy': ['Offline attachments', 'Офлайн-вкладення', 'Tệp ngoại tuyến'],
     'Uložené soubory': ['Saved files', 'Збережені файли', 'Tệp đã lưu'],
     'Načítám offline přílohy…': ['Loading offline attachments…', 'Завантажую офлайн-вкладення…', 'Đang đọc tệp ngoại tuyến…'],
@@ -195,7 +195,7 @@
     }
     el.append(h('details', { class: 'mod-disclosure' },
       h('summary', null, t('Automatické stahování'), folders),
-      h('p', { class: 'st-note' }, t('Při načtení vybraných složek ukládá Tahák přílohy jen v aplikaci. Používá i mobilní data.')),
+      h('p', { class: 'st-note' }, t('Při načtení vybraných složek ukládá Normædand přílohy jen v aplikaci. Používá i mobilní data.')),
       toggles.map(function (s) { return s.el; })),
       ui.section('Uložené soubory'), progress, library);
 

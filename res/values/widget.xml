@@ -6,7 +6,7 @@
   <string name="w_label">Widget label (optional)</string>
   <string name="w_profile">Profile</string>
   <string name="w_follow">Follow the active profile</string>
-  <string name="w_no_profiles">Sign in to Tahák to see your timetable.</string>
+  <string name="w_no_profiles">Sign in to Normædand to see your timetable.</string>
   <string name="w_missing">Profile removed. Choose another profile.</string>
   <string name="w_error">Cannot load the timetable. Try again.</string>
   <string name="w_retry">Try again</string>

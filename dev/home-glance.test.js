@@ -21,7 +21,7 @@ test('latest marks are newest first across subjects and never reveal a hidden gr
     { Subject: { Id: 'F', Name: 'Physics' }, Marks: [{ Id: 2, MarkDate: '2026-12-10', MarkText: '2' }, { Id: 3, MarkDate: '2026-11-10', MarkText: '3' }] },
     { Subject: null }
   ] });
-  assert.equal(list.map(m => m.text).join(), '?,2,1');
+  assert.equal(list.map(m => m.text).join(), '?,2,1,3');
   assert.equal(home.latestMarks(null).length, 0);
 });
 

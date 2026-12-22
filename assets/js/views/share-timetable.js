@@ -4,7 +4,7 @@
   Object.assign(BK.I18N_DICT, {
     'Sdílet rozvrh': { en: 'Clean share', uk: 'Поділитися розкладом', vi: 'Chia sẻ thời khóa biểu' },
     'Uložit PNG': { en: 'Save PNG', uk: 'Зберегти PNG', vi: 'Lưu PNG' },
-    'Obrázek je ve Stažených souborech ve složce Tahák.': { en: 'Saved to Downloads/Tahák.', uk: 'Збережено в Завантаженнях у папці Tahák.', vi: 'Đã lưu vào Tải xuống/Tahák.' },
+    'Obrázek je ve Stažených souborech ve složce Normædand.': { en: 'Saved to Downloads/Normædand.', uk: 'Збережено в Завантаженнях у папці Normædand.', vi: 'Đã lưu vào Tải xuống/Normædand.' },
     'Obrázek se nepodařilo vytvořit.': { en: 'Could not export the image.', uk: 'Не вдалося створити зображення.', vi: 'Không thể tạo ảnh.' }
   });
 
@@ -108,7 +108,7 @@
               var result = await BK.native.timetableImage(pid, action, url.slice(url.indexOf(',') + 1));
               if (result && result.cancelled) return;
               if (!result || !result.ok) throw new Error(failure);
-              if (current() && action === 'save') ui.toast(t(BK.ios ? 'Soubor byl uložen.' : 'Obrázek je ve Stažených souborech ve složce Tahák.'));
+              if (current() && action === 'save') ui.toast(t(BK.ios ? 'Soubor byl uložen.' : 'Obrázek je ve Stažených souborech ve složce Normædand.'));
             } catch (_) {
               if (current()) ui.toast(failure);
             } finally {

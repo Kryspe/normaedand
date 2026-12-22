@@ -11,7 +11,7 @@
     'Bez zkratky': ['No shortcut', 'Без ярлика', 'Không có lối tắt'],
     'Zkratka {n}': ['Shortcut {n}', 'Ярлик {n}', 'Lối tắt {n}'],
     'Měnit můžete tři prostřední zkratky. Výběrem obsazené pozice zkratky prohodíte.': ['You can change the three middle tabs. Choose a tab already in use to swap positions.', 'Можна змінити три середні вкладки. Виберіть уже зайняту вкладку, щоб поміняти їх місцями.', 'Bạn có thể đổi ba thẻ ở giữa. Chọn một thẻ đang dùng để hoán đổi vị trí.'],
-    'Hledat v aplikaci': ['Search Tahák', 'Пошук у Tahák', 'Tìm trong Tahák'],
+    'Hledat v aplikaci': ['Search Normædand', 'Пошук у Normædand', 'Tìm trong Normædand'],
     'Název nebo klíčové slovo': ['Name or keyword', 'Назва або ключове слово', 'Tên hoặc từ khóa'],
     'Hledat i v datech uložených v zařízení': ['Include cached school data', 'Також шукати серед збережених шкільних даних', 'Tìm cả trong dữ liệu trường đã lưu'],
     'Použijte lupu na přehledu nebo Ctrl+K. V režimu pro snímky obrazovky se prohledávají jen nabídky.': ['Use the search button on Home or press Ctrl+K. Screenshot mode limits search to menus.', 'Натисніть лупу в огляді або Ctrl+K. У режимі знімків пошук обмежено меню.', 'Nhấn kính lúp trên trang chủ hoặc Ctrl+K. Chế độ chụp màn hình chỉ tìm trong menu.'],
@@ -75,7 +75,7 @@
   }
 
   var settings = [
-    ['#/mods', 'Úpravy Taháku'], ['#/nastaveni', 'Nastavení'], ['#/ucty', 'Účty'], ['#/vzhled', 'Vzhled'],
+    ['#/mods', 'Úpravy Normædand'], ['#/nastaveni', 'Nastavení'], ['#/ucty', 'Účty'], ['#/vzhled', 'Vzhled'],
     ['#/vzhled/rozhrani', 'Přizpůsobit rozhraní'],
     ['#/vzhled/predmety', 'Předměty'], ['#/vzhled/css', 'Vlastní CSS'], ['#/nastaveni/potize', 'Řešení potíží'],
     ['#/nastaveni/uzivatelske', 'Uživatelské nastavení'], ['#/o-aplikaci', 'O aplikaci']
@@ -89,7 +89,7 @@
     settings.forEach(function (item) { list.push({ href: item[0], title: t(item[1]), keys: item[1] }); });
     if (!BK.profile.oneTime) list.push({ href: '#/nastaveni/notifikace', title: t('Notifikace') });
     BK.mods.list().forEach(function (mod) {
-      list.push({ href: mod.href, title: t(mod.title), meta: t('Úpravy Taháku'), keys: [mod.id, mod.name, t(mod.description)].join(' ') });
+      list.push({ href: mod.href, title: t(mod.title), meta: t('Úpravy Normædand'), keys: [mod.id, mod.name, t(mod.description)].join(' ') });
     });
     return list;
   }
@@ -220,7 +220,7 @@
   function actions() {
     var a = [{ value: '', label: 'Bez akce' }, { value: 'home', label: 'Přehled', route: BK.home },
       { value: 'menu', label: 'Menu', run: ui.drawer.open }, { value: 'refresh', label: 'Obnovit data', run: BK.refresh },
-      { value: 'mods', label: 'Úpravy Taháku', route: '#/mods' }, { value: 'settings', label: 'Nastavení', route: '#/nastaveni' }];
+      { value: 'mods', label: 'Úpravy Normædand', route: '#/mods' }, { value: 'settings', label: 'Nastavení', route: '#/nastaveni' }];
     if (BK.mod('quickSwitcher')) a.push({ value: 'search', label: 'Hledat v aplikaci', run: BK.quickSwitcher });
     if (BK.mod('appLock')) a.push({ value: 'lock', label: 'Zamknout nyní', run: function () { BK.native.appLock('lock'); } });
     return a.concat(nativeModules().map(function (m) { return { value: m.id, label: m.label, route: m.route }; }));

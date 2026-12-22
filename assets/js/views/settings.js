@@ -7,7 +7,7 @@
 
   var LOCAL_I18N = {
     'Nejkratší interval kontroly': ['Minimum refresh interval', 'Мінімальний інтервал перевірки', 'Khoảng thời gian làm mới tối thiểu'],
-    'Čas kontroly na pozadí určuje iOS.': ['iOS decides when Tahák can refresh in the background.', 'iOS визначає час фонового оновлення Tahák.', 'iOS quyết định khi nào Tahák có thể làm mới trong nền.'],
+    'Čas kontroly na pozadí určuje iOS.': ['iOS decides when Normædand can refresh in the background.', 'iOS визначає час фонового оновлення Normædand.', 'iOS quyết định khi nào Normædand có thể làm mới trong nền.'],
     'Aktualizace na pozadí jsou vypnuté. Zkontrolujte nastavení iPhonu a režim nízké spotřeby.': ['Background App Refresh is off. Check iPhone Settings and Low Power Mode.', 'Фонове оновлення вимкнено. Перевірте параметри iPhone і режим низького заряду.', 'Làm mới ứng dụng trong nền đang tắt. Kiểm tra Cài đặt iPhone và Chế độ nguồn điện thấp.'],
     'Instalace a aktualizace pro iPhone': ['iPhone installation and updates', 'Установлення та оновлення для iPhone', 'Cài đặt và cập nhật cho iPhone'],
     'Nejdříve za {n} min, podle iOS': ['After at least {n} min, scheduled by iOS', 'Щонайменше через {n} хв, за розкладом iOS', 'Sớm nhất sau {n} phút, do iOS lên lịch'],
@@ -955,13 +955,12 @@
         var group = BK.themes.group();
         BK.themes.apply(v);
         if (BK.themes.group() !== group) BK.router.refresh();
-      }),
-      pickRow('language', 'Jazyk', BK.languages.map(function (l) { return [l.id, l.label]; }), BK.lang, function (v) { BK.setLanguage(v); })
+      })
     ];
     var defaults = modern ? [] : general;
     var notifications;
     if (logged) {
-      general.unshift(navRow('adjustments', 'Úpravy Taháku', null, '#/mods'));
+      general.unshift(navRow('adjustments', 'Úpravy Normædand', null, '#/mods'));
       if (modern && !BK.profile.oneTime) {
         notifications = navRow('bell', 'Notifikace', null, '#/nastaveni/notifikace');
         general.push(notifications);
@@ -1219,7 +1218,7 @@
         }
         battBox.textContent = '';
         if (s.battery === true) {
-          battBox.append(check('warn', t('Omezení na pozadí může zpozdit upozornění. Povolte aplikaci Tahák běh na pozadí.'), null,
+          battBox.append(check('warn', t('Omezení na pozadí může zpozdit upozornění. Povolte aplikaci Normædand běh na pozadí.'), null,
             ui.button({ label: 'Otevřít nastavení', kind: 'secondary', size: 's', onClick: function () { BK.native.openBatterySettings().catch(function () {}); } })));
         } else if (s.battery === false) {
           battBox.append(check('ok', t('Telefon neomezuje běh aplikace. Nastavení je v pořádku.'), null));
@@ -1242,7 +1241,7 @@
       h('div', { class: 'st-actions' }, ui.button({ label: 'Kopírovat diagnostiku', kind: 'tertiary', icon: 'copy', onClick: function () {
         var a = state.app || {};
         var lines = [
-          'Tahák ' + (a.versionName || '?') + ' (' + (a.versionCode || '?') + ')',
+          'Normædand ' + (a.versionName || '?') + ' (' + (a.versionCode || '?') + ')',
           (systemLabel(a) || '?') + ', ' + (a.device || '?'),
           t('Verze školního API') + ': ' + (state.api || '-'),
           t('Role') + ': ' + (logged ? BK.user.role() : '-'),
@@ -1595,7 +1594,7 @@
   }
 
   var appIcons = {
-    mint: 'Tahák', anime: 'Natsuki', chibi: 'Natsuki chibi', classic: 'Bakaláři',
+    mint: 'Normædand', anime: 'Natsuki', chibi: 'Natsuki chibi', classic: 'Bakaláři',
     'rose-anime': 'Růže', rose: 'Růže chibi', mono: 'Mono',
     night: 'Noc', paper: 'Papír'
   };
@@ -3195,19 +3194,19 @@
   var MIT_TERMS = "Permission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n";
 
   var LICENSES = [
-    { name: 'Tahák / Baka', meta: 'MIT License, tesy', text: 'MIT License\n\nCopyright (c) 2026 tesy\n\n' + MIT_TERMS },
+    { name: 'Normædand / Baka', meta: 'MIT License, tesy', text: 'MIT License\n\nCopyright (c) 2026 tesy\n\n' + MIT_TERMS },
     { name: 'Source Sans 3 / Daybook Sans / JetBrains Mono', meta: 'SIL Open Font License 1.1', text: OFL_TEXT },
     { name: 'Tabler Icons', meta: 'MIT License, Paweł Kuna', text:
       'Tabler Icons 3.48.0 (outline subset embedded in js/ui.js as path data)\n\nMIT License\n\nCopyright (c) 2020-2026 Paweł Kuna\n\n' + MIT_TERMS },
     { name: 'Natsuki / DDLC', meta: '© Team Salvato', text:
       'Natsuki is from Doki Doki Literature Club! Artwork © Team Salvato; character art by Satchely.\n\n' +
-      'These are noncommercial fan-made icons. Team Salvato does not sponsor or endorse Tahák. The MIT license for the code does not cover this artwork or grant permission to redistribute it.\n\n' +
+      'These are noncommercial fan-made icons. Team Salvato does not sponsor or endorse Normædand. The MIT license for the code does not cover this artwork or grant permission to redistribute it.\n\n' +
       'Original illustration: https://doki-doki-literature-club.fandom.com/wiki/Natsuki_(DDLC)\n' +
       'Chibi artwork: https://ddlc.moe/images/sticker_n.png\n' +
       'Guidelines: https://teamsalvato.com/ip-guidelines' },
     { name: 'Bakaláři', meta: 'Ikona aplikace', text:
       'These personal icon variants use the Bakaláři logo. The artwork and trademarks belong to their respective owners and are not covered by the MIT license for the code.\n\n' +
-      'Tahák is a fork of Baka by tesy (https://github.com/ItsTesy/baka) and is independent of Bakaláři.\n\nhttps://www.bakalari.cz/' }
+      'Normædand is a fork of Baka by tesy (https://github.com/ItsTesy/baka) and is independent of Bakaláři.\n\nhttps://www.bakalari.cz/' }
   ];
 
   function licenseSheet(l) {
@@ -3239,15 +3238,14 @@
     el.append(
       h('div', { class: 'ab-hero' },
         h('span', { class: 'ab-mark' }, appIconImage(BK.setting('appIcon', 'mint'))),
-        h('h2', { class: 'ab-name' }, 'Tahák'),
+        h('h2', { class: 'ab-name' }, 'Normædand'),
         h('p', { class: 'ab-tag' }, t('Neoficiální aplikace pro Bakaláře')),
         h('p', { class: 'ab-tag' }, t('Vychází z aplikace Baka od tesy.'))),
       ui.card(h('div', { class: 'kv-list' }, verRow,
         h('div', { class: 'kv' }, h('span', { class: 'k' }, t('Verze školního API')), apiV),
         h('div', { class: 'kv' }, h('span', { class: 'k' }, t('Zařízení')), devV))),
       ...(BK.ios ? [ui.list([ui.row({ icon: 'external-link', title: t('Instalace a aktualizace pro iPhone'), onClick: function () {
-        var readme = BK.lang === 'cs' ? 'README.md' : 'README.en.md';
-        BK.native.openWeb('https://github.com/Kryspe/tahak/blob/main/' + readme + '#iphone', 'Tahák').then(function (ok) {
+        BK.native.openWeb('https://github.com/Kryspe/normaedand/blob/main/README.md#iphone', 'Normædand').then(function (ok) {
           if (!ok) ui.toast(ui.errorText());
         }, function () { ui.toast(ui.errorText()); });
       } })])] : []),

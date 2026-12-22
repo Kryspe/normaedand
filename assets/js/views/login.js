@@ -209,20 +209,6 @@
     });
   }
 
-  function languageSheet() {
-    var s = BK.ui.sheet({
-      title: 'Jazyk',
-      content: h('div', { class: 'pick-list' }, BK.languages.map(function (l) {
-        return BK.ui.row({
-          title: l.label,
-          active: BK.lang === l.id,
-          trailing: BK.lang === l.id ? BK.ui.icon('check', 20, 'pick-check') : h('span'),
-          onClick: function () { s.close(); BK.setLanguage(l.id); }
-        });
-      }))
-    });
-  }
-
   function mark(size) {
     var NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg');
@@ -396,12 +382,10 @@
 
     var top = h('div', { class: 'lg-top' },
       canClose ? BK.ui.iconButton('x', 'Zavřít', function () { if (!busy) BK.back(); }) : null,
-      h('div', { class: 'grow' }),
-      h('button', { type: 'button', class: 'lg-lang', 'aria-label': t('Jazyk'), onclick: languageSheet },
-        BK.ui.icon('language', 20), h('span', null, (BK.lang || 'cs').toUpperCase())));
+      h('div', { class: 'grow' }));
 
     var heading = once ? 'Jednorázové přihlášení' : canClose ? 'Nový účet' : 'Přihlášení';
-    var hero = h('div', { class: 'lg-hero' }, mark(40), h('div', { class: 'lg-brand' }, 'Tahák'));
+    var hero = h('div', { class: 'lg-hero' }, mark(40), h('div', { class: 'lg-brand' }, 'Normædand'));
     top.querySelector('.grow').appendChild(hero);
 
     var schoolBody = h('div', { class: 'lg-school' });

@@ -9,6 +9,7 @@
     'Domů': ['Home', 'Головна', 'Trang chủ'],
     'Změna': ['Change', 'Зміна', 'Thay đổi'],
     '{n} otevřených': ['{n} open', 'Відкритих: {n}', '{n} đang mở'],
+    'Méně používané': ['Less used', 'Рідко вживане', 'Ít dùng'],
     'Učení': ['Learning', 'Навчання', 'Học tập'],
     'Novinky': ['Updates', 'Оновлення', 'Cập nhật'],
     'Příští hodina': ['Next up', 'Наступний урок', 'Tiết tiếp theo'],
@@ -107,28 +108,31 @@
   BK.route('#/more', {
     title: function () { return BK.uiStyle.current() === 'modern' ? 'Škola' : 'Více'; }, cls: 'db-more', subtitle: false,
     render: function (el) {
+      var open = false;
       function paint() {
         el.replaceChildren();
         var mods = BK.visibleModules();
-        var study = ['timetable', 'substitutions', 'marks', 'semester', 'teaching', 'subjects', 'homework', 'classbook', 'marking'];
-        function group(label, list) {
-          if (!list.length) return;
-          el.append(ui.section(label), ui.list(list.map(function (m) {
-            return ui.row({ href: m.route, title: t(m.id === 'marks' ? 'Známky' : m.label), icon: m.icon, badge: BK.badges[m.badge] });
-          })));
-        }
         var modern = BK.uiStyle.current() === 'modern';
+        var study = ['timetable', 'marks', 'homework', 'absence', 'komens', 'substitutions', 'semester', 'classbook', 'marking', 'emergency'];
+        var daily = study.map(function (id) { return mods.find(function (m) { return m.id === id; }); }).filter(Boolean);
+        var rest = mods.filter(function (m) { return !study.includes(m.id); });
+        function rows(list) {
+          return ui.list(list.map(function (m) {
+            return ui.row({ href: m.route, title: t(m.id === 'marks' ? 'Známky' : m.label), icon: m.icon, badge: BK.badges[m.badge] });
+          }));
+        }
+        function group(label, list) { if (list.length) el.append(ui.section(label), rows(list)); }
+        group('Učení', daily);
         if (modern) {
           var name = BK.mod('privacy') ? BK.maskedName(BK.profile) : BK.user.name();
           el.append(ui.list([
             ui.row({ href: '#/ucty', lead: ui.profileAvatar(BK.profile, 48), title: name || t('Účty'),
               meta: !BK.mod('privacy') && BK.profile.schoolName, cls: 'school-profile' }),
             ui.row({ href: '#/nastaveni', icon: 'settings', title: t('Nastavení') }),
-            ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Taháku') }),
+            ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Normædand') }),
             ui.row({ href: '#/vzhled', icon: 'palette', title: t('Vzhled') })
           ]));
         }
-        group('Učení', mods.filter(function (m) { return study.includes(m.id); }));
         if (BK.mods && !BK.mod('privacy')) {
           var tools = { lessonNotes: 'notebook', gradeLab: 'clipboard-check', teacherStats: 'users', gradeLogger: 'history',
             assessmentPlan: 'calendar-event', absenceCalculator: 'clock', schoolRecords: 'books', excuseWriter: 'pencil',
@@ -136,13 +140,17 @@
           group('Nástroje', BK.mods.list().filter(function (m) { return tools[m.id] && BK.mod(m.id); })
             .map(function (m) { return { id: m.id, label: m.title, route: m.href, icon: tools[m.id] }; }));
         }
-        group('Škola', mods.filter(function (m) { return !study.includes(m.id); }));
+        if (rest.length) {
+          var pending = rest.reduce(function (n, m) { return n + (Number(BK.badges[m.badge]) || 0); }, 0);
+          el.append(h('details', { class: 'db-rest', open: open, ontoggle: function (e) { open = e.currentTarget.open; } },
+            h('summary', null, t('Méně používané'), pending ? h('span', { class: 'badge' }, pending) : null), rows(rest)));
+        }
         if (modern) {
           el.append(ui.list([ui.row({ href: '#/o-aplikaci', icon: 'info-circle', title: t('O aplikaci') })]));
           return;
         }
-        el.append(ui.section('Tahák'), ui.list([
-          ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Taháku') }),
+        el.append(ui.section('Normædand'), ui.list([
+          ui.row({ href: '#/mods', icon: 'adjustments', title: t('Úpravy Normædand') }),
           ui.row({ href: '#/ucty', icon: 'user-circle', title: t('Účty'), meta: BK.mod('privacy') ? BK.maskedName(BK.profile) : BK.user.name() }),
           ui.row({ href: '#/vzhled', icon: 'palette', title: t('Vzhled') }),
           ui.row({ href: '#/nastaveni', icon: 'settings', title: t('Nastavení') }),

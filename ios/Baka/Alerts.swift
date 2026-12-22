@@ -146,15 +146,15 @@ final class Alerts {
                   policy.allows(item, channel, pid, time) else { continue }
             let content = UNMutableNotificationContent()
             if policy.mod("appLock") || item["private"] as? Bool == true {
-                content.title = "Tahák"
+                content.title = "Normædand"
                 switch policy.settings["language"] as? String {
-                case "cs": content.body = "Otevřete Tahák pro podrobnosti."
-                case "uk": content.body = "Відкрийте Tahák, щоб переглянути подробиці."
-                case "vi": content.body = "Mở Tahák để xem chi tiết."
-                default: content.body = "Open Tahák for details."
+                case "cs": content.body = "Otevřete Normædand pro podrobnosti."
+                case "uk": content.body = "Відкрийте Normædand, щоб переглянути подробиці."
+                case "vi": content.body = "Mở Normædand để xem chi tiết."
+                default: content.body = "Open Normædand for details."
                 }
             } else {
-                content.title = item["title"] as? String ?? "Tahák"
+                content.title = item["title"] as? String ?? "Normædand"
                 content.body = item["text"] as? String ?? ""
             }
             let preset = item["preset"] as? String

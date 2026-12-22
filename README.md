@@ -1,39 +1,39 @@
-<p align="right"><strong>Česky</strong> · <a href="README.en.md">English</a></p>
+# Normædand
 
-# Tahák
+An unofficial Bakaláři app for iPhone and Android, based on [Baka](https://github.com/ItsTesy/baka) by tesy.
 
-Neoficiální aplikace pro Bakaláře na iPhone a Android. Vychází z projektu [Baka](https://github.com/ItsTesy/baka) od tesy.
+What's different:
 
-Co je tu jinak:
-
-- **Dnes** ukazuje hned pod příští hodinou poslední známku, nejbližší úkol, nepřečtený Komens a předmět, který je nejblíž limitu absence.
-- Výchozí vzhled **Minimal Teal**: černá, mátová, JetBrains Mono.
-- Vlastní ikona a název.
+- **Today** opens with the current lesson, your latest marks and the rest of the day's timetable. Homework, unread messages and absence follow.
+- Rarely used sections, such as lesson topics and events, are folded away at the bottom of **School**.
+- English only.
+- **Minimal Teal** is the default look: black, mint and JetBrains Mono.
+- Its own icon and name.
 
 ## iPhone
 
-IPA staví [GitHub Actions](https://github.com/Kryspe/tahak/actions/workflows/ios.yml) a není podepsaná. Na Linuxu ji podepíše a nainstaluje [xtool](https://github.com/xtool-org/xtool) přes USB, Xcode ani Mac nejsou potřeba:
+[GitHub Actions](https://github.com/Kryspe/normaedand/actions/workflows/ios.yml) builds an unsigned IPA. On Linux, [xtool](https://github.com/xtool-org/xtool) signs and installs it over USB, with no Xcode or Mac:
 
 ```sh
 xtool auth login
 xtool install baka.ipa
 ```
 
-S bezplatným Apple účtem platí podpis 7 dní, potom instalaci zopakujte. Smazáním aplikace přijdete o místní poznámky. Heslo do Bakalářů zadávejte jen v aplikaci.
+With a free Apple account the signature lasts 7 days, then install again. Deleting the app deletes local notes. Enter your school password only in the app.
 
-## Ukázka v prohlížeči
+## Browser demo
 
-`./dev/demo.sh` (nebo `parent`, `teacher`) a potom <http://127.0.0.1:8795/>. Data jsou smyšlená.
+Run `./dev/demo.sh` (or add `parent` / `teacher`) and open <http://127.0.0.1:8795/>. All data is fictional.
 
-## Vývoj
+## Development
 
 ```sh
 node --test dev/*.test.js
 cargo test --locked --manifest-path core/Cargo.toml --features dev
 ```
 
-APK sestaví `build.sh`. Android má stejné ID balíčku jako Baka, ale jiný podpis, proto nejde nainstalovat vedle ní ani přes ni. Jak napsat úpravu: [docs/mods.md](docs/mods.md).
+`build.sh` builds the APK. Android keeps Baka's package ID with a different signature, so it can't be installed beside or over it. To write a mod, see [docs/mods.md](docs/mods.md).
 
-## Licence
+## Licences
 
-Kód: [MIT](LICENSE), © 2026 tesy. Source Sans 3, Daybook Sans a JetBrains Mono: [SIL OFL 1.1](assets/licenses/OFL.txt). [Tabler Icons](assets/licenses/tabler-icons-MIT.txt): MIT. Volitelné ikony s logem Bakaláři a s postavou Natsuki z *Doki Doki Literature Club!* (© Team Salvato) licence MIT nepokrývá. Aplikace nemá nic společného s BAKALÁŘI software s.r.o.
+Code: [MIT](LICENSE), © 2026 tesy. Source Sans 3, Daybook Sans and JetBrains Mono: [SIL OFL 1.1](assets/licenses/OFL.txt). [Tabler Icons](assets/licenses/tabler-icons-MIT.txt): MIT. The optional icons using the Bakaláři logo or Natsuki from *Doki Doki Literature Club!* (© Team Salvato) aren't covered by the MIT licence. Not affiliated with BAKALÁŘI software s.r.o.

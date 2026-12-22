@@ -85,7 +85,7 @@
     'Zpoždění spoje': ['Transport delay', 'Затримка транспорту', 'Phương tiện đến muộn'],
     'Jiný důvod': ['Other reason', 'Інша причина', 'Lý do khác'],
     'Uveďte důvod absence.': ['Enter the reason for the absence.', 'Вкажіть причину відсутності.', 'Nhập lý do vắng mặt.'],
-    'Napište důvod v jazyce omluvenky. Tahák ho nepřekládá.': ['Write this in the note language. Tahák inserts it as written.', 'Напишіть причину мовою записки. Tahák вставить текст без перекладу.', 'Viết bằng ngôn ngữ của giấy xin phép. Tahák sẽ giữ nguyên nội dung.'],
+    'Napište důvod v jazyce omluvenky. Normædand ho nepřekládá.': ['Write this in the note language. Normædand inserts it as written.', 'Напишіть причину мовою записки. Normædand вставить текст без перекладу.', 'Viết bằng ngôn ngữ của giấy xin phép. Normædand sẽ giữ nguyên nội dung.'],
     'Vytvořit v zařízení': ['Create on device', 'Створити на пристрої', 'Tạo trên thiết bị'],
     'Použít moji AI': ['Use my AI', 'Використати мій ШІ', 'Dùng AI của tôi'],
     'Použít AI pro tuto omluvenku?': ['Use AI for this note?', 'Використати ШІ для цієї записки?', 'Dùng AI cho giấy xin phép này?'],
@@ -2973,7 +2973,7 @@
       ] });
       var customLanguage = BK.ui.field({ label: 'Jiný jazyk', maxlength: 50, counter: false, spellcheck: false });
       var other = BK.ui.field({ label: 'Jiný důvod', type: 'textarea', rows: 2, maxlength: 300, spellcheck: false,
-        helper: 'Napište důvod v jazyce omluvenky. Tahák ho nepřekládá.' });
+        helper: 'Napište důvod v jazyce omluvenky. Normædand ho nepřekládá.' });
       customLanguage.el.hidden = other.el.hidden = true;
       var languages = Object.keys(noteLanguages).map(function (k) { return { value: k, label: noteLanguages[k].label }; });
       if (connected) languages.push({ value: 'other', label: 'Jiný jazyk' });

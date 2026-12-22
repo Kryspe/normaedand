@@ -28,7 +28,7 @@ final class BakaController: UIViewController, WKNavigationDelegate {
         shield.backgroundColor = .systemBackground
         shield.accessibilityViewIsModal = true
         retry.translatesAutoresizingMaskIntoConstraints = false
-        retry.configuration?.title = "Unlock Tahák"
+        retry.configuration?.title = "Unlock Normædand"
         retry.addTarget(self, action: #selector(activate), for: .touchUpInside)
         shield.addSubview(retry)
         NSLayoutConstraint.activate([
@@ -69,13 +69,13 @@ final class BakaController: UIViewController, WKNavigationDelegate {
                 return
             }
             requiresUnlock = settings["mod.appLock"] as? Bool == true && settings["mod.safeMode"] as? Bool != true
-            retry.configuration?.title = "Unlock Tahák"
+            retry.configuration?.title = "Unlock Normædand"
             initialized = true
         }
         if requiresUnlock && !authenticated {
             showShield()
             Task {
-                guard await authenticate("Unlock Tahák") else { return }
+                guard await authenticate("Unlock Normædand") else { return }
                 authenticated = true
                 if active { reveal() }
             }
@@ -135,7 +135,7 @@ final class BakaController: UIViewController, WKNavigationDelegate {
         challenge?.invalidate()
         challenge = nil
         if requiresUnlock {
-            retry.configuration?.title = "Unlock Tahák"
+            retry.configuration?.title = "Unlock Normædand"
             files.invalidate()
             presentedViewController?.dismiss(animated: false)
             if !loaded {
@@ -187,7 +187,7 @@ final class BakaController: UIViewController, WKNavigationDelegate {
         let enabled = settings["mod.appLock"] as? Bool == true
         if !safe || enabled {
             guard LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return failure("no_passcode") }
-            let approved = await authenticate("Change Tahák’s app lock")
+            let approved = await authenticate("Change Normædand’s app lock")
             if active && accessible { reveal() }
             guard approved else { return cancelled }
         }
@@ -228,7 +228,7 @@ final class BakaController: UIViewController, WKNavigationDelegate {
         loaded = false
         sentInsets = nil
         guard active && accessible else { return }
-        retry.configuration?.title = "Can’t load Tahák. Retry"
+        retry.configuration?.title = "Can’t load Normædand. Retry"
         showShield()
     }
 

@@ -19,7 +19,7 @@ targets:
         buildPhase: resources
       - Generated/Icons.xcassets
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: io.github.kryspe.tahak
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.kryspe.normaedand
       MARKETING_VERSION: '0.46.1'
       CURRENT_PROJECT_VERSION: '47'
       TARGETED_DEVICE_FAMILY: '1'
@@ -37,7 +37,7 @@ targets:
     info:
       path: Generated/Info.plist
       properties:
-        CFBundleDisplayName: Tahák
+        CFBundleDisplayName: Normædand
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -50,9 +50,9 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).BakaScene
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: ['$(PRODUCT_BUNDLE_IDENTIFIER).refresh']
-        NSFaceIDUsageDescription: Unlock Tahák and approve changes to AppLock.
+        NSFaceIDUsageDescription: Unlock Normædand and approve changes to AppLock.
         NSCameraUsageDescription: Take a photo to attach to your Komens message.
-        NSCalendarsFullAccessUsageDescription: Keep exported lessons and homework up to date in the calendar you choose. Tahák only changes events it created.
+        NSCalendarsFullAccessUsageDescription: Keep exported lessons and homework up to date in the calendar you choose. Normædand only changes events it created.
   BakaTests:
     type: bundle.unit-test
     platform: iOS
