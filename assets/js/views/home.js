@@ -11,6 +11,11 @@
     "Nejbližší úkoly": {"en": "Homework due", "uk": "Найближчі завдання", "vi": "Bài tập sắp đến hạn"},
     "Upravit přehled": {"en": "Edit overview"},
     "Komens": {"en": "Messages"},
+    "Zamknout pomocí Face ID?": {"en": "Lock with Face ID?"},
+    "Zamknout aplikaci?": {"en": "Lock the app?"},
+    "Známky a zprávy uvidíte jen vy. Aplikace se zamkne při každém odchodu.": {"en": "Only you will see your marks and messages. The app locks whenever you leave it."},
+    "Teď ne": {"en": "Not now"},
+    "Zamknout": {"en": "Lock"},
     "Všechny známky": {"en": "All marks", "uk": "Усі оцінки", "vi": "Tất cả điểm"},
     "Skrytá známka": {"en": "Hidden mark", "uk": "Прихована оцінка", "vi": "Điểm đã ẩn"},
     "Ve škole": {"en": "At school", "uk": "У школі", "vi": "Ở trường"},
@@ -694,36 +699,24 @@
   function marksRow(box, mods, data) {
     var list = latestMarks(data.marks);
     box.hidden = !list.length || !mods.some(function (m) { return m.id === 'marks'; });
-    box.replaceChildren(h('div', { class: 'db-heading' }, h('h3', null, t('Poslední známky')), h('a', { href: '#/znamky' }, t('Všechny známky'))),
-      h('div', { class: 'db-glance' }, list.map(function (m) {
-        return h('a', { class: 'db-tile', href: '#/znamky', 'aria-label': [m.subject, m.hidden ? t('Skrytá známka') : m.text, m.caption].filter(Boolean).join(', ') },
-          h('b', null, m.text), h('span', null, m.short), h('small', null, u.fmtDate(m.date, false)));
+    box.replaceChildren(h('div', { class: 'db-heading' }, h('h3', null, t('Známky')), h('a', { href: '#/znamky' }, t('Všechny známky'))),
+      h('div', { class: 'db-marks' }, list.map(function (m) {
+        return h('a', { href: '#/znamky', 'aria-label': [m.subject, m.hidden ? t('Skrytá známka') : m.text, m.caption, u.fmtDate(m.date, false)].filter(Boolean).join(', ') },
+          h('b', { class: String(m.text).length > 3 ? 'long' : null }, m.text), h('span', null, m.short));
       })));
   }
 
+  // Only what needs attention: unread messages and the subject closest to its absence limit.
   function glance(row, mods, data) {
-    var tiles = {
-      homework: function () {
-        var open = openHomework(data.homework);
-        return ['Úkoly', data.homework && String(open.length), open[0] && due(open[0].DateEnd || open[0].DateControl)];
-      },
-      komens: function () {
-        var n = BK.badges.komens;
-        return ['Komens', n === undefined ? null : String(n), n ? t('Nové') : ''];
-      },
-      absence: function () {
-        var worst = worstAbsence(data.absence);
-        // Absence rows carry only full names, so borrow the abbreviation from the marks.
-        var known = worst && data.marks && (data.marks.Subjects || []).find(function (s) { return s.Subject && s.Subject.Name === worst.subject; });
-        return ['Absence', data.absence && (worst ? Math.round(worst.ratio * 100) + ' %' : '0'), worst && worst.ratio ? known && known.Subject.Abbrev || worst.subject : '', worst && worst.over];
-      }
-    };
-    row.replaceChildren.apply(row, Object.keys(tiles).map(function (id) {
+    function line(id, label, detail, value, over) {
       var m = mods.find(function (item) { return item.id === id; });
-      if (!m || (id === 'absence' && absenceHidden())) return null;
-      var x = tiles[id]();
-      return h('a', { class: 'db-tile' + (x[3] ? ' over' : ''), href: m.route }, h('span', null, t(x[0])), h('b', null, x[1] || '–'), h('small', null, x[2] || ''));
-    }).filter(Boolean));
+      return m && h('a', { class: 'db-line' + (over ? ' over' : ''), href: m.route }, h('span', null, t(label)), h('small', null, detail || ''), h('b', null, value));
+    }
+    var worst = absenceHidden() ? null : worstAbsence(data.absence);
+    row.replaceChildren.apply(row, [
+      BK.badges.komens > 0 && line('komens', 'Komens', t('Nové'), String(BK.badges.komens)),
+      worst && worst.ratio > 0 && line('absence', 'Absence', worst.subject, Math.round(worst.ratio * 100) + ' %', worst.over)
+    ].filter(Boolean));
     row.hidden = !row.children.length;
   }
 
@@ -763,7 +756,7 @@
       var practical = classicDaybook && !masked && !BK.mod('dashboard');
       var data = {};
       var latest = h('div', { hidden: true });
-      var quick = h('nav', { class: 'db-glance', 'aria-label': t('Rychlý přehled') });
+      var quick = h('nav', { class: 'db-lines', 'aria-label': t('Rychlý přehled') });
       var route = BK.router.current();
       var entry = route && route.state;
       var lastDay = u.isoDate();
@@ -858,8 +851,8 @@
           glance(quick, mods, data);
           marksRow(latest, mods, data);
           if (strip.hidden) grid.appendChild(latest);
-          grid.appendChild(quick);
           recent(grid, mods, data);
+          grid.appendChild(quick);
           var other = mods.filter(function (m) { return !['marks', 'homework', 'komens'].includes(m.id); });
           if (strip.hidden || other.some(function (m) { return BK.badges[m.badge] > 0; })) updates(grid, other, strip.hidden);
         } else if (calendarHome) updates(grid, mods, strip.hidden);
@@ -902,9 +895,7 @@
         if (calendarHome) {
           daybook(strip, weeks, weeksLoaded, selected, classicDaybook, pickDate, motion);
           if (practical) {
-            var next = strip.querySelector('.db-next');
-            if (next) next.after(latest);
-            else strip.querySelector('.db-agenda').before(latest);
+            strip.appendChild(latest);
           }
           if (weeksLoaded) dayLinks(strip, weeks);
           if (focused) {
@@ -946,7 +937,7 @@
           var url = d && d.Url ? d.Url : null;
           if (url === webDash) return;
           webDash = url;
-          BK.ui.setActions(url ? [{ icon: 'world', label: 'Webová aplikace', onClick: function () { BK.go('#/moduly?open=' + encodeURIComponent(url)); } }] : []);
+          BK.ui.setActions(url && family !== 'daybook' ? [{ icon: 'world', label: 'Webová aplikace', onClick: function () { BK.go('#/moduly?open=' + encodeURIComponent(url)); } }] : []);
         });
       }
 
@@ -1023,7 +1014,19 @@
         load('absence', BK.Q.absence);
       }
 
+      // Ask once, after the first sign-in; the switch stays at the top of Settings.
+      function offerLock() {
+        if (!(BK.ios || window.Android) || !BK.user.data || !BK.profile || BK.profile.oneTime || BK.mod('appLock') || BK.setting('lock.offered', false)) return;
+        BK.setSetting('lock.offered', true);
+        BK.ui.dialog({
+          title: t(BK.ios ? 'Zamknout pomocí Face ID?' : 'Zamknout aplikaci?'),
+          body: t('Známky a zprávy uvidíte jen vy. Aplikace se zamkne při každém odchodu.'),
+          actions: [{ label: 'Teď ne', value: false }, { label: 'Zamknout', value: true, kind: 'primary' }]
+        }).then(function (yes) { if (yes) BK.mods.setLock(true, { input: {} }, function () {}); });
+      }
+
       function onUser() {
+        offerLock();
         drawAll();
         loadWeb();
         startTimetable();
@@ -1057,6 +1060,7 @@
       loadWeb();
       startTimetable();
       startData();
+      offerLock();
       checkAlarm();
       pollSchool();
       if (mounts > 1 && BK.user.data) BK.updateBadges(true);

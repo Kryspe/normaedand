@@ -100,6 +100,7 @@
       catalog.set(id, mod);
       BK.route(mod.href, { title: mod.title, cls: 'st mods', subtitle: false, render: function (el) { return detail(el, mod); } });
     },
+    setLock: function (on, control, done) { change('appLock', on, control, done); },
     list: function () { return Array.from(catalog.values()); },
     get: function (key, fallback) {
       var value = BK.profile && BK.setting('pluginData.' + key);

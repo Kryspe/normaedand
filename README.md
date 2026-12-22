@@ -4,7 +4,9 @@ An unofficial Bakaláři app for iPhone and Android, based on [Baka](https://git
 
 What's different:
 
-- **Today** opens with the current lesson, your latest marks and the rest of the day's timetable. Homework, unread messages and absence follow.
+- **Today** opens with the current lesson and the rest of the day, then your latest marks. Homework, unread messages and absence appear only when there is something to see.
+- **Week** fits every day on an upright phone without sideways scrolling.
+- **Face ID lock** is at the top of Settings and offered once after sign-in.
 - Rarely used sections, such as lesson topics and events, are folded away at the bottom of **School**.
 - English only.
 - **Minimal Teal** is the default look: black, mint and JetBrains Mono.

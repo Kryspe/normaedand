@@ -74,6 +74,7 @@ final class BakaTests: XCTestCase {
             """)
         try await check("""
             const [user, password] = document.querySelectorAll('.lg-fields input');
+            BK.setSetting('lock.offered', true); // the Face ID question needs a person
             user.value = 'test';
             password.value = 'simulator-password';
             for (const field of [user, password]) field.dispatchEvent(new Event('input', {bubbles:true}));
@@ -99,6 +100,12 @@ final class BakaTests: XCTestCase {
         try await visible("BK.router.current()?.path === 'rozvrh' && document.querySelector('#view .tt-grid')", "week")
         try await check("document.querySelector('#dock a[href=\"#/znamky\"]').click(); return true")
         try await visible("BK.router.current()?.path === 'znamky' && document.querySelector('#view').textContent.includes('Matematika')", "marks")
+        try await check("window.normalTheme = BK.themes.active(); BK.themes.apply('daybook-teal-dark'); BK.go('#/rozvrh?view=week', true); return true")
+        try await visible("document.querySelector('#view .tt-fit') && document.querySelector('.tt-scroll').scrollWidth <= window.innerWidth", "minimal-week")
+        try await check("BK.go('#/prehled', true); return true")
+        try await visible("document.querySelector('.db-marks a') && !document.querySelector('.overlay')", "minimal-home")
+        try await check("BK.themes.apply(window.normalTheme); BK.go('#/znamky', true); return true")
+        try await visible("BK.router.current()?.path === 'znamky'", "marks-again")
         try await check("document.querySelector('#dock a[href=\"#/komens\"]').click(); return true")
         try await visible("BK.router.current()?.path === 'komens' && document.querySelector('#view').textContent.includes('Inbox')", "komens")
         try await check("BK.go('#/vzhled'); return true")

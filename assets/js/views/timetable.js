@@ -480,7 +480,8 @@
     }
 
     var cycleName = '';
-    if (!ctx.perm && allCycles === 1) cycleName = decode(tt.Cycles[0].Name);
+    // A single cycle says nothing, so Minimal leaves the label out.
+    if (!ctx.perm && allCycles === 1 && document.documentElement.dataset.family !== 'daybook') cycleName = decode(tt.Cycles[0].Name);
     else if (!ctx.perm && allCycles > 1) {
       var common = null;
       days.forEach(function (d) {
@@ -762,8 +763,14 @@
     return grid;
   }
 
+  // Upright phones: days are columns and lessons are rows, so a whole week fits without sideways scrolling.
+  function fitsWeek() {
+    return document.documentElement.dataset.family === 'daybook' && window.innerWidth < 600 && window.innerHeight > window.innerWidth;
+  }
+
   function renderGrid(model, opts) {
     if (model.flexi) return renderFlexi(model, opts);
+    var axis = opts.fit ? 'gridRow' : 'gridColumn';
     var n = Math.max(1, model.hours.length);
     var grid = h('div', { class: 'tt-grid', style: { '--n': String(n) } });
     var headTrack = h('div', { class: 'tt-track tt-headtrack' });
@@ -778,18 +785,18 @@
       grid.appendChild(dayHead(day, opts));
       var track = h('div', { class: 'tt-track tt-daytrack' + (di % 2 ? ' alt' : '') + (day.today ? ' today' : ''), dataset: { iso: day.iso } });
       if (day.free) {
-        track.appendChild(h('div', { class: 'tt-cell', style: { gridColumn: '1 / span ' + Math.max(1, n) } }, freeCard(day)));
+        track.appendChild(h('div', { class: 'tt-cell', style: { [axis]: '1 / span ' + Math.max(1, n) } }, freeCard(day)));
       } else {
         var covered = {};
         day.cells.forEach(function (list) {
           var l0 = list[0];
           for (var k = 0; k < l0.span; k++) covered[l0.col + k] = true;
           var dense = list.length > 1;
-          track.appendChild(h('div', { class: 'tt-cell' + (dense ? ' stack' : ''), style: { gridColumn: (l0.col + 1) + ' / span ' + l0.span } },
+          track.appendChild(h('div', { class: 'tt-cell' + (dense ? ' stack' : ''), style: { [axis]: (l0.col + 1) + ' / span ' + l0.span } },
             list.map(function (l) { return lessonCard(l, dense, opts); })));
         });
         for (var c = 0; c < n; c++) {
-          if (!covered[c]) track.appendChild(h('div', { class: 'tt-cell empty', style: { gridColumn: (c + 1) + ' / span 1' } }));
+          if (!covered[c]) track.appendChild(h('div', { class: 'tt-cell empty', style: { [axis]: (c + 1) + ' / span 1' } }));
         }
       }
       grid.appendChild(track);
@@ -1316,7 +1323,7 @@
       content: [
         h('div', { class: 'tt-setgroup' }, tab.el, ws.el),
         h('div', { class: 'tt-swlabel' }, t('Zobrazení')), view.el,
-        h('div', { class: 'tt-setgroup' }, zoom.el),
+        fitsWeek() ? null : h('div', { class: 'tt-setgroup' }, zoom.el),
         subj.length ? h('div', { class: 'tt-swlabel' }, t('Přezdívky a barvy předmětů')) : null,
         subj.length ? subjList : null
       ]
@@ -1426,6 +1433,10 @@
     tool('calendarExport', 'Export do kalendáře');
     if (!BK.mod('privacy')) tool('lessonNotes', 'Moje poznámky');
     el.append(week, body);
+    if (document.documentElement.dataset.family === 'daybook') {
+      bar.classList.add('tt-foot');
+      el.appendChild(bar);
+    }
 
     var tabs = ui.tabs({ items: TABS, value: state.tab, swipe: el, onChange: function (id) {
       state.tab = id;
@@ -1679,6 +1690,14 @@
       if (!head) return;
       var n = parseFloat(grid.style.getPropertyValue('--n')) || 1;
       var days = grid.querySelectorAll('.tt-dh').length || 1;
+      if (grid.classList.contains('tt-fit')) {
+        var room = availH - grid.querySelector('.tt-dh').offsetHeight - bar.offsetHeight - 8;
+        var text = Math.max(1, parseFloat(getComputedStyle(grid).getPropertyValue('--fs')) || 1);
+        var each = Math.max(44 * text, Math.floor(room / n)); // fill the screen, but stay large enough to tap and read
+        grid.style.setProperty('--col', each + 'px');
+        grid.classList.toggle('tight', each < 54 * text);
+        return;
+      }
       var dayw = grid.querySelector('.tt-corner').offsetWidth;
       var available = grid.parentElement.clientWidth - dayw;
       var style = getComputedStyle(grid);
@@ -1700,7 +1719,11 @@
     var fitRaf = 0;
     function onResize() {
       cancelAnimationFrame(fitRaf);
-      fitRaf = requestAnimationFrame(fit);
+      fitRaf = requestAnimationFrame(function () {
+        var grid = !dead && el.isConnected && body.querySelector('.tt-grid');
+        if (grid && grid.classList.contains('tt-fit') !== fitsWeek()) draw(last.model);
+        else fit();
+      });
     }
     window.addEventListener('resize', onResize);
     BK.events.on('insets', onResize);
@@ -1791,7 +1814,8 @@
         return;
       }
       if (clock && !perm) body.appendChild(clock);
-      var grid = renderGrid(model, { perm: perm, modern: modern, lessonClick: lessonClick, onDay: modern ? function (iso) {
+      var fitted = fitsWeek();
+      var grid = renderGrid(model, { perm: perm, modern: modern, fit: fitted, lessonClick: lessonClick, onDay: modern ? function (iso) {
         state.day = iso;
         state.view = 'day';
         setActions();
@@ -1799,11 +1823,15 @@
         draw(model, ' bk-next');
         body.querySelector('.tt-sday.on').focus({ preventScroll: true });
       } : null });
+      if (fitted) {
+        grid.classList.add('tt-fit');
+        grid.style.setProperty('--days', String(model.days.length || 1));
+      }
       grid.style.setProperty('--z', zoom.toFixed(3));
       if (zoom > 1.3 || window.innerWidth >= 600) grid.classList.add('roomy');
       var scroll = h('div', { class: 'tt-scroll no-swipe' + (BK.ios ? ' no-ptr' : '') }, grid);
       body.appendChild(h('div', { class: 'tt-frame' + motion }, scroll));
-      attachZoom(scroll, grid);
+      if (!fitted) attachZoom(scroll, grid);
       fit();
       if (state.highlight) {
         var hl = state.highlight;
@@ -1822,6 +1850,7 @@
         gridReady = true;
         var position = savedGrid;
         savedGrid = null;
+        if (fitted) return;
         var cell = model.nowCol && grid.querySelector('.tt-daytrack.today .tt-card.ongoing');
         if (position) {
           scroll.scrollLeft = position.left;

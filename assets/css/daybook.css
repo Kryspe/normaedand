@@ -568,18 +568,6 @@ html[data-ui="modern"][data-family="baka"] .k-cards:has(.k-card) { border: 1px s
   html[data-ui="modern"][data-family="baka"] .home-grid .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* What students open most, directly under the next lesson. */
-.db-schedule:has(.db-glance) { container-type: inline-size; }
-.db-glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
-@container (min-width: 20em) { .db-glance { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
-.db-glance[hidden] { display: none; }
-.db-tile { display: grid; align-content: start; gap: 2px; min-width: 0; min-height: 84px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface); color: var(--text); }
-.db-tile :is(span, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--fs)); color: var(--text-2); }
-.db-tile small { color: var(--text-3); }
-.db-tile b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(22px * var(--fs)); line-height: 1.25; color: var(--accent); }
-.db-tile.over { border-color: var(--danger); }
-.db-tile.over b { color: var(--danger); }
-.db-tile:active { background: var(--surface-2); }
 .db-rest { margin-top: 24px; }
 .db-rest > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-inline: 20px; cursor: pointer; font-size: calc(17px * var(--fs)); color: var(--text-2); }
 .db-rest > summary::after { content: "+"; margin-left: auto; font-family: var(--font-mono); color: var(--accent); }
@@ -589,7 +577,81 @@ html[data-ui="modern"][data-family="baka"] .k-cards:has(.k-card) { border: 1px s
 .db-recent .db-update > span:first-of-type { min-width: 0; }
 .db-grade { min-width: 22px; text-align: center; font-size: calc(18px * var(--fs)); color: var(--accent); }
 
-/* Teal keeps body text in Source Sans; headings, times and numbers use the terminal face. */
+/* Minimal home: one column, one typeface for words, the mono face only for figures, no boxes. */
+html[data-ui="modern"][data-family="daybook"] .appbar.home { box-shadow: none; }
+html[data-ui="modern"][data-family="daybook"] .appbar.home .db-class { display: none; }
+html[data-ui="modern"][data-family="daybook"] .db-date { padding-top: 8px; }
+html[data-ui="modern"][data-family="daybook"] .db-days { margin: 10px -4px 18px; gap: 0; }
+html[data-ui="modern"][data-family="daybook"] .db-days > * { min-height: 56px; border-radius: 14px; }
+html[data-ui="modern"][data-family="daybook"] .db-days > :not([aria-pressed="true"]) { background: none; }
+html[data-ui="modern"][data-family="daybook"] .db-days > :nth-child(n+6):not([aria-pressed="true"]) :is(span, b) { color: var(--text-3); }
+html[data-ui="modern"][data-family="daybook"] .db-days [aria-current="date"] { box-shadow: none; }
+html[data-ui="modern"][data-family="daybook"] .db-days b { font-size: calc(19px * var(--fs)); }
+html[data-ui="modern"][data-family="daybook"] .db-agenda > .db-heading { display: none; }
+html[data-ui="modern"][data-family="daybook"] .db-next { padding: 0 0 18px; border: 0; }
+html[data-ui="modern"][data-family="daybook"] .db-next .db-when { font-size: calc(15px * var(--fs)); }
+html[data-ui="modern"][data-family="daybook"] .db-progress { height: 3px; }
+html[data-ui="modern"][data-family="daybook"] .db-row { min-height: 40px; padding-block: 6px; border: 0; }
+html[data-ui="modern"][data-family="daybook"] .db-row :is(.db-end, small:not(.db-change)) { display: none; }
+html[data-ui="modern"][data-family="daybook"] .db-row b { font-size: calc(17px * var(--fs)); font-weight: 560; }
+html[data-ui="modern"][data-family="daybook"] .db-room { color: var(--text-2); }
+html[data-ui="modern"][data-family="daybook"] .db-empty { padding: 0 0 18px; color: var(--text); font-size: min(28px * var(--fs), 8vw); font-weight: 670; line-height: 1.15; letter-spacing: -.02em; }
+html[data-ui="modern"][data-family="daybook"] .db-empty::first-letter { text-transform: uppercase; }
+html[data-ui="modern"][data-family="daybook"] .db-heading { min-height: 44px; margin: 14px 0 0; padding-top: 6px; border-top: 1px solid var(--border-soft); }
+html[data-ui="modern"][data-family="daybook"] .db-heading h3 { font-size: calc(17px * var(--fs)); font-weight: 650; letter-spacing: 0; }
+html[data-ui="modern"][data-family="daybook"] .db-heading a { font-size: calc(15px * var(--fs)); font-weight: 500; color: var(--text-3); }
+html[data-ui="modern"][data-family="daybook"] .db-update { border: 0; min-height: 50px; }
+.db-marks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.db-marks > a { display: grid; align-content: center; min-width: 0; min-height: 64px; color: var(--text); border-radius: var(--radius-m); }
+.db-marks > a:active, .db-line:active { background: var(--surface-2); }
+.db-marks b { display: flex; align-items: center; height: calc(34px * var(--fs)); font-size: calc(26px * var(--fs)); line-height: 1; font-weight: 650; color: var(--accent); }
+.db-marks b.long { font-size: min(16px * var(--fs), 4.2vw); letter-spacing: -.04em; }
+.db-marks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--fs)); color: var(--text-2); }
+.db-lines { margin-top: 22px; border-top: 1px solid var(--border-soft); }
+.db-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding-block: 13px; color: var(--text); font-size: calc(17px * var(--fs)); font-weight: 560; }
+.db-line small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--fs)); font-weight: 400; color: var(--text-3); }
+.db-line b { color: var(--accent); }
+.db-line.over b { color: var(--danger); }
+
+/* Minimal week: the class picker and legend sit under the grid, which gets the space. */
+html[data-ui="modern"][data-family="daybook"] .view > .tt-week { padding-block: 2px; }
+.tt-foot { margin-top: 4px; }
+.tt-grid.tt-fit { --lead: calc(40px * max(1, var(--fs))); grid-template-columns: var(--lead) repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; width: 100%; min-width: 0; }
+.tt-fit .tt-track, .tt-fit.flexi .tt-track { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--n), var(--col)); min-height: 0; border: 0; padding: 0; }
+.tt-fit.flexi .tt-track { grid-template-rows: calc(var(--col) * var(--n)); }
+.tt-scroll:has(> .tt-fit) { max-height: none; overflow: visible; touch-action: auto; }
+.tt-frame:has(.tt-fit) { overflow: visible; }
+html[data-ui="modern"][data-family="daybook"] .tt-frame:has(.tt-fit) { border: 0; margin-inline: 8px; }
+html[data-ui="modern"] .tt-fit :is(.tt-corner, .tt-dh, .tt-headtrack) { position: static; min-height: 0; border: 0; background: none; }
+html[data-ui="modern"] .tt-fit .tt-dh { flex-direction: row; gap: 4px; padding: 4px 0 8px; }
+html[data-ui="modern"] .tt-fit :is(.tt-dn, .tt-dd) { min-width: 0; min-height: 0; padding: 0; background: none; font-size: min(14px * var(--fs), 3.9vw); white-space: nowrap; }
+html[data-ui="modern"] .tt-fit .tt-dd { font-weight: 650; }
+html[data-ui="modern"] .tt-fit .tt-dh.today :is(.tt-dn, .tt-dd) { color: var(--accent); background: none; }
+html[data-ui="modern"] .tt-fit .tt-hh { justify-content: flex-start; padding: 5px 0 0; border: 0; border-top: 1px solid var(--border-soft); overflow: hidden; font-size: min(10.5px * var(--fs), 3.4vw); color: var(--text-3); }
+html[data-ui="modern"] .tt-fit .tt-hc { margin: 0; font-size: calc(14px * var(--fs)); }
+html[data-ui="modern"] .tt-fit .tt-hh.now, html[data-ui="modern"] .tt-fit .tt-hh.now .tt-hc { color: var(--accent); }
+html[data-ui="modern"] .tt-fit .tt-cell { grid-column: 1; grid-row: auto; min-height: 0; padding: 1.5px; border: 0; border-top: 1px solid var(--border-soft); overflow: hidden; }
+html[data-ui="modern"] .tt-fit .tt-cell.stack { flex-direction: row; gap: 2px; }
+html[data-ui="modern"] .tt-fit .tt-cell.empty { background: none; }
+html[data-ui="modern"] .tt-fit .tt-card { flex: 1 1 0; min-height: 0; height: 100%; gap: 0; padding: 4px 5px; border-radius: 5px; overflow: hidden; }
+html[data-ui="modern"] .tt-fit .tt-card.v-normal:not(.colored, .ongoing) { background: var(--surface-2); }
+html[data-ui="modern"] .tt-fit .tt-card :is(.tt-subj, .tt-top .tt-room) { font-size: clamp(11px, 27cqw, 15px * var(--fs)); line-height: 1.15; white-space: nowrap; }
+html[data-ui="modern"] .tt-fit .tt-card :is(.tt-top, .tt-mid, .tt-bot) { flex-wrap: nowrap; gap: 2px; font-size: clamp(9.5px, 21cqw, 11.5px * var(--fs)); line-height: 1.2; }
+html[data-ui="modern"] .tt-fit .tt-card :is(.tt-room, .tt-tch) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ui="modern"] .tt-fit .tt-card .tt-tch { color: var(--text-3); }
+html[data-ui="modern"] .tt-fit .tt-card.ongoing .tt-tch { color: inherit; }
+.tt-fit .tt-grp, .tt-fit.tight .tt-ht + .tt-ht, .tt-fit.tight .tt-tch, .tt-fit .tt-cell.stack .tt-tch, .tt-fit .tt-badge, .tt-fit .f-record { display: none; }
+html[data-ui="modern"] .tt-fit .tt-cell.stack .tt-card { padding-inline: 2px; }
+.tt-fit .tt-flags { position: absolute; right: 3px; bottom: 3px; }
+.tt-fit .tt-freecard { align-items: center; justify-content: center; padding: 0; }
+.tt-fit .tt-freetext { position: static; max-width: none; max-height: 100%; writing-mode: vertical-rl; text-align: center; }
+html[data-ui="modern"] .tt-fit :is(.tt-hh.abs, .tt-cell.abs) { grid-row: 1; grid-column: var(--lane, 1); left: 0; width: auto; top: calc(var(--col) * var(--x)); height: calc(var(--col) * var(--w)); }
+.tt-fit .tt-lanes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 100%; }
+.tt-fit .tt-tl { left: 0; right: 0; top: calc(var(--col) * var(--x)); bottom: auto; transform: translateY(-50%); justify-content: center; }
+.tt-fit .tt-vl { left: 0; right: 0; bottom: auto; top: calc(var(--col) * var(--x)); width: auto; height: 1px; }
+.tt-fit .tt-nowline, .tt-fit .tt-nowbubble { display: none; }
+
+/* Teal: mono for figures only. */
 [data-theme^="daybook-teal-"] {
   --font-mono: "JetBrains Mono", "Source Sans 3", ui-monospace, monospace;
   --radius-s: 4px;
@@ -598,6 +660,4 @@ html[data-ui="modern"][data-family="baka"] .k-cards:has(.k-card) { border: 1px s
   --radius-tab: 6px;
 }
 html[data-theme^="daybook-teal-"][data-family="daybook"] { --control-radius: 6px; }
-html[data-theme^="daybook-teal-"] :is(.db-tile b, .db-grade, .baka-home-title, .bar-title, .db-date h2, .db-date time, .db-days b, .db-row time, .db-room, .db-subject > b, .db-when, .db-heading h3, .zn-savg, .abs-big):not([data-family]:not(html, [data-theme^="daybook-teal-"]) *) { font-family: var(--font-mono); letter-spacing: -.03em; }
-html[data-theme^="daybook-teal-"] .db-days > * { border: 1px solid var(--border-soft); }
-html[data-theme^="daybook-teal-"] .db-days [aria-pressed="true"] { border-color: var(--accent); }
+html[data-theme^="daybook-teal-"] :is(.baka-home-title, .db-date time, .db-row time, .db-room, .db-subject > b, .db-marks b, .db-line b, .zn-savg, .abs-big):not([data-family]:not(html, [data-theme^="daybook-teal-"]) *) { font-family: var(--font-mono); letter-spacing: -.03em; }

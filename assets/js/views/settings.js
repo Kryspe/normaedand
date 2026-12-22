@@ -74,6 +74,9 @@
     'Ikonu zástupce se nepodařilo nastavit.': ['Could not set the shortcut icon.', 'Не вдалося встановити іконку ярлика.', 'Không thể đặt biểu tượng lối tắt.'],
     'Změní ikonu ve spouštěči Androidu. Některé spouštěče změnu zobrazí se zpožděním.': ['Changes the Android launcher icon. Some launchers refresh it after a delay.', 'Змінює іконку в лаунчері Android. Деякі лаунчери оновлюють її із затримкою.', 'Đổi biểu tượng trên trình khởi chạy Android. Một số trình khởi chạy cập nhật chậm.'],
     'Ikonu se nepodařilo změnit.': ['Could not change the app icon.', 'Не вдалося змінити іконку застосунку.', 'Không thể đổi biểu tượng ứng dụng.'],
+    'Zámek Face ID': ['Face ID lock', 'Блокування Face ID', 'Khóa Face ID'],
+    'Zámek aplikace': ['App lock', 'Блокування застосунку', 'Khóa ứng dụng'],
+    'Vyžádá ověření při každém otevření.': ['Asks every time you open the app.', 'Запитує під час кожного відкриття.', 'Yêu cầu mỗi khi mở ứng dụng.'],
     'Vychází z aplikace Baka od tesy.': ['Based on Baka by tesy.', 'На основі застосунку Baka від tesy.', 'Dựa trên ứng dụng Baka của tesy.'],
     'Licence a grafika': ['Licenses and artwork', 'Ліцензії та ілюстрації', 'Giấy phép và hình ảnh'],
     'Kód obsahuje barvy motivu a vlastní CSS.': ['The code contains the theme colors and custom CSS.', 'Код містить кольори теми та власний CSS.', 'Mã chứa màu chủ đề và CSS tùy chỉnh.'],
@@ -949,6 +952,11 @@
       meta: [t('Účty'), !BK.mod('privacy') && BK.profile.className].filter(Boolean).join(' · '), href: '#/ucty'
     }) : navRow('users', 'Účty', logged ? null : 'Přidat nový profil', '#/ucty');
     if (modern) el.appendChild(ui.list([accounts]));
+    if (logged && !BK.profile.oneTime && (BK.ios || window.Android)) {
+      var lock = ui.toggle({ label: BK.ios ? 'Zámek Face ID' : 'Zámek aplikace', meta: 'Vyžádá ověření při každém otevření.', checked: BK.mod('appLock'),
+        onChange: function (on) { BK.mods.setLock(on, lock, function () {}); } });
+      el.appendChild(ui.list([lock.el]));
+    }
     var general = [
       navRow('palette', 'Vzhled', null, '#/vzhled'),
       pickRow('sun', 'Motiv', themeOptions(), BK.themes.active(), function (v) {
