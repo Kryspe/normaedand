@@ -255,6 +255,45 @@
 
   function deniedMap() { return BK.setting('homework.toggleDenied', {}) || {}; }
 
+  // Ticks made offline. Setting a tick twice is harmless, so any network error is simply retried.
+  function pendingKey(pid) { return 'homework.pending.' + pid; }
+  BK.homeworkPending = function () { return (BK.profile && BK.setting(pendingKey(BK.profile.id))) || {}; };
+  function setPending(pid, id, value) {
+    var map = Object.assign({}, BK.setting(pendingKey(pid)));
+    if (value === undefined) delete map[id];
+    else map[id] = value;
+    return BK.setSetting(pendingKey(pid), map);
+  }
+  function putDone(pid, id, value) {
+    return BK.api.put('/api/3/homeworks/' + u.enc(id) + '/student-done/' + (value ? 'true' : 'false'), '', { pid: pid });
+  }
+  var flushing = false;
+  async function flushPending() {
+    if (flushing || !BK.profile || navigator.onLine === false) return;
+    var pid = BK.profile.id, session = BK.session, map = BK.homeworkPending(), done = false;
+    flushing = true;
+    try {
+      for (var id of Object.keys(map)) {
+        var failed = false;
+        try {
+          var r = await putDone(pid, id, map[id]);
+          failed = !!r && r.data === false;
+        } catch (e) {
+          if (session !== BK.session || !e || !(e.status >= 400 && e.status < 500) || e.authRequired) return;
+          failed = true;
+        }
+        if (session !== BK.session) return;
+        if (failed) ui.toast(t(FAIL));
+        if (BK.homeworkPending()[id] === map[id]) await setPending(pid, id);
+        done = true;
+      }
+    } finally {
+      flushing = false;
+      if (done && session === BK.session) BK.refresh();
+    }
+  }
+  BK.events.on('freshness', function (st) { if (st && st.ts && !st.loading && !st.error && !st.offline) flushPending(); });
+
   function canToggle() {
     if (BK.user.isTeacher() || lastState.denied) return false;
     var pid = BK.profile && BK.profile.id;
@@ -469,7 +508,7 @@
             } }, ui.icon('x', 18))));
         }
         if (offline && canToggle()) {
-          tools.appendChild(h('div', { class: 'hw-offline', role: 'status' }, ui.icon('cloud-off', 20), h('span', null, t('Offline, stav úkolu teď nejde změnit'))));
+          tools.appendChild(h('div', { class: 'hw-offline', role: 'status' }, ui.icon('cloud-off', 20), h('span', null, t('Offline, změny se uloží po připojení'))));
         }
         tools.hidden = !tools.firstChild;
       }
@@ -477,13 +516,6 @@
       function boxesOf(id) {
         var list = (boxes[id] || []).slice();
         if (sheet && sheet.cb && String(sheet.hw.ID) === String(id)) list.push(sheet.cb);
-        return list;
-      }
-
-      function allBoxes() {
-        var list = [];
-        Object.keys(boxes).forEach(function (id) { list = list.concat(boxes[id]); });
-        if (sheet && sheet.cb) list.push(sheet.cb);
         return list;
       }
 
@@ -497,7 +529,7 @@
 
       function setBusy(id, on) {
         boxesOf(id).forEach(function (cb) {
-          cb.input.disabled = on || offline;
+          cb.input.disabled = on;
           cb.el.classList.toggle('busy', on);
         });
       }
@@ -506,9 +538,6 @@
         v = !!v || navigator.onLine === false;
         if (v === offline) return;
         offline = v;
-        allBoxes().forEach(function (cb) {
-          cb.input.disabled = offline || cb.el.classList.contains('busy');
-        });
         drawTools();
       }
 
@@ -522,31 +551,43 @@
       function toggle(old, value) {
         if (!active()) return;
         var hw = byId(old.ID) || old;
-        if (inflight[hw.ID] !== undefined || offline || !canToggle()) {
+        if (inflight[hw.ID] !== undefined || !canToggle()) {
           syncBoxes(hw.ID, !!hw.Finished);
           return;
         }
+        function show() {
+          (byId(hw.ID) || hw).Finished = value;
+          syncBoxes(hw.ID, value);
+          boxesOf(hw.ID).forEach(function (cb) {
+            var row = cb.el.closest('.hw-card');
+            if (row) row.classList.toggle('finished', value);
+          });
+        }
+        function later() {
+          setPending(pid, hw.ID, value);
+          show();
+        }
+        if (offline) return later();
         inflight[hw.ID] = value;
         syncBoxes(hw.ID, value);
         setBusy(hw.ID, true);
         if (value) BK.native.haptic('tick').catch(function () {});
-        var path = '/api/3/homeworks/' + u.enc(hw.ID) + '/student-done/' + (value ? 'true' : 'false');
-        BK.api.put(path, '', { pid: pid }).then(function (r) {
+        putDone(pid, hw.ID, value).then(function (r) {
           if (!active()) return;
           if (r && r.data === false) {
             var err = new Error(t(FAIL));
             err.body = r.body;
             throw err;
           }
-          var current = byId(hw.ID) || hw;
-          current.Finished = value;
-          boxesOf(hw.ID).forEach(function (cb) {
-            var row = cb.el.closest('.hw-card');
-            if (row) row.classList.toggle('finished', value);
-          });
+          setPending(pid, hw.ID);
+          show();
           if (loader) loader.reload(true);
         }).catch(function (e) {
           if (!active()) return;
+          if (e && e.offline && !e.bridge) {
+            setOffline(true);
+            return later();
+          }
           syncBoxes(hw.ID, !!(byId(hw.ID) || hw).Finished);
           var msg = ui.errorText(e);
           if (e && e.status === 403) {
@@ -555,7 +596,6 @@
             drawList();
             msg = serverText(e) || msg;
           }
-          if (e && e.offline) setOffline(true);
           ui.toast(msg && msg !== t(FAIL) ? t(FAIL) + ': ' + msg : t(FAIL), { ms: 5000 });
         }).then(function () {
           delete inflight[hw.ID];
@@ -575,7 +615,7 @@
         if (!label) cb.input.setAttribute('aria-label', t('Hotovo') + ': ' + subjectOf(hw).name);
         cb.el.addEventListener('click', function (e) { e.stopPropagation(); });
         if (pending !== undefined) cb.el.classList.add('busy');
-        cb.input.disabled = pending !== undefined || offline;
+        cb.input.disabled = pending !== undefined;
         return cb;
       }
 
@@ -778,6 +818,8 @@
         BK.user.hasRight('Homeworks', 'ShowHomeworks') && u.parseDay(query.date);
       loader = BK.load(BK.Q.homeworks(date && u.isoDate(date) === query.date ? date : undefined), function (data) {
         items = data && Array.isArray(data.Homeworks) ? data.Homeworks.filter(function (x) { return x && x.ID; }) : [];
+        var waiting = BK.homeworkPending();
+        items.forEach(function (x) { if (waiting[x.ID] !== undefined) x.Finished = waiting[x.ID]; });
         if (state.subject && !subjects().some(function (x) { return x.id === state.subject; })) {
           state.subject = null;
           setActions();

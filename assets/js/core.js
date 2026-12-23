@@ -356,6 +356,7 @@
         if (u.hasRight('Komens', 'ShowNoticeBoardMessages')) list.push(q.komensNoticeboard);
         if (u.hasRight('Komens', 'ShowSentMessages')) list.push(q.komensSent);
         if (u.hasRight('Komens', 'ShowConcepts')) list.push(q.conceptsCount);
+        if (u.hasRight('Komens', 'SendMessages')) list.push(G('/api/3/komens/message-types?asDirector=false')); // write a message offline
       }
       if (u.hasModule('Homeworks')) list.push(q.homeworks(), q.homeworksCount);
       if (u.hasModule('Events')) list.push(q.events, q.eventsMy);

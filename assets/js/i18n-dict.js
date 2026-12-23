@@ -857,7 +857,7 @@
     "Barva {n}": {"en": "Color {n}", "uk": "Колір {n}", "vi": "Màu {n}"},
     "Bez názvu": {"en": "Untitled", "uk": "Без назви", "vi": "Không có tên"},
     "Bez popisu": {"en": "No description", "uk": "Без опису", "vi": "Không có mô tả"},
-    "Offline, stav úkolu teď nejde změnit": {"en": "Offline, the homework status cannot be changed right now", "uk": "Офлайн, стан завдання зараз не можна змінити", "vi": "Ngoại tuyến, hiện không thể đổi trạng thái bài tập"},
+    "Offline, změny se uloží po připojení": {"en": "Offline. Changes save when you’re connected", "uk": "Офлайн, стан завдання зараз не можна змінити", "vi": "Ngoại tuyến, hiện không thể đổi trạng thái bài tập"},
     "Bez příznaků": {"en": "No flags", "uk": "Без позначок", "vi": "Không có dấu hiệu"},
     "Bez tématu": {"en": "No topic", "uk": "Без теми", "vi": "Không có chủ đề"},
     "Bez učitele": {"en": "No teacher", "uk": "Без вчителя", "vi": "Không có giáo viên"},

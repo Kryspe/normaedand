@@ -11,6 +11,7 @@ const noop = () => {};
 
 // Run the registered routes with synthetic controls. No native bridge, network or real timers.
 function app(android) {
+  const fresh = [];
   const routes = {}, settings = {}, controls = new Map(), errors = [], writes = [];
   let cleanup, token = 0, interval, hidden;
   function node(tag, attrs, ...children) {
@@ -37,13 +38,13 @@ function app(android) {
   const BK = {
     profile: profiles[0], profiles, session: 0, route(k, opts) { routes[k] = opts.render; },
     uiStyle: { current: () => 'classic' },
-    router: { token: () => token, current: () => token, refresh: noop }, events: { on: noop, off: noop, emit: noop },
+    router: { token: () => token, current: () => token, refresh: noop }, events: { on(name, fn) { if (name === 'freshness') fresh.push(fn); }, off: noop, emit: noop },
     user: {
       data: { EnabledModules: [{ Rights: ['SendMessages', 'ShowTimetable'] }] }, role: () => 'student',
       hasModule: () => true, hasRight: (_, r) => ['CanAccessEmergency', 'CanBeEmergencyParticipant'].includes(r),
       name: () => '', settingModule: () => ({})
     },
-    setting: (k, fallback) => settings[k] ?? fallback, setSetting(k, v) { settings[k] = v; },
+    setting: (k, fallback) => settings[k] ?? fallback, setSetting(k, v) { settings[k] = v; return Promise.resolve(true); },
     mod: key => settings['mod.' + key] === true,
     util: { h: node, enc: encodeURIComponent, isoDate: d => d || '2026-01-05', mondayOf: d => d,
       dateOnly: s => s.slice(0, 10), parseInstant: s => s ? new Date(s) : null,
@@ -84,7 +85,7 @@ function app(android) {
     await tick();
     return root;
   }
-  return { BK, settings, controls, errors, writes, render, context, navigator: context.navigator, background() { interval(); hidden(); } };
+  return { BK, settings, controls, errors, writes, render, context, connected: () => { for (const fn of fresh) fn({ ts: 1 }); return tick(); }, navigator: context.navigator, background() { interval(); hidden(); } };
 }
 
 test('screenshot mode removes names and previews from inbox, sent items and drafts, not the messages', async () => {
@@ -740,4 +741,59 @@ test('an excuse link fills in its day, ignores a bad date, and the email choice 
     await render('#/komens/nova', { type: 'OMLUVENKA' });
     assert.equal(controls.get('Upozornit přijemce emailem').checked, true);
   }
+});
+
+const letter = { MessageType: 'OBECNA', Title: 'Hi', Text: 'body', RecipientType: 'U', Recipients: ['T'] };
+const waitingIn = settings => Array.from(settings['komens.outbox.a'] || []);
+
+test('a message written offline waits, then goes out exactly once', async () => {
+  const { BK, settings, writes, navigator, connected } = app();
+  BK.updateBadges = noop;
+  navigator.onLine = false;
+  assert.equal((await BK.komens.post(letter)).queued, true);
+  await connected();
+  assert.equal(writes.length, 0);
+  assert.equal(BK.komens.waiting(), 1);
+  navigator.onLine = true;
+  await Promise.all([connected(), connected()]);
+  await connected();
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].body.Text, 'body');
+  assert.equal(waitingIn(settings).length, 0);
+});
+
+test('only a connection that never opened is queued or retried; an unanswered send never repeats by itself', async () => {
+  const { BK, settings, connected } = app();
+  let message = 'network: unreachable: host not found', posts = 0;
+  BK.api.post = async () => { posts++; throw Object.assign(new Error(message), { offline: true }); };
+  assert.equal((await BK.komens.post(letter)).queued, true);
+  await connected();
+  assert.equal(posts, 2);
+  assert.equal(waitingIn(settings)[0].problem, undefined);
+  message = 'network: timeout';
+  await connected();
+  await connected();
+  assert.equal(posts, 3);
+  assert.equal(waitingIn(settings)[0].problem, 'unknown');
+  await assert.rejects(BK.komens.post(letter), /Odeslané/);
+  assert.equal(waitingIn(settings).length, 1);
+});
+
+test('a refused message stays with its reason, and one interrupted mid-send is not repeated after a restart', async () => {
+  const { BK, settings, navigator, connected } = app();
+  navigator.onLine = false;
+  await BK.komens.post(letter);
+  navigator.onLine = true;
+  let atSend;
+  BK.api.post = async () => { atSend = waitingIn(settings)[0].problem; throw Object.assign(new Error('No such teacher'), { status: 400 }); };
+  await connected();
+  assert.equal(atSend, 'unknown');
+  assert.deepEqual([waitingIn(settings)[0].problem, waitingIn(settings)[0].error], ['refused', 'No such teacher']);
+});
+
+test('nothing is reported as waiting when the phone cannot store it', async () => {
+  const { BK, navigator } = app();
+  navigator.onLine = false;
+  BK.setSetting = async () => undefined;
+  await assert.rejects(BK.komens.post(letter), /uložit do zařízení/);
 });

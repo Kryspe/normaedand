@@ -253,7 +253,7 @@
           summary: summary,
           confirmLabel: 'Odeslat',
           successText: 'Zpráva byla odeslána',
-          run: function () { return BK.api.post(MESSAGE_PATH, payload); }
+          run: function () { return BK.komens.post(payload); }
         }).then(function (res) {
           send.disabled = false;
           if (!res) return;

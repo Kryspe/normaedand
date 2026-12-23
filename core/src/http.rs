@@ -99,6 +99,8 @@ impl Response {
 #[derive(Debug, Clone, PartialEq)]
 pub enum NetError {
     Offline,
+    /// The connection never opened, so the school cannot have received the request.
+    Unreachable(String),
     Timeout,
     Network(String),
 }
@@ -107,6 +109,7 @@ impl fmt::Display for NetError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             NetError::Offline => write!(f, "network: offline"),
+            NetError::Unreachable(e) => write!(f, "network: unreachable: {e}"),
             NetError::Timeout => write!(f, "network: timeout"),
             NetError::Network(e) => write!(f, "network: {e}"),
         }
@@ -218,9 +221,13 @@ pub(crate) const HF_TOKEN: &str = "https://huggingface.co/oauth/token";
 
 fn map_error(e: ureq::Error) -> NetError {
     match e {
+        ureq::Error::Timeout(ureq::Timeout::Resolve | ureq::Timeout::Connect) => NetError::Unreachable("timeout".into()),
         ureq::Error::Timeout(_) => NetError::Timeout,
         ureq::Error::Io(io) if io.kind() == std::io::ErrorKind::TimedOut => NetError::Timeout,
-        ureq::Error::HostNotFound => NetError::Network("host not found".into()),
+        ureq::Error::HostNotFound => NetError::Unreachable("host not found".into()),
+        ureq::Error::ConnectionFailed => NetError::Unreachable("connection failed".into()),
+        ureq::Error::Io(io) if io.kind() == std::io::ErrorKind::ConnectionRefused
+            || io.to_string().starts_with("failed to lookup address") => NetError::Unreachable(io.to_string()),
         ureq::Error::RequireHttpsOnly(u) => NetError::Network(format!("refused non-https url {u}")),
         other => NetError::Network(other.to_string()),
     }

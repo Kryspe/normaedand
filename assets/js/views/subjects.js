@@ -526,12 +526,13 @@
       return ok;
     }
 
-    function done() {
+    function done(res) {
       if (sent) return;
       sent = true;
       clearTimeout(saveTimer);
       writeDraft(null);
       s.close();
+      if (res && res.queued) return;
       BK.ui.toast(t('Zpráva byla odeslána'));
       if (BK.user.hasRight('Komens', 'ShowSentMessages')) BK.api.fetch(BK.Q.komensSent).catch(function () {});
     }
@@ -549,9 +550,9 @@
           summary: summary,
           confirmLabel: 'Odeslat',
           run: function () {
-            return BK.api.post(SEND_PATH, payload).then(function (res) {
-              posted = true;
-              if (settled) done();
+            return BK.komens.post(payload).then(function (res) {
+              posted = res;
+              if (settled) done(res);
               return res;
             }, function (err) {
               if (settled) BK.ui.toast(BK.ui.errorText(err));
@@ -560,7 +561,7 @@
           }
         }).then(function (res) {
           settled = true;
-          if (res || posted) done();
+          if (res || posted) done(res || posted);
         });
         return;
       }
@@ -568,9 +569,9 @@
       sendBtn.disabled = true;
       sendBtn.classList.add('busy');
       s.locked = true;
-      BK.api.post(SEND_PATH, payload).then(function () {
+      BK.komens.post(payload).then(function (res) {
         s.locked = false;
-        done();
+        done(res);
       }, function (err) {
         s.locked = false;
         sendBtn.disabled = false;

@@ -810,7 +810,7 @@
             done = true;
             s.locked = false;
             s.close();
-            if (opts.successText) toast(t(opts.successText));
+            if (opts.successText && !(res && res.queued)) toast(t(opts.successText));
             resolve(res === undefined ? true : res);
           }, function (err) {
             s.locked = false;

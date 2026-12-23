@@ -588,7 +588,7 @@
             return;
           }
           var due = d.Homeworks.filter(function (item) {
-            return !item.Done && !item.Closed && !item.Finished && u.sameDay(item.DateEnd || item.DateControl, date);
+            return !item.Done && !item.Closed && !item.Finished && !(BK.homeworkPending && BK.homeworkPending()[item.ID]) && u.sameDay(item.DateEnd || item.DateControl, date);
           });
           var rows = [ui.row({ title: t('Nedokončené úkoly na zítra: {n}', { n: due.length }), href: '#/ukoly' })];
           if (!BK.mod('privacy')) due.forEach(function (item) {
@@ -672,7 +672,7 @@
   function openHomework(data) {
     var today = u.today();
     return (data && Array.isArray(data.Homeworks) ? data.Homeworks : []).filter(function (item) {
-      return !item.Done && !item.Closed && !item.Finished && u.parseDay(item.DateEnd || item.DateControl) >= today;
+      return !item.Done && !item.Closed && !item.Finished && !(BK.homeworkPending && BK.homeworkPending()[item.ID]) && u.parseDay(item.DateEnd || item.DateControl) >= today;
     }).sort(function (a, b) { return u.parseDay(a.DateEnd || a.DateControl) - u.parseDay(b.DateEnd || b.DateControl); });
   }
 
@@ -714,6 +714,7 @@
     }
     var worst = absenceHidden() ? null : worstAbsence(data.absence);
     row.replaceChildren.apply(row, [
+      BK.komens && BK.komens.waiting() > 0 && line('komens', 'Komens', t('Čeká na odeslání'), String(BK.komens.waiting())),
       BK.badges.komens > 0 && line('komens', 'Komens', t('Nové'), String(BK.badges.komens)),
       worst && worst.ratio > 0 && line('absence', 'Absence', worst.subject, Math.round(worst.ratio * 100) + ' %', worst.over)
     ].filter(Boolean));
