@@ -374,6 +374,7 @@
   BK.onRoute = function (route) { BK.openRoute(route); };
 
   window.addEventListener('online', function () {
+    BK.events.emit('online');
     BK.ui.toast(BK.t('Připojení obnoveno'));
     if (BK.profile) BK.refresh();
   });

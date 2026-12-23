@@ -293,6 +293,8 @@
     }
   }
   BK.events.on('freshness', function (st) { if (st && st.ts && !st.loading && !st.error && !st.offline) flushPending(); });
+  BK.events.on('resume', flushPending);
+  BK.events.on('online', flushPending);
 
   function canToggle() {
     if (BK.user.isTeacher() || lastState.denied) return false;

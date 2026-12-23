@@ -1902,8 +1902,10 @@
     var owner = session();
     var sent = 0;
     try {
-      for (var item of outbox(owner.pid)) {
-        if (item.problem || (item.payload.SendAsDirector && !canDirector())) continue;
+      for (var queued of outbox(owner.pid)) {
+        // Read again: it may have been deleted or edited while an earlier one was sending.
+        var item = outbox(owner.pid).find(function (x) { return x.id === queued.id; });
+        if (!item || item.problem || (item.payload.SendAsDirector && !canDirector())) continue;
         sendingId = item.id;
         // Saved as unverified first: if the app dies mid-send, it must ask instead of sending twice.
         var saved = await putOutbox(owner.pid, item.id, Object.assign({}, item, { problem: 'unknown' }));
@@ -1938,6 +1940,8 @@
     }
   }
   BK.events.on('freshness', function (st) { if (st && st.ts && !st.loading && !st.error && !st.offline) flushOutbox(); });
+  BK.events.on('resume', flushOutbox);
+  BK.events.on('online', flushOutbox);
 
   function dropConcept(owner, cid) {
     return BK.api.fetch(BK.Q.komensConcepts, { pid: owner.pid }).then(function (r) {
@@ -1968,7 +1972,7 @@
               var query = { local: item.id }, drafts = Object.assign({}, BK.setting('komens.draft.' + owner.pid));
               drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true };
               Promise.resolve(BK.setSetting('komens.draft.' + owner.pid, drafts)).then(function (r) {
-                if (r !== true && !(r && r.ok)) return;
+                if ((r !== true && !(r && r.ok)) || !still()) return;
                 putOutbox(owner.pid, item.id, null);
                 BK.go('#/komens/nova?local=' + item.id);
               });

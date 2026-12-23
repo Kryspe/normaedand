@@ -797,3 +797,22 @@ test('nothing is reported as waiting when the phone cannot store it', async () =
   BK.setSetting = async () => undefined;
   await assert.rejects(BK.komens.post(letter), /uložit do zařízení/);
 });
+
+test('a waiting message deleted while another is sending is not sent', async () => {
+  const { BK, settings, navigator, connected } = app();
+  BK.updateBadges = noop;
+  navigator.onLine = false;
+  await BK.komens.post(letter);
+  await BK.komens.post({ ...letter, Text: 'second' });
+  navigator.onLine = true;
+  const sent = [];
+  let release;
+  BK.api.post = (path, body) => { sent.push(body.Text); return new Promise(done => { release = done; }); };
+  await connected();
+  settings['komens.outbox.a'] = waitingIn(settings).slice(0, 1);
+  release({});
+  await tick();
+  await connected();
+  assert.deepEqual(sent, ['body']);
+  assert.equal(waitingIn(settings).length, 0);
+});
