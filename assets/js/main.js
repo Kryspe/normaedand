@@ -33,7 +33,7 @@
   BK.webModules = [];
   BK.badges = {};
 
-  var LABELS = { marks: 'Klasifikace', emergency: 'Emergency' };
+  var LABELS = { emergency: 'Emergency' };
   var modKey = BK.user.modKey;
 
   function verGte(v, min) {

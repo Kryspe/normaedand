@@ -2467,6 +2467,7 @@
     selectColor(color);
     var sh = ui.sheet({
       title: s.name,
+      literal: true,
       content: [nick.el,
         h('div', { class: 'label sj-lbl' }, t('Barva')), chips],
       actions: [

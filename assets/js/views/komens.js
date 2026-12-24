@@ -1327,7 +1327,7 @@
       if (summary) {
         var unread = !c.sent && !c.concepts && all.reduce(function (n, m) { return n + (m.Read === false ? 1 : 0); }, 0);
         var total = t('Celkem: {n}', { n: all.length }) + (hiddenPages && !hiddenPages.done ? '+' : '');
-        summary.textContent = (folder ? folder.name : 'Komens') + ' · ' + (unread && !q && !rule && !hiddenPages ? t('{n} nepřečteno', { n: unread }) : total);
+        summary.textContent = (folder ? folder.name : t('Komens')) + ' · ' + (unread && !q && !rule && !hiddenPages ? t('{n} nepřečteno', { n: unread }) : total);
       }
       if (!all.length) {
         if (hiddenPages && hiddenPages.error) { listEl.appendChild(BK.ui.errorState(hiddenPages.error, nextHiddenPage)); return; }

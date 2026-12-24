@@ -170,7 +170,6 @@
     apply(current());
     var fresh = !(BK.profiles && BK.profiles.length) && BK.setting('ui.chosen', false) !== true;
     if (fresh && !document.querySelector('.ob')) {
-      BK.themes.apply('baka-auto', { save: false });
       guide();
     }
     return start.apply(this, arguments);

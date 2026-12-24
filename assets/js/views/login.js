@@ -602,7 +602,7 @@
       if (!q) return;
       var f = filterTowns(q);
       if (!f.rows.length) {
-        results.append(h('div', { class: 'lg-dir-state' }, h('span', null, t('Seznam obcí je prázdný'))));
+        results.append(h('div', { class: 'lg-dir-state' }, h('span', null, t('Obec nenalezena. Zadejte obec, ne název školy.'))));
         return;
       }
       results.append(BK.ui.list(f.rows.map(function (x) {
@@ -727,6 +727,7 @@
     function submit() {
       if (busy) return;
       errs.hide();
+      schoolError('');
       var url = validate();
       if (!url) {
         haptic('reject');

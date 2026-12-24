@@ -999,6 +999,7 @@
     paint();
     var s = ui.sheet({
       title: name,
+      literal: true,
       cls: 'tt-sheet',
       content: [nick.el, h('div', { class: 'tt-swlabel' }, t('Barva v rozvrhu')), sw],
       actions: [
