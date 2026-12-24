@@ -1011,6 +1011,7 @@
 
     var trouble = ui.row({ icon: 'bug', title: t('Řešení potíží'), chevron: true, onClick: function () { BK.go('#/nastaveni/potize'); } });
     var other = [trouble, navRow('info-circle', 'O aplikaci', null, '#/o-aplikaci')];
+    if (logged && !BK.profile.oneTime) other.unshift(navRow('cloud-off', 'Offline', null, '#/offline'));
     if (!modern) other.unshift(accounts);
     el.append(ui.section('Ostatní'), ui.list(other, { cls: 'list st-options' }));
     systemState().then(function (s) {

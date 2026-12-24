@@ -153,6 +153,7 @@
             .map(function (m) { return { id: m.id, label: m.title, route: m.href, icon: tools[m.id] }; }));
         }
         if (rest.length) {
+          if (!BK.profile.oneTime) rest.push({ id: 'offline', label: 'Offline', route: '#/offline', icon: 'cloud-off' });
           var pending = rest.reduce(function (n, m) { return n + (Number(BK.badges[m.badge]) || 0); }, 0);
           el.append(h('details', { class: 'db-rest', open: open, ontoggle: function (e) { open = e.currentTarget.open; } },
             h('summary', null, t('Méně používané'), pending ? h('span', { class: 'badge' }, pending) : null), rows(rest)));
