@@ -154,7 +154,7 @@ function classbook(day) {
   return { Date: day.Date, DayType: day.DayType, Hours };
 }
 
-for (const offset of [-14, -7, 0, 7, 14]) {
+for (const offset of [-28, -21, -14, -7, 0, 7, 14, 21]) {
   const start = monday + offset;
   const Days = schedule.map((lessons, i) => {
     const Date = date(start + i);
