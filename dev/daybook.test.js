@@ -157,6 +157,7 @@ test('a day at school does not download the same steady lists again and again', 
   BK.native.call = async (name, method, path) => {
     if (name === 'peek') return { body: '{}', ts: age };
     calls.push(path.replace('/api/3/', ''));
+    await new Promise(resolve => setTimeout(resolve, 5));
     return { ok: true, status: 200, body: '{}' };
   };
   await BK.prefetch();
@@ -168,6 +169,14 @@ test('a day at school does not download the same steady lists again and again', 
   age = Date.now();
   await BK.updateBadges(true);
   assert.equal(calls.length, 0);
+  // A list the page is still waiting for is not asked for twice; a consent just given is counted again.
+  age = half;
+  BK.user.data.EnabledModules.push({ Module: 'Gdpr', Rights: [] });
+  await Promise.all([BK.api.fetch(Q.marks), BK.updateBadges(true)]);
+  assert.equal(calls.splice(0).sort().join(), 'gdpr/consents/person/new,marks');
+  age = Date.now();
+  await BK.updateBadges(true);
+  assert.equal(calls.splice(0).join(), 'gdpr/consents/person/new');
   // Nothing can be saved for a one-time profile.
   age = 0;
   BK.profile = { id: 'guest', oneTime: true };

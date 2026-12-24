@@ -188,9 +188,13 @@
     return Promise.all(keys.map(function (k) {
       var s = specs[k];
       return BK.api.peek(s.method, s.path, s.body).then(function (saved) {
-        // Today has usually just loaded the same marks and homework.
-        if (!network || (k !== 'unread' && saved && Math.abs(Date.now() - saved.ts) < 10000)) return saved;
-        return BK.api.fetch(s);
+        if (!network) return saved;
+        function ask() { return BK.api.fetch(s); }
+        if (k !== 'marks' && k !== 'homework') return ask();
+        // The open page has usually just loaded the same list or is waiting for it.
+        if (saved && Math.abs(Date.now() - saved.ts) < 10000) return saved;
+        var asking = BK.api.asking(s);
+        return asking ? asking.then(function (r) { return answered(r) ? r : ask(); }, ask) : ask();
       }).then(function (r) { return r ? r.data : undefined; }, function () { return undefined; });
     })).then(function (vals) {
       if (session !== BK.session || request !== badgeRequest) return;
