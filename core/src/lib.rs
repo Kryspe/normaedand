@@ -302,6 +302,12 @@ impl Core {
                 if pid.is_empty() || !(value.is_object() || value.is_array()) {
                     return Err("invalid private record".into());
                 }
+                // After an account switch the sender sees an empty list and would overwrite what still waits.
+                if matches!(key.rsplit_once('.'), Some(("komens.outbox" | "homework.pending", _)))
+                    && acc.active.as_deref() != Some(pid)
+                {
+                    return Err("profile_changed".into());
+                }
                 value = Value::String(self.vault.seal(pid, key, &value.to_string()));
             }
         }
@@ -654,7 +660,8 @@ fn private_owner(key: &str) -> Option<&str> {
     }
     let (kind, pid) = key.rsplit_once('.')?;
     match kind {
-        "komens.draft" | "komens.conceptQueue" | "pluginData.lessonNotes" | "pluginData.gradeLogger"
+        "komens.draft" | "komens.conceptQueue" | "komens.outbox" | "homework.pending"
+        | "pluginData.lessonNotes" | "pluginData.gradeLogger"
         | "pluginData.schoolRecords" | "pluginData.teacherStats" | "pluginData.assessmentPlan"
         | "pluginData.homeworkLogger" | "pluginData.teacherAliases" | "pluginData.messageTemplates"
         | "pluginData.gradeSpoilers" | "pluginData.calendarExport"
@@ -668,7 +675,7 @@ fn profile_key(prefix: &str) -> bool {
 }
 
 const PROFILE_KEYS: &[&str] = &[
-    "komens.draft", "komens.conceptQueue", "komens.asDirector", "emergency.safe",
+    "komens.draft", "komens.conceptQueue", "komens.outbox", "homework.pending", "komens.asDirector", "emergency.safe",
     "emergency.draft", "emergency.message", "emergency.settings", "emergency.started",
     "marks.seen", "marks.open", "mod.dashboard", "mod.layout", "notify", "avatar",
 ];

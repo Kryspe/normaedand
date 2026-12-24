@@ -40,6 +40,10 @@ fn remove_profile() {
     let save = json!({"cmd": "setSetting", "key": notes, "value": {"lesson": "private"}});
     assert_eq!(cmd(&core, save.clone())["ok"], true);
     assert_eq!(cmd(&core, json!({"cmd":"settings"}))[&notes]["lesson"], "private");
+    let outbox = json!({"cmd": "setSetting", "key": format!("komens.outbox.{pid}"), "value": [{"id": "private message"}]});
+    let ticks = json!({"cmd": "setSetting", "key": format!("homework.pending.{pid}"), "value": {"private homework": true}});
+    assert_eq!(cmd(&core, outbox.clone())["ok"], true);
+    assert_eq!(cmd(&core, ticks.clone())["ok"], true);
     assert!(!std::fs::read_to_string(dir.join("settings.json")).unwrap().contains("private"));
     assert_eq!(cmd(&core, json!({"cmd": "removeProfile", "pid": "../cache"})), json!(true));
     assert!(dir.join("cache").exists());
@@ -48,7 +52,11 @@ fn remove_profile() {
     assert!(!dir.join("cache").join(&pid).exists());
     assert!(!dir.join("sync").join(format!("{pid}.json")).exists());
     assert!(core.setting(&notes).is_null());
-    assert_eq!(cmd(&core, save)["ok"], false);
+    for late in [save, outbox, ticks] {
+        assert_eq!(cmd(&core, late)["ok"], false);
+    }
+    let left = std::fs::read_to_string(dir.join("settings.json")).unwrap();
+    assert!(!left.contains("komens.outbox") && !left.contains("homework.pending"), "{left}");
     assert_eq!(cmd(&core, json!({"cmd": "profiles"})), json!([]));
     assert_eq!(cmd(&core, json!({"cmd": "activeProfile"})), serde_json::Value::Null);
     let raw = std::fs::read_to_string(dir.join("accounts.json")).unwrap();
@@ -56,6 +64,34 @@ fn remove_profile() {
     let res = get(&core, "/api/3/marks");
     assert_eq!(res["ok"], false);
     assert_eq!(res["authRequired"], true);
+}
+
+#[test]
+fn waiting_items_are_sealed_and_survive_a_late_write_after_an_account_switch() {
+    let (server, core, dir) = setup("outbox");
+    let pid = login(&core)["profile"]["id"].as_str().unwrap().to_string();
+    drop(core);
+    // Written in plain text by 0.47 and older.
+    let (outbox, ticks) = (format!("komens.outbox.{pid}"), format!("homework.pending.{pid}"));
+    let waiting = json!([{"id": "o1", "text": "private one"}, {"id": "o2", "text": "private two"}]);
+    let path = dir.join("settings.json");
+    std::fs::write(&path, json!({(outbox.clone()): waiting, (ticks.clone()): {"private": true}}).to_string()).unwrap();
+    let core = core_at(&dir, &server);
+    assert!(!std::fs::read_to_string(&path).unwrap().contains("private"));
+    let settings = || cmd(&core, json!({"cmd": "settings"}));
+    assert_eq!(settings()[&outbox], waiting);
+    assert_eq!(settings()[&ticks], json!({"private": true}));
+
+    server.route("GET /api/3/user", 200, r#"{"UserUID":"OTHER"}"#);
+    login(&core);
+    assert!(settings()[&outbox].is_null() && settings()[&ticks].is_null());
+    for (key, value) in [(&outbox, json!([{"id": "o1"}])), (&ticks, json!({}))] {
+        assert_eq!(cmd(&core, json!({"cmd": "setSetting", "key": key, "value": value}))["ok"], false);
+    }
+    assert_eq!(cmd(&core, json!({"cmd": "switchProfile", "pid": pid})), json!(true));
+    assert_eq!(settings()[&outbox], waiting);
+    assert_eq!(settings()[&ticks], json!({"private": true}));
+    assert_eq!(cmd(&core, json!({"cmd": "setSetting", "key": outbox, "value": []}))["ok"], true);
 }
 
 #[test]
