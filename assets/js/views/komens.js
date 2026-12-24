@@ -1621,7 +1621,7 @@
           patch(m.Id, { Read: true });
           syncUnreadBadges();
         }, function (e) {
-          if (e && e.offline && !e.bridge) setFlag(owner, m.Id, 'read').then(retryLater);
+          if (e && ((e.offline && !e.bridge) || e.authRequired)) setFlag(owner, m.Id, 'read').then(retryLater);
           else console.warn('mark-as-read failed', e && e.message);
         });
       }
@@ -2053,7 +2053,7 @@
           if (!owner.owns()) return;
           if (neverSent(e) || (e && e.authRequired)) {
             await putOutbox(owner, item.id, item);
-            if (neverSent(e)) retryLater();
+            retryLater(); // also signed out: the app may have renewed its sign-in by then
             return;
           }
           var refused = e && e.status >= 400 && e.status < 500;
@@ -2074,6 +2074,7 @@
         syncUnreadBadges();
       }
       if (tried) BK.events.emit('setting', { key: outboxKey(owner.pid) });
+      if (!owner.owns()) flushAll(); // the account switched to has been waiting for this request
     }
   }
 
@@ -2208,7 +2209,7 @@
             { icon: 'pencil', label: 'Upravit', run: function () {
               if (!still()) return;
               var query = { local: item.id }, drafts = Object.assign({}, BK.setting('komens.draft.' + owner.pid));
-              drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true };
+              drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true, doubt: item.problem === 'unknown' };
               Promise.resolve(BK.setSetting('komens.draft.' + owner.pid, drafts)).then(function (r) {
                 if ((r !== true && !(r && r.ok)) || !still()) return;
                 putOutbox(owner, item.id, null);
@@ -2508,7 +2509,7 @@
     var draftKey = 'komens.draft.' + owner.pid;
     var directorKey = 'komens.asDirector.' + owner.pid;
     var needsReview = false;
-    var doubt = false;
+    var doubt = false, doubted = false;
     var privateNote = false;
     var revision = 0;
     var restoreHours = false;
@@ -2998,7 +2999,8 @@
 
     // Runs with the request itself: leaving the form closes the sheet, but the message is still on its way.
     function track(phase) {
-      doubt = phase === 'sending';
+      if (phase === 'sending') doubted = doubt;
+      doubt = phase === 'sending' || doubted; // a refusal now says nothing about an earlier attempt
       if (phase === 'sent') {
         clearLocal();
         if (S.localId && owner.owns()) removeQueued(owner, S.localId);

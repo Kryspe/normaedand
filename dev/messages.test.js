@@ -865,6 +865,34 @@ test('a message held back by a dead route is retried by one timer that pausing s
   assert.equal(timers.size, 0);
 });
 
+test('a message waiting behind a sign-in or behind the other account goes out without another visit', async () => {
+  const { BK, settings, timers, emit, navigator, connected } = app();
+  BK.updateBadges = noop;
+  navigator.onLine = false;
+  await BK.komens.post(letter);
+  navigator.onLine = true;
+  const sent = [];
+  let settle;
+  BK.api.post = (path, body, opts) => { sent.push(opts.pid); return new Promise((resolve, reject) => { settle = { resolve, reject }; }); };
+  await connected();
+  settle.reject(Object.assign(new Error('authRequired'), { status: 401, authRequired: true }));
+  await tick();
+  assert.equal(waitingIn(settings)[0].problem, undefined);
+  assert.equal(timers.size, 1);
+  const [again] = timers.values();
+  again();
+  await tick();
+  settings['komens.outbox.b'] = [{ id: 'b1', payload: letter, state: {} }];
+  BK.profile = BK.profiles[1];
+  BK.session++;
+  await connected();
+  assert.deepEqual(sent, ['a', 'a']);
+  settle.reject(new Error('profile_changed'));
+  await tick();
+  assert.deepEqual(sent, ['a', 'a', 'b']);
+  assert.equal(waitingIn(settings)[0].problem, 'unknown');
+});
+
 test('a doubtful message is cleared only by the same letter to the same people in Sent, and never resent', async () => {
   const { BK, settings, emit, writes } = app();
   const path = BK.Q.komensSent.path;
@@ -1058,6 +1086,38 @@ test('a message cut off while sending says it may have arrived; one sent after l
     BK.ui.row = o => { rows.push(o); return {}; };
     await render('#/komens');
     assert.ok(rows.some(o => o.title === 'Trip' && /Možná už dorazila/.test(o.meta)));
+  }
+});
+
+test('a message that may have arrived keeps saying so when it is edited or refused later', async () => {
+  const { BK, settings, render, controls, type, click } = composeApp();
+  settings['mod.undoSend'] = false;
+  BK.go = noop;
+  const drafts = () => Object.values(settings['komens.draft.a'] || {});
+  const errors = [network('timeout'), Object.assign(new Error('authRequired'), { status: 401, authRequired: true })];
+  BK.api.post = async () => { throw errors.shift(); };
+  BK.ui.confirmWrite = o => o.run().catch(() => null);
+  await render('#/komens/nova');
+  controls.get('Titulek').onInput('Trip');
+  type('body');
+  for (const left of [1, 0]) {
+    click('Odeslat');
+    await tick();
+    assert.equal(errors.length, left);
+    assert.equal(drafts()[0].doubt, true);
+  }
+  for (const problem of ['unknown', undefined]) {
+    settings['komens.draft.a'] = {};
+    settings['komens.outbox.a'] = [{ id: 'o1', problem, payload: letter, state: {} }];
+    BK.ui.sheet = () => ({ close: noop });
+    const rows = [];
+    BK.ui.row = o => { rows.push(o); return {}; };
+    BK.komens.waitingRows();
+    rows[0].onClick();
+    rows.find(o => o.title === 'Upravit').onClick();
+    await tick();
+    assert.equal(waitingIn(settings).length, 0);
+    assert.equal(drafts()[0].doubt, problem === 'unknown');
   }
 });
 
