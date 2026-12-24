@@ -128,7 +128,7 @@ html[data-ui="modern"][data-family="material"] .zn-avgbar .zn-avg :is(.k, .v.big
 html[data-ui="modern"][data-family="material"] .zn-avg .v { font-weight: 400; }
 html[data-ui="modern"][data-family="material"] .zn-chip { min-height: 48px; border-radius: 8px; font-size: calc(16px * var(--fs)); font-weight: 500; }
 html[data-ui="modern"][data-family="material"] .zn-chip.on { background: var(--secondary-soft); color: var(--on-secondary-soft); }
-html[data-ui="modern"][data-family="material"] :is(.zn-weights .seg-btn, .zn-signcard .sw-row, .zn-study-links .btn, .zn-trend summary, .zn-lab summary) { min-height: 48px; }
+html[data-ui="modern"][data-family="material"] :is(.zn-signcard .sw-row, .zn-study-links .btn, .zn-trend summary, .zn-lab summary) { min-height: 48px; }
 html[data-ui="modern"][data-family="material"] :is(.zn-ft thead th, .mk-table thead th) { background: var(--surface-2); }
 html[data-ui="modern"][data-family="material"] .zn-ft thead th.cur { background: var(--secondary-soft); color: var(--on-secondary-soft); }
 html[data-ui="modern"][data-family="material"] .zn-ft thead th.cur span { color: inherit; }

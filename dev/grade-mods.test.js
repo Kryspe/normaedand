@@ -12,12 +12,13 @@ const noop = () => {};
 
 function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, tab = 'by-subject', attendance, subjects,
   role = 'student', finals, term, delayFinal, style = 'modern', profile = 'student', storage = new Map(), seen = [],
-  doubleTap, teacherAlias, peek } = {}) {
+  doubleTap, teacherAlias, peek, mark, confirm = true } = {}) {
   const nodes = [], routes = {}, details = {}, listeners = {}, output = { fields: {}, buttons: {}, epoch: 0, token: 1 };
   function h(tag, attrs, ...children) {
     const el = { ...attrs, tag, classList: { add: noop, remove: noop }, dataset: {},
       appendChild(c) { children.push(c); }, append(...cs) { children.push(...cs); },
       setAttribute(k, v) { el[k] = v; },
+      scrollIntoView: noop, querySelectorAll: () => nodes.filter(n => n.dataset.mid),
       set textContent(v) { children = [v]; },
       get text() { return children.flat().map(c => c?.text ?? c).join(''); } };
     nodes.push(el);
@@ -41,7 +42,7 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
     },
     user: { data: { Students: [{ FullName: 'Test Student' }] }, module: () => ({ Rights: rights }),
       isStudent: () => role === 'student', isParent: () => role === 'parent', isTeacher: () => role === 'teacher',
-      hasRight: (_, right) => rights.includes(right), settingModule: () => ({ RequiredClassificationConfirmation: true }) },
+      hasRight: (_, right) => rights.includes(right), settingModule: () => ({ RequiredClassificationConfirmation: confirm }) },
     maskedName: () => 'Account 1', t: (s, v) => s.replace(/\{(\w+)\}/g, (_, key) => v[key]),
     setting: (key, fallback) => key === 'marks.seen' ? seen : fallback,
     setSetting(key, value) { if (key === 'marks.seen') output.badge = seen = value; },
@@ -61,7 +62,7 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
       }
     },
     ui: { card: (children, o) => h('div', { class: o.cls, onClick: o.onClick }, children), icon: h, tag: h,
-      tabs: () => ({ el: h() }), setTabs: noop, toggle: () => ({ el: h() }), section: h,
+      slider: () => ({ el: h() }), tabs(o) { output.tab = o.onChange; return { el: h(), set: noop }; }, setTabs: noop, toggle: () => ({ el: h() }), section: h,
       button(o) { output.buttons[o.label] = o.onClick; if (o.label === 'Podepsat známky') output.sign = o.onClick; return h(); },
       field(o) {
         let v = o.value;
@@ -77,7 +78,7 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
       async confirmWrite(o) { output.summary = o.summary; },
       sheet(o) { output.title = o.title; output.detail = o.content.map(c => c?.text).join(''); return o; } }
   };
-  const context = { window: { BK }, document: { createElementNS: (namespaceURI, tag) => h(tag, { namespaceURI }) } };
+  const context = { window: { BK, scrollTo: noop }, setTimeout: noop, document: { createElementNS: (namespaceURI, tag) => h(tag, { namespaceURI }) } };
   vm.runInNewContext(view, context);
   vm.runInNewContext(absence, context);
   output.math = BK.gradeMath;
@@ -87,7 +88,7 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
     BK.events.emit('setting', { key: 'mod.gradeSpoilers', value: true });
   };
   output.root = h();
-  routes[attendance ? '#/absence' : '#/znamky'](output.root, {}, { tab });
+  routes[attendance ? '#/absence' : '#/znamky'](output.root, {}, { tab, mark });
   output.find = cls => nodes.filter(n => n.class?.split(' ').includes(cls));
   output.detailView = id => { const el = h(); details[id](el); return el; };
   output.response = (ts, data, overrides) => BK.events.emit('response',
@@ -135,7 +136,7 @@ test('weight 10 reaches the school predictor and the local points calculation', 
     });
     r.fields.Body.type('2,5');
     r.fields.Max.type('5');
-    r.find(style === 'classic' ? 'zn-chip' : 'seg-btn').find(b => b.text === '10').onclick();
+    r.find('zn-chip').find(b => b.text === '10').onclick();
     r.buttons['Přidat body']();
     assert.equal(r.prediction.payload[0].Weight, 10);
     r.prediction.resolve({ data: null });
@@ -164,6 +165,37 @@ test('colors distinguish grades, retain half-step text and carry through to deta
   output.find('zn-shead')[0].onclick();
   output.find('zn-mrow')[5].onclick();
   assert.equal(output.find('big')[0].style.color, chips[5].style.color);
+});
+
+test('a mark link opens that mark on any saved tab, but never a hidden one', () => {
+  const subjects = ['M', 'F'].map(Id => ({ Subject: { Id, Name: Id }, Marks: [{ Id: Id + '/1', IsNew: true, MarkText: '2', Caption: 'Test ' + Id }] }));
+  for (const tab of ['by-subject', 'by-date', 'predictor']) {
+    const options = { subjects, tab, rights: ['ShowMarks', 'PredictMarks'] };
+    assert.match(render([], { ...options, mark: 'F/1' }).detail, /Test F/);
+    assert.equal(render([], { ...options, mark: 'gone' }).detail, undefined);
+    assert.equal(render([], { ...options, mark: 'F/1', mods: ['gradeSpoilers'] }).detail, undefined);
+  }
+});
+
+test('the detail mentions a missing signature only when the school requires one', () => {
+  const marks = [{ Id: 'a', MarkText: '2', MarkConfirmationState: 'Unconfirmed' }];
+  assert.match(render(marks, { mark: 'a' }).detail, /nepodepsáno/);
+  assert.doesNotMatch(render(marks, { mark: 'a', confirm: false }).detail, /epodepsáno/);
+});
+
+test('the predictor starts at the subject opened last and lists tries apart from real marks', () => {
+  const subjects = ['M', 'F'].map(Id => ({ Subject: { Id, Name: Id }, Marks: [{ Id, MarkText: '2' }] }));
+  const r = render([], { subjects, rights: ['ShowMarks', 'PredictMarks'] });
+  r.find('zn-shead')[1].onclick();
+  r.tab('predictor');
+  r.buttons['Přidat známku']();
+  assert.equal(r.prediction.payload[0].SubjectId, 'F');
+  assert.match(r.find('zn-try').at(-1).text, /^1Váha: 1/);
+  assert.equal(r.find('zn-prow').filter(row => row.text.startsWith('1')).length, 0);
+  r.buttons['Přidat známku']();
+  assert.equal(r.prediction.payload.length, 2);
+  r.find('zn-reset').at(-1).onclick();
+  assert.doesNotMatch(r.root.text, /Obnovit|1Váha: 1/);
 });
 
 test('new marks never enter previews, colors, totals, study tools or signing until explicitly revealed', () => {

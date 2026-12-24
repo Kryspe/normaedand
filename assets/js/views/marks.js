@@ -14,6 +14,7 @@
     "První známka: {avg}": { en: "First mark: {avg}", uk: "Перша оцінка: {avg}", vi: "Điểm đầu tiên: {avg}" },
     "Vážený průměr": { en: "Weighted average", uk: "Зважене середнє", vi: "Trung bình có trọng số" },
     "Školní průměr": { en: "School avg.", uk: "Середнє в школі", vi: "TB ở trường" },
+    "Vypočteno v aplikaci": { en: "Calculated in the app", uk: "Обчислено в застосунку", vi: "Tính trong ứng dụng" },
     "Průměr v aplikaci": { en: "App avg.", uk: "У застосунку", vi: "TB trong ứng dụng" },
     "Vývoj váženého průměru v pololetí": { en: "Semester weighted average by date", uk: "Зміна зваженого середнього за семестр", vi: "Điểm trung bình có trọng số theo ngày trong học kỳ" },
     "Zobrazit hodnoty podle data": { en: "Show values by date", uk: "Показати значення за датами", vi: "Xem giá trị theo ngày" },
@@ -1480,8 +1481,10 @@
           var newCount = s.marks.reduce(function (n, m) { return m.IsNew ? n + 1 : n; }, 0);
           var head = h('button', { type: 'button', class: 'zn-shead', 'aria-expanded': String(isOpen), onclick: function () {
             isOpen = !isOpen;
-            if (isOpen) open.push(s.id);
-            else open.splice(open.indexOf(s.id), 1);
+            if (isOpen) {
+              open.push(s.id);
+              if (s.predict) state.predSubject = s.id;
+            } else open.splice(open.indexOf(s.id), 1);
             BK.setSetting('marks.open', open);
             head.setAttribute('aria-expanded', String(isOpen));
             panel.hidden = !isOpen;
@@ -1590,9 +1593,9 @@
         });
         updateGoal = null;
         body.appendChild(resultBar(s, ps));
-        body.appendChild(predForm(s, ps));
+        body.appendChild(predForm(s, ps, changed));
         if (modern && !s.pointsOnly) body.appendChild(goalCard(s, ps));
-        body.appendChild(predList(s, ps, changed));
+        body.appendChild(predList(s));
         if (!modern && !s.pointsOnly) body.appendChild(goalCard(s, ps));
       }
 
@@ -1612,19 +1615,18 @@
           bar.className = 'zn-avgbar' + (ps.busy ? ' busy' : '');
           if (resolved) value.classList.add('bk-reveal');
           value.textContent = !ps.list.length ? (modern ? '-' : before) : ps.busy ? t('Počítám...') : ps.result;
-          note.textContent = ps.local ? t('Průměr v aplikaci') + (ps.error ? ' · ' + (ps.error.offline ? t('Offline') : BK.ui.errorText(ps.error)) : '') : '';
+          note.textContent = ps.local ? t('Vypočteno v aplikaci') + (ps.error ? ' · ' + (ps.error.offline ? t('Offline') : BK.ui.errorText(ps.error)) : '') : '';
         };
         updateAverage();
         return h('div', { class: 'zn-avgwrap' }, bar, note);
       }
 
       function choices(label, values, selected, onSelect) {
-        var segmented = modern && values === WEIGHTS;
-        var group = h('div', { class: segmented ? 'seg no-swipe zn-weights' : 'zn-chips no-swipe' + (values === WEIGHTS ? ' weights' : ''), role: 'group', 'aria-label': t(label) });
+        var group = h('div', { class: 'zn-chips no-swipe', role: 'group', 'aria-label': t(label) });
         var current;
         values.forEach(function (v) {
           var button = h('button', {
-            type: 'button', class: (segmented ? 'seg-btn' : 'zn-chip') + (v === selected ? ' on' : ''),
+            type: 'button', class: 'zn-chip' + (v === selected ? ' on' : ''),
             style: values === MARK_CHOICES ? gradeStyle(v) : null,
             'aria-pressed': String(v === selected),
             onclick: function () {
@@ -1643,7 +1645,7 @@
         return group;
       }
 
-      function predForm(s, ps) {
+      function predForm(s, ps, changed) {
         var f = ps.form;
         var editing = ps.edit !== null;
         var parts = [];
@@ -1702,16 +1704,15 @@
             draw();
           } }));
         }
-        parts.push(err, h('div', { class: 'zn-fbtns' }, row));
+        parts.push(err, h('div', { class: 'zn-fbtns' }, row), ps.list.length ? predTries(s, ps, changed) : null);
         return BK.ui.card(parts, { cls: 'zn-form' });
       }
 
-      function predList(s, ps, changed) {
-        var rows = [];
-        ps.list.slice().reverse().forEach(function (p) {
-          var fake = { MarkText: p.MarkText, Weight: p.Weight, IsPoints: s.pointsOnly, MaxPoints: p.MaxPoints, PointsText: s.pointsOnly ? p.MarkText + '/' + p.MaxPoints : '' };
-          rows.push(h('div', { class: 'zn-prow pred' + (ps.edit === p.key ? ' editing' : '') + (changed === p.key ? ' bk-reveal' : '') },
-            h('button', { type: 'button', class: 'zn-prow-main', onclick: function (e) {
+      function predTries(s, ps, changed) {
+        return h('div', { class: 'zn-tries' }, ps.list.map(function (p) {
+          var mark = s.pointsOnly ? p.MarkText.replace('.', ',') + '/' + p.MaxPoints : p.MarkText;
+          return h('div', { class: 'zn-try' + (ps.edit === p.key ? ' on' : '') + (changed === p.key ? ' bk-reveal' : '') },
+            h('button', { type: 'button', class: 'zn-try-main', title: t('Upravit'), onclick: function (e) {
               ps.edit = p.key;
               ps.form.weight = p.Weight;
               if (s.pointsOnly) {
@@ -1720,18 +1721,23 @@
               } else ps.form.mark = p.MarkText;
               draw();
               var form = body.querySelector('.zn-form');
-              form.scrollIntoView({ block: 'center' });
+              form.scrollIntoView({ block: 'nearest' });
               if (e.detail === 0) form.querySelector('input, .zn-chip.on').focus({ preventScroll: true });
-            } },
-              h('span', { class: 'zn-mcol' }, markValue(fake)),
-              h('span', { class: 'zn-mtext' }, modern ? [t('Předvídač'), h('span', { class: 'zn-edit' }, t('Upravit'))] : BK.ui.tag('Předvídač', '--accent')),
-              h('span', { class: 'zn-mside' }, h('span', { class: 'zn-weight' }, t('Váha: {w}', { w: p.Weight })))),
-            h('button', { type: 'button', class: 'icon-btn zn-prow-x', 'aria-label': t('Odebrat'), title: t('Odebrat'), onclick: function () {
+            } }, h('b', { style: s.pointsOnly ? null : gradeStyle(p.MarkText) }, mark), t('Váha: {w}', { w: p.Weight })),
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Odebrat') + ': ' + mark, title: t('Odebrat'), onclick: function () {
               ps.list = ps.list.filter(function (x) { return x.key !== p.key; });
               if (ps.edit === p.key) ps.edit = null;
               predict(s, ps);
-            } }, BK.ui.icon('trash', 20))));
-        });
+            } }, BK.ui.icon('x', 18)));
+        }), ps.list.length > 1 ? h('button', { type: 'button', class: 'zn-reset', onclick: function () {
+          ps.list = [];
+          ps.edit = null;
+          predict(s, ps);
+        } }, BK.ui.icon('history', 16), t('Obnovit')) : null);
+      }
+
+      function predList(s) {
+        var rows = [];
         s.marks.forEach(function (m) {
           rows.push(h('div', { class: 'zn-prow' },
             h('span', { class: 'zn-mcol' }, markValue(m)),
@@ -1739,18 +1745,8 @@
             h('span', { class: 'zn-mside' }, weightText(m) ? h('span', { class: 'zn-weight' }, weightText(m)) : null)));
         });
         if (!rows.length) rows.push(h('div', { class: 'zn-none' }, t('Žádné známky k zobrazení')));
-        var reset = ps.list.length ? h('button', { type: 'button', class: 'zn-reset', onclick: function () {
-          ps.list = [];
-          ps.result = null;
-          ps.local = false;
-          ps.error = null;
-          ps.seq++;
-          ps.busy = false;
-          ps.edit = null;
-          draw();
-        } }, BK.ui.icon('history', 16), t('Obnovit')) : null;
         return h('div', { class: 'zn-plist-wrap' },
-          BK.ui.section('Známky', reset),
+          BK.ui.section('Známky'),
           BK.ui.card(h('div', { class: 'zn-plist' }, rows), { flush: true, cls: 'zn-pcard' }));
       }
 
