@@ -12,12 +12,13 @@ const noop = () => {};
 
 function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, tab = 'by-subject', attendance, subjects,
   role = 'student', finals, term, delayFinal, style = 'modern', profile = 'student', storage = new Map(), seen = [],
-  doubleTap, teacherAlias, peek } = {}) {
+  doubleTap, teacherAlias, peek, mark, confirm = true } = {}) {
   const nodes = [], routes = {}, details = {}, listeners = {}, output = { fields: {}, buttons: {}, epoch: 0, token: 1 };
   function h(tag, attrs, ...children) {
     const el = { ...attrs, tag, classList: { add: noop, remove: noop }, dataset: {},
       appendChild(c) { children.push(c); }, append(...cs) { children.push(...cs); },
       setAttribute(k, v) { el[k] = v; },
+      scrollIntoView: noop, querySelectorAll: () => nodes.filter(n => n.dataset.mid),
       set textContent(v) { children = [v]; },
       get text() { return children.flat().map(c => c?.text ?? c).join(''); } };
     nodes.push(el);
@@ -41,7 +42,7 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
     },
     user: { data: { Students: [{ FullName: 'Test Student' }] }, module: () => ({ Rights: rights }),
       isStudent: () => role === 'student', isParent: () => role === 'parent', isTeacher: () => role === 'teacher',
-      hasRight: (_, right) => rights.includes(right), settingModule: () => ({ RequiredClassificationConfirmation: true }) },
+      hasRight: (_, right) => rights.includes(right), settingModule: () => ({ RequiredClassificationConfirmation: confirm }) },
     maskedName: () => 'Account 1', t: (s, v) => s.replace(/\{(\w+)\}/g, (_, key) => v[key]),
     setting: (key, fallback) => key === 'marks.seen' ? seen : fallback,
     setSetting(key, value) { if (key === 'marks.seen') output.badge = seen = value; },
@@ -60,8 +61,9 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
         show(spec === BK.Q.marks ? marksData : attendance);
       }
     },
-    ui: { card: (children, o) => h('div', { class: o.cls, onClick: o.onClick }, children), icon: h, tag: h,
-      tabs: () => ({ el: h() }), setTabs: noop, toggle: () => ({ el: h() }), section: h,
+    ui: { card: (children, o) => h('div', { class: o.cls, onClick: o.onClick }, children), icon: h, tag: h, list: (rows, o) => h('div', { class: o.cls }, rows),
+      row: o => h('button', { class: 'row', onclick: o.onClick }, o.title, o.meta, ' ', o.value),
+      slider: () => ({ el: h() }), tabs(o) { output.tab = o.onChange; return { el: h(), set: noop }; }, setTabs: noop, toggle: () => ({ el: h() }), section: h,
       button(o) { output.buttons[o.label] = o.onClick; if (o.label === 'Podepsat známky') output.sign = o.onClick; return h(); },
       field(o) {
         let v = o.value;
@@ -75,9 +77,9 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
       },
       setActions: noop, text: s => h('span', null, s), empty: (_, msg) => h('p', null, msg), dialog: async () => true,
       async confirmWrite(o) { output.summary = o.summary; },
-      sheet(o) { output.title = o.title; output.detail = o.content.map(c => c?.text).join(''); return o; } }
+      sheet(o) { o.close = noop; output.title = o.title; output.detail = o.content.map(c => c?.text).join(''); return o; } }
   };
-  const context = { window: { BK }, document: { createElementNS: (namespaceURI, tag) => h(tag, { namespaceURI }) } };
+  const context = { window: { BK, scrollTo: noop }, setTimeout: noop, document: { createElementNS: (namespaceURI, tag) => h(tag, { namespaceURI }) } };
   vm.runInNewContext(view, context);
   vm.runInNewContext(absence, context);
   output.math = BK.gradeMath;
@@ -87,7 +89,7 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
     BK.events.emit('setting', { key: 'mod.gradeSpoilers', value: true });
   };
   output.root = h();
-  routes[attendance ? '#/absence' : '#/znamky'](output.root, {}, { tab });
+  routes[attendance ? '#/absence' : '#/znamky'](output.root, {}, { tab, mark });
   output.find = cls => nodes.filter(n => n.class?.split(' ').includes(cls));
   output.detailView = id => { const el = h(); details[id](el); return el; };
   output.response = (ts, data, overrides) => BK.events.emit('response',
@@ -135,7 +137,7 @@ test('weight 10 reaches the school predictor and the local points calculation', 
     });
     r.fields.Body.type('2,5');
     r.fields.Max.type('5');
-    r.find(style === 'classic' ? 'zn-chip' : 'seg-btn').find(b => b.text === '10').onclick();
+    r.find('zn-chip').find(b => b.text === '10').onclick();
     r.buttons['Přidat body']();
     assert.equal(r.prediction.payload[0].Weight, 10);
     r.prediction.resolve({ data: null });
@@ -164,6 +166,41 @@ test('colors distinguish grades, retain half-step text and carry through to deta
   output.find('zn-shead')[0].onclick();
   output.find('zn-mrow')[5].onclick();
   assert.equal(output.find('big')[0].style.color, chips[5].style.color);
+});
+
+test('a mark link opens that mark on any saved tab, but never a hidden one', () => {
+  const subjects = ['M', 'F'].map(Id => ({ Subject: { Id, Name: Id }, Marks: [{ Id: Id + '/1', IsNew: true, MarkText: '2', Caption: 'Test ' + Id }] }));
+  for (const tab of ['by-subject', 'by-date', 'predictor']) {
+    const options = { subjects, tab, rights: ['ShowMarks', 'PredictMarks'] };
+    const r = render([], { ...options, mark: 'F/1' });
+    assert.match(r.detail, /Test F/);
+    r.tab('predictor');
+    r.buttons['Přidat známku']();
+    assert.equal(r.prediction.payload[0].SubjectId, 'F');
+    assert.equal(render([], { ...options, mark: 'gone' }).detail, undefined);
+    assert.equal(render([], { ...options, mark: 'F/1', mods: ['gradeSpoilers'] }).detail, undefined);
+  }
+});
+
+test('the detail mentions a missing signature only when the school requires one', () => {
+  const marks = [{ Id: 'a', MarkText: '2', MarkConfirmationState: 'Unconfirmed' }];
+  assert.match(render(marks, { mark: 'a' }).detail, /nepodepsáno/);
+  assert.doesNotMatch(render(marks, { mark: 'a', confirm: false }).detail, /epodepsáno/);
+});
+
+test('the predictor starts at the subject opened last and lists tries apart from real marks', () => {
+  const subjects = ['M', 'F'].map(Id => ({ Subject: { Id, Name: Id }, Marks: [{ Id, MarkText: '2' }] }));
+  const r = render([], { subjects, rights: ['ShowMarks', 'PredictMarks'] });
+  r.find('zn-shead')[1].onclick();
+  r.tab('predictor');
+  r.buttons['Přidat známku']();
+  assert.equal(r.prediction.payload[0].SubjectId, 'F');
+  assert.match(r.find('zn-try').at(-1).text, /^1Váha: 1/);
+  assert.equal(r.find('zn-prow').filter(row => row.text.startsWith('1')).length, 0);
+  r.buttons['Přidat známku']();
+  assert.equal(r.prediction.payload.length, 2);
+  r.find('zn-reset').at(-1).onclick();
+  assert.doesNotMatch(r.root.text, /Obnovit|1Váha: 1/);
 });
 
 test('new marks never enter previews, colors, totals, study tools or signing until explicitly revealed', () => {
@@ -448,6 +485,52 @@ test('grade math works with mods off and returns unrounded numeric totals', () =
   assert.equal(result.weight, 3);
   assert.equal(result.sum, 4);
   assert.equal(math.weighted([{ MarkText: '1', Weight: 0 }]), null);
+});
+
+test('the outlook rounds halves up, hints only at what one or two marks can change and skips unusable subjects', () => {
+  const { math } = render([]);
+  const m = (MarkText, Weight = 1) => ({ MarkText, Weight });
+  const one = (marks, more) => math.outlook([{ marks, avg: '', ...more }]).rows[0];
+  const hint = row => row.hint && [row.hint.count, row.hint.weight, row.hint.grade];
+  assert.equal(one([m('1'), m('2')]).grade, 2);
+  assert.equal(one([m('2'), m('3')]).grade, 3);
+  assert.equal(one([m('1', 51), m('2', 49)]).grade, 1);
+  assert.equal(one([m('5')]).grade, 5);
+  assert.equal(hint(one([m('1'), m('1')])), null);
+  assert.deepEqual(hint(one([m('1'), m('2')])), [1, 1, 1]);
+  assert.deepEqual(hint(one([m('2')])), [2, 1, 1]);
+  assert.equal(hint(one([m('2'), m('2')])), null);
+  assert.deepEqual(hint(one([m('2', 2), m('3', 3)])), [1, 3, 2]);
+  assert.deepEqual(hint(one([m('5')])), [1, 1, 3]);
+  assert.equal(one([m('1'), m('2')], { avg: '1,51' }).hint.count, 1);
+  const school = one([m('1'), m('2')], { avg: '2,60' });
+  assert.deepEqual([school.avg, school.grade, school.hint], [2.6, 3, null]);
+  const view = math.outlook([
+    { id: 'ok', marks: [m('1')] }, { id: 'worst', marks: Array(10).fill(m('4')) },
+    { id: 'two', marks: [m('2')] }, { id: 'one', marks: [m('1'), m('2')] },
+    { marks: [m('2')], hidden: new Set() }, { marks: [m('2')], pointsOnly: true }, { marks: [m('2')], predict: false },
+    { marks: [m('N')] }, { marks: [] }
+  ]);
+  assert.equal(view.rows.map(r => r.id).join(), 'one,two,worst,ok');
+  assert.equal(view.skipped, 5);
+  assert.equal(view.average, 2.25);
+  assert.equal(math.outlook([]).average, null);
+});
+
+test('the outlook row needs prediction rights and two subjects, hides in screenshot mode and leads to the predictor', () => {
+  const subjects = ['M', 'F', 'X'].map((Id, i) => ({ Subject: { Id, Name: Id }, Marks: i < 2 ? [{ MarkText: '2', Weight: '0,5' }] : [] }));
+  const options = { subjects, rights: ['ShowMarks', 'PredictMarks'] };
+  for (const off of [{ rights: ['ShowMarks'] }, { mods: ['privacy'] }, { subjects: subjects.slice(1) }]) {
+    assert.doesNotMatch(render([], { ...options, ...off }).root.text, /Výhled/);
+  }
+  const r = render([], options);
+  assert.match(r.root.text, /Výhled na pololetí 2,0/);
+  r.find('row')[0].onclick();
+  assert.match(r.detail, /Ještě dvě 1 s váhou 0,5 a vyjde 1/);
+  assert.match(r.detail, /Nezapočítané předměty: 1/);
+  r.find('row')[2].onclick();
+  r.buttons['Přidat známku']();
+  assert.equal(r.prediction.payload[0].SubjectId, 'F');
 });
 
 test('grade lab applies half-up boundaries after weighting and matches only the right final', () => {

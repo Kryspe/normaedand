@@ -256,7 +256,7 @@ html[data-ui="modern"] .zn-shead[aria-expanded=false] .zn-extra { display: none;
 
 .zn-mlist { background: var(--surface-2); }
 
-.zn-mrow, .zn-prow, .zn-prow-main {
+.zn-mrow, .zn-prow {
   display: grid;
   grid-template-columns: fit-content(36%) minmax(0, 1fr);
   align-items: center;
@@ -294,6 +294,10 @@ html[data-ui="modern"] .zn-shead[aria-expanded=false] .zn-extra { display: none;
 .zn-mside { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
 .zn-mside:empty { display: none; }
 .zn-mside .zn-date { color: var(--text-2); }
+
+.zn-outlook .row-value { white-space: nowrap; }
+.zn-outlook b { color: var(--text); font-size: calc(20px * var(--fs)); }
+.zn-outlook .pick-list + .sheet-text { margin: 16px 0 0; }
 
 .zn-none { padding: 16px; color: var(--text-3); font-size: calc(14px * var(--fs)); text-align: center; }
 
@@ -335,7 +339,6 @@ html[data-ui="modern"] .zn-shead[aria-expanded=false] .zn-extra { display: none;
 }
 
 .zn-avgbar.busy { opacity: .75; }
-.zn-avgnote:empty { display: none; }
 
 .zn-avg { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
 .zn-avg:last-child { align-items: flex-end; text-align: end; }
@@ -349,7 +352,7 @@ html[data-ui="modern"] .zn-shead[aria-expanded=false] .zn-extra { display: none;
 
 .zn-avg-arrow { align-self: center; opacity: .7; }
 
-.zn-avgnote { font-size: calc(13px * var(--fs)); line-height: calc(16px * var(--fs)); color: var(--text-3); }
+.zn-avgnote { min-height: calc(16px * var(--fs)); font-size: calc(13px * var(--fs)); line-height: calc(16px * var(--fs)); color: var(--text-3); }
 
 .zn-form { display: flex; flex-direction: column; gap: 8px; }
 .zn-form, .zn-goal { container-type: inline-size; }
@@ -388,12 +391,18 @@ html[data-ui="modern"] .zn-shead[aria-expanded=false] .zn-extra { display: none;
 
 .zn-reset { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; background: none; border: 0; color: var(--zn-ink); }
 
-.zn-prow.pred { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; background: var(--accent-soft); padding: 0 4px 0 0; }
-.zn-prow.pred.editing { outline: 2px solid var(--accent); outline-offset: -2px; }
-.zn-prow-main { padding-inline-end: 0; }
-.zn-prow-main .tag { white-space: normal; max-width: 100%; }
-.zn-prow-main:active { background: var(--surface-3); }
-.zn-prow-x { color: var(--text-2); min-width: 48px; min-height: 48px; }
+.zn-tries { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.zn-tries .zn-reset { margin-inline-start: auto; min-height: 44px; }
+.zn-try { display: flex; max-width: 100%; border-radius: var(--radius-s); background: var(--accent-soft); }
+.zn-try.on { outline: 2px solid var(--accent); }
+.zn-try-main {
+  display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 0 0 12px;
+  border: 0; border-radius: inherit; background: none; color: var(--text); text-align: start; overflow-wrap: anywhere;
+  font-size: calc(14px * var(--fs)); font-variant-numeric: tabular-nums;
+}
+.zn-try-main b { color: var(--zn-ink); font-size: calc(17px * var(--fs)); }
+.zn-try-main:active { background: var(--surface-3); }
+.zn-try .icon-btn { flex: none; width: 44px; height: 44px; color: var(--text-2); }
 
 .zn-goal { display: flex; flex-direction: column; gap: 12px; }
 
@@ -644,14 +653,12 @@ html[data-ui="modern"] .zn-chips { grid-template-columns: repeat(10, minmax(0, 1
 html[data-ui="modern"] .zn-chip {
   grid-column: span 2; min-height: 44px; background: var(--fill-2); border: 0; border-radius: 12px; font-size: calc(20px * var(--fs));
 }
-html[data-ui="modern"] .zn-chip:nth-child(6) { grid-column: 2 / span 2; }
+html[data-ui="modern"] .zn-chip:nth-child(6):nth-last-child(4) { grid-column: 2 / span 2; }
 html[data-ui="modern"] .zn-chip.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 html[data-ui="modern"] .zn-chip:active { background: var(--surface-3); }
-html[data-ui="modern"] .seg.zn-weights { margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-html[data-ui="modern"] .zn-weights .seg-btn { min-height: 44px; min-width: 0; padding-inline: 0; }
 @container (max-width: 244px) or (max-width: 11em) {
-  .zn-chips, html[data-ui="modern"] :is(.zn-chips, .seg.zn-weights) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  html[data-ui="modern"] .zn-chip, html[data-ui="modern"] .zn-chip:nth-child(6) { grid-column: auto; }
+  .zn-chips, html[data-ui="modern"] .zn-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-ui="modern"] .zn-chip, html[data-ui="modern"] .zn-chip:nth-child(6):nth-last-child(4) { grid-column: auto; }
 }
 html[data-ui="modern"] .zn-disclosure > summary {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none;
@@ -661,11 +668,8 @@ html[data-ui="modern"] .zn-disclosure > summary:active { background: var(--fill-
 html[data-ui="modern"] .zn-disclosure[open] > summary .ic { transform: rotate(180deg); }
 html[data-ui="modern"] .zn-target { margin-inline: var(--gutter); background: var(--surface); border-radius: var(--radius-m); }
 html[data-ui="modern"] .zn-target .zn-goal { padding: 0 var(--gutter) 16px; }
-html[data-ui="modern"] :is(.zn-goal-msg, .zn-edit) { font-size: calc(15px * var(--fs)); line-height: 1.33; }
-html[data-ui="modern"] .zn-edit { color: var(--accent); }
+html[data-ui="modern"] .zn-goal-msg { font-size: calc(15px * var(--fs)); line-height: 1.33; }
 html[data-ui="modern"] .zn-plist-wrap { gap: 8px; }
-html[data-ui="modern"] .zn-prow.pred { background: none; }
-html[data-ui="modern"] .zn-prow-x { color: var(--danger); }
 
 html[data-ui="modern"] .zn-ft :is(th, td) {
   padding: 12px 6px; font-size: calc(17px * var(--fs)); line-height: 1.3;
@@ -689,7 +693,7 @@ html[data-ui="modern"] .zn-tags .tag { background: none; padding: 0; font-weight
 html[data-ui="modern"] .zn-sum .kv .v { text-align: end; justify-content: flex-end; }
 html[data-ui="modern"] .zn-ms-text { font-size: calc(17px * var(--fs)); line-height: 1.4; }
 @media (min-width: 560px) {
-  .zn-mrow, .zn-prow:not(.pred), .zn-prow-main { grid-template-columns: fit-content(32%) minmax(0, 1fr) auto; }
+  .zn-mrow, .zn-prow { grid-template-columns: fit-content(32%) minmax(0, 1fr) auto; }
   .zn-mcol { grid-row: 1; }
   .zn-mside { grid-column: 3; flex-direction: column; align-items: flex-end; }
 }
