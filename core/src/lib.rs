@@ -118,7 +118,8 @@ impl Core {
             }
         }
         if migrated {
-            settings::save(&settings_path, &settings)?;
+            // A full disk must not stop the app from starting. The next start tries again.
+            let _ = settings::save(&settings_path, &settings);
         }
         let legacy = settings.get("login.oneTime").cloned();
         let core = Core {

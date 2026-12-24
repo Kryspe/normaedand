@@ -94,6 +94,26 @@ fn waiting_items_are_sealed_and_survive_a_late_write_after_an_account_switch() {
     assert_eq!(cmd(&core, json!({"cmd": "setSetting", "key": outbox, "value": []}))["ok"], true);
 }
 
+#[cfg(unix)]
+#[test]
+fn waiting_items_from_an_older_version_do_not_block_the_start_on_a_full_disk() {
+    use std::os::unix::fs::PermissionsExt;
+    let (server, core, dir) = setup("outbox-full-disk");
+    let pid = login(&core)["profile"]["id"].as_str().unwrap().to_string();
+    drop(core);
+    let outbox = format!("komens.outbox.{pid}");
+    let path = dir.join("settings.json");
+    std::fs::write(&path, json!({(outbox.clone()): [{"id": "private"}]}).to_string()).unwrap();
+    let access = |mode| std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
+    access(0o500);
+    let started = baka_core::Core::new(&dir, &KEY, Box::new(Fake(server.clone())));
+    access(0o700);
+    let settings = cmd(&started.unwrap(), json!({"cmd": "settings"}));
+    assert_eq!(settings[&outbox], json!([{"id": "private"}]));
+    core_at(&dir, &server);
+    assert!(!std::fs::read_to_string(&path).unwrap().contains("private"), "sealed at the next start");
+}
+
 #[test]
 fn switch_profile_only_accepts_known_ids() {
     let (_server, core, _dir) = setup("switch");
