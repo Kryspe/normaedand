@@ -26,7 +26,7 @@ function app(saved = {}, dark = true) {
   const BK = {
     settings: { theme: 'bakalari-dark', uiStyle: 'classic', customThemes: {}, ...saved },
     I18N_DICT: {},
-    util: { h: node },
+    util: { h: (...args) => (BK.element || node)(...args) },
     router: { start() {} },
     t: (s) => s,
     mod(id) { return !this.settings['mod.safeMode'] && this.settings['mod.' + id] === true; },
@@ -50,8 +50,9 @@ function app(saved = {}, dark = true) {
       createElement: node,
       getElementById: (id) => nodes.get(id) || null,
       head: { appendChild(el) { nodes.set(el.id, el); } },
-      body: { appendChild() {} }
+      body: { appendChild() {}, classList: { add() {}, remove() {} } }
     },
+    ResizeObserver: class { observe() {} disconnect() {} },
     getComputedStyle(el) {
       const id = el.getAttribute('data-theme') || '';
       return {
@@ -171,6 +172,24 @@ test('family and Material color changes keep the mode and never inherit historic
   assert.equal(restored.BK.themes.group(), 'material-rose');
   assert.equal(restored.BK.themes.family(), 'material');
   assert.equal(restored.html.getAttribute('data-theme'), 'material-rose-oled');
+});
+
+test('the first run keeps the dark default, and any other look follows the phone', () => {
+  for (const [pick, theme] of [[null, 'daybook-teal-dark'], ['apple', 'baka-auto'], ['material', 'material-auto'], ['classic', 'auto']]) {
+    const { BK } = app({ theme: 'daybook-teal-dark', uiStyle: 'modern' }, false);
+    const inputs = {};
+    let next;
+    const el = (props) => ({ ...props, classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, focus() {}, remove() {},
+      getAnimations: () => [], querySelector: () => el(), querySelectorAll: () => [] });
+    BK.element = (tag, props) => { const e = el(props); if (tag === 'input') inputs[props.value] = e; return e; };
+    BK.ui = { button(o) { next = o.onClick; return el(); }, icon: el, card: el, tileGrid: el };
+    BK.modules = [];
+    BK.themes.apply(null, { save: false });
+    BK.uiStyle.guide();
+    if (pick) { inputs[pick].checked = true; inputs[pick].onchange(); }
+    next();
+    assert.equal(BK.settings.theme, theme);
+  }
 });
 
 test('style switching preserves light and automatic choices and keeps user-defined palettes', () => {
