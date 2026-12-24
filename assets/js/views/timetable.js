@@ -171,7 +171,7 @@
   }
 
   function weekStartOffset() {
-    var ws = BK.setting('timetable.weekStart', 'monday');
+    var ws = BK.setting('timetable.weekStart', 'saturday');
     return ws === 'saturday' ? 2 : ws === 'sunday' ? 1 : 0;
   }
 
@@ -1286,7 +1286,7 @@
     });
     var ws = ui.select({
       label: 'Zobrazit rozvrh na další týden od:',
-      value: BK.setting('timetable.weekStart', 'monday'),
+      value: BK.setting('timetable.weekStart', 'saturday'),
       options: WEEK_STARTS,
       onChange: function (v) { BK.setSetting('timetable.weekStart', v); onChange('weekStart'); }
     });
