@@ -1763,6 +1763,7 @@
       last.model = model;
       if (state.view === 'day') state.day = pickDay(model);
       drawWeek(model);
+      var regular = last.data.regular ? h('p', { class: 'tt-regular' }, t('Stálý rozvrh. Změny a volné dny nejsou známé.')) : null;
       var keep = body.querySelector('.tt-scroll');
       var oldStrip = body.querySelector('.tt-strip');
       var stripLeft = oldStrip && oldStrip.scrollLeft;
@@ -1803,6 +1804,7 @@
           if (model.days[i]) selectDay(model.days[i].iso);
           else if (modern && !perm) selectDate(u.addDays(model.days[dir > 0 ? 0 : model.days.length - 1].date, dir * 7));
         });
+        if (regular) body.appendChild(regular);
         body.appendChild(dayWrap);
         var active = strip.querySelector('.on');
         if (oldStrip && !motion) strip.scrollLeft = stripLeft;
@@ -1814,6 +1816,7 @@
         }
         return;
       }
+      if (regular) body.appendChild(regular);
       if (clock && !perm) body.appendChild(clock);
       var fitted = fitsWeek();
       var grid = renderGrid(model, { perm: perm, modern: modern, fit: fitted, lessonClick: lessonClick, onDay: modern ? function (iso) {
@@ -1951,9 +1954,24 @@
       var had = !!last.data;
       BK.events.emit('freshness', { error: err, loading: false, stale: had });
       if (had) {
-        if (!err.bridge && !err.authRequired) ui.toast(ui.errorText(err));
+        if (!err.bridge && !(err.offline && last.data.regular) && !err.authRequired) ui.toast(ui.errorText(err));
         return;
       }
+      if (err.offline && !state.cls && state.tab !== 'perm') {
+        var q = BK.Q.permanent;
+        return BK.api.peek(q.method, q.path, q.body).then(function (p) {
+          if (my !== gen) return;
+          last.data = p && BK.regularWeek(p.data, weekMonday());
+          if (!last.data) return showError(err, p && ((p.data || {}).Cycles || []).length > 1);
+          draw(null, cur.motion);
+          cur.motion = '';
+          openLinked(true);
+        });
+      }
+      showError(err);
+    }
+
+    function showError(err, permanent) {
       body.textContent = '';
       if (state.cls && err && (err.status === 404 || err.status === 400)) {
         body.appendChild(h('div', { class: 'tt-missing' },
@@ -1967,7 +1985,9 @@
           } })));
         return;
       }
-      body.appendChild(err && err.offline && navigator.onLine === false ? ui.offlineState(function () { load(); }) : ui.errorState(err, function () { load(); }));
+      var box = err && err.offline && navigator.onLine === false ? ui.offlineState(function () { load(); }) : ui.errorState(err, function () { load(); });
+      if (permanent) box.appendChild(ui.button({ label: 'Otevřít stálý rozvrh', kind: 'tertiary', onClick: function () { BK.go('#/rozvrh?tab=perm'); } }));
+      body.appendChild(box);
     }
 
     function apply(r, my) {
