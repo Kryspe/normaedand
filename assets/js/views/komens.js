@@ -1556,11 +1556,10 @@
         if (!error) {
           sent = true;
           patch(id, confirm ? { Read: true, Confirmed: true } : { Read: true });
-        } else if (neverSent(error)) {
+        } else if (neverSent(error) || error.authRequired) {
           retryLater();
           return;
-        } else if (error.authRequired) return;
-        else if (!(error.status >= 400 && error.status < 500)) {
+        } else if (!(error.status >= 400 && error.status < 500)) {
           // Reading twice is harmless. A confirmation that may have arrived is never repeated by itself.
           if (!confirm && error.status) continue;
           if (!confirm) return;
@@ -1573,6 +1572,7 @@
     } finally {
       flushingFlags = false;
       if (sent && owner.owns()) syncUnreadBadges();
+      if (!owner.owns()) flushFlags();
     }
   }
 
@@ -2199,8 +2199,8 @@
           t(item.problem ? MAYBE_SENT : 'Odešle se, až budete online a aplikace bude otevřená'),
         onClick: function () {
           if (sendingId === item.id) return;
-          // The list may have changed while the menu was open.
-          function still() { return owner.owns() && sendingId !== item.id && outbox(owner.pid).find(function (x) { return x.id === item.id; }); }
+          // While the menu was open, the message may have gone, or been sent without an answer.
+          function still() { return owner.owns() && sendingId !== item.id && outbox(owner.pid).find(function (x) { return x.id === item.id && x.problem === item.problem; }); }
           actionMenu([
             item.problem === 'unknown' && boxAllowed('odeslane') ? { icon: 'mail', label: 'Otevřít Odeslané', run: function () { BK.go('#/komens/odeslane'); } } : null,
             { icon: 'send', label: item.problem ? 'Odeslat znovu' : 'Odeslat teď', run: function () {
@@ -2208,14 +2208,17 @@
             } },
             { icon: 'pencil', label: 'Upravit', run: function () {
               if (!still()) return;
-              var query = { local: item.id }, drafts = Object.assign({}, BK.setting('komens.draft.' + owner.pid));
+              var query = { local: item.id }, before = BK.setting('komens.draft.' + owner.pid), drafts = Object.assign({}, before);
               drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true, doubt: item.problem === 'unknown' };
               var saved = BK.setSetting('komens.draft.' + owner.pid, drafts);
               putOutbox(owner, item.id, null); // at once, or it could start sending while the draft is being saved
               Promise.resolve(saved).then(function (r) {
                 if (!owner.owns()) return;
                 if (r === true || (r && r.ok)) BK.go('#/komens/nova?local=' + item.id);
-                else putOutbox(owner, item.id, item);
+                else {
+                  BK.setSetting('komens.draft.' + owner.pid, before || {});
+                  putOutbox(owner, item.id, item);
+                }
               });
             } },
             { icon: 'trash', label: 'Smazat', danger: true, run: function () { if (still()) putOutbox(owner, item.id, null); } }

@@ -839,7 +839,30 @@ test('a message taken back for editing is not sent meanwhile, and waits again if
     assert.equal(writes.length, 0);
     saved({ ok });
     await tick();
-    assert.deepEqual([opened.length, waitingIn(settings).length], ok ? [1, 0] : [0, 1]);
+    assert.deepEqual([opened.length, waitingIn(settings).length, Object.keys(settings['komens.draft.a']).length], ok ? [1, 0, 1] : [0, 1, 0]);
+  }
+});
+
+test('a menu opened before a send that got no answer can no longer send or edit the message as if nothing happened', async () => {
+  for (const label of ['Odeslat teď', 'Upravit']) {
+    const { BK, settings, navigator, connected } = app();
+    const rows = [];
+    let posts = 0;
+    navigator.onLine = false;
+    await BK.komens.post(letter);
+    BK.ui.sheet = () => ({ close: noop });
+    BK.ui.row = o => { rows.push(o); return {}; };
+    BK.go = noop;
+    BK.komens.waitingRows();
+    rows[0].onClick();
+    navigator.onLine = true;
+    BK.api.post = async () => { posts++; throw network('timeout'); };
+    await connected();
+    rows.find(o => o.title === label).onClick();
+    await tick();
+    assert.equal(posts, 1);
+    assert.equal(waitingIn(settings)[0].problem, 'unknown');
+    assert.equal(settings['komens.draft.a'], undefined);
   }
 });
 
@@ -1039,19 +1062,22 @@ test('queued flags: a refusal or an unanswered confirmation ends, a lost connect
   assert.deepEqual(await after('confirm', network('timeout')), [1, undefined, 1]);
   assert.deepEqual(await after('read', network('timeout')), [1, 'read', 0]);
   assert.deepEqual(await after('confirm', network('unreachable: dns')), [1, 'confirm', 0]);
+  a.timers.clear();
   assert.deepEqual(await after('confirm', signedOut), [1, 'confirm', 0]);
+  assert.equal(a.timers.size, 1);
   a.settings.komensFlagsa = { 5: 'read', 6: 'confirm' };
-  a.settings.komensFlagsb = { 5: 'confirm' };
+  a.settings.komensFlagsb = { 7: 'confirm' };
   a.puts.length = 0;
   let finish;
-  a.BK.api.put = (path, body, opts) => { a.puts.push(opts.pid); return new Promise(done => { finish = done; }); };
+  a.BK.api.put = (path, body, opts) => { a.puts.push([opts.pid, path.split('/').at(-2)]); return new Promise(done => { finish = done; }); };
   await a.connected();
   a.BK.profile = a.BK.profiles[1];
   a.BK.session++;
   finish({});
   await tick();
-  assert.deepEqual(a.puts, ['a']);
-  assert.deepEqual(a.settings.komensFlagsb, { 5: 'confirm' });
+  // The rest of a's flags stay behind; b's own flag no longer waits for another event.
+  assert.deepEqual(a.puts, [['a', '5'], ['b', '7']]);
+  assert.deepEqual(a.settings.komensFlagsb, { 7: 'confirm' });
 });
 
 test('unfinished messages are listed and lead back to the form that wrote them', async () => {
