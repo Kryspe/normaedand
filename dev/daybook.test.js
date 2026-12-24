@@ -242,17 +242,38 @@ test('a stale widget cannot open the same lesson under a different account', () 
   assert.deepEqual(opened, [['bob', target], target, target]);
 });
 
-test('the home screen shortcut opens the inbox like the Messages tab, the box list without the right or in classic', () => {
+test('the home screen shortcut opens the inbox like the Messages tab, the box list without the right or in classic', async () => {
   const { BK } = app();
   const opened = [];
   BK.go = route => opened.push(route);
-  BK.onRoute('#/komens');
+  const tap = async route => { BK.onRoute(route); await Promise.resolve(); };
+  await tap('#/komens');
   BK.user.set({ EnabledModules: [{ Module: 'Komens', Rights: ['ShowReceivedMessages'] }] });
-  BK.onRoute('#/komens');
-  BK.onRoute('#/ukoly');
+  await tap('#/komens');
+  await tap('#/ukoly');
   BK.uiStyle.current = () => 'classic';
-  BK.onRoute('#/komens');
+  await tap('#/komens');
   assert.deepEqual(opened, ['#/komens', '#/komens/prijate', '#/ukoly', '#/komens']);
+});
+
+test('a shortcut tapped on a cold start waits for the saved rights', async () => {
+  const { BK, doc } = app();
+  const opened = [];
+  let answer;
+  const saved = new Promise(resolve => { answer = resolve; });
+  doc.getElementById = () => ({});
+  BK.go = route => opened.push(route);
+  BK.loadProfiles = async () => { BK.profile = { id: 'alice' }; };
+  BK.loadSettings = async () => ({});
+  BK.api.peek = () => saved;
+  BK.updateBadges = async () => {};
+  await BK.afterLogin(BK.profile);
+  BK.onRoute('#/komens');
+  await new Promise(setImmediate);
+  assert.deepEqual(opened, [BK.home]);
+  answer({ data: { EnabledModules: [{ Module: 'Komens', Rights: ['ShowReceivedMessages'] }] } });
+  await new Promise(setImmediate);
+  assert.deepEqual(opened, [BK.home, '#/komens/prijate']);
 });
 
 test('a fresh client opens Minimal Teal, while saved themes and switches survive loading preferences', async () => {
