@@ -23,6 +23,7 @@
   ];
   var MESSAGE_PATH = '/api/3/komens/message';
   var TYPES_PATH = '/api/3/komens/message-types?asDirector=';
+  // One-time accounts only, the others keep drafts in the settings.
   var quickDrafts = new WeakMap();
 
   function str(v) { return v === undefined || v === null ? '' : String(v).trim(); }
@@ -142,6 +143,8 @@
 
   function quickMessage(teacher) {
     var profile = BK.profile;
+    var session = BK.session;
+    var saveDraft = null;
     var name = personName(teacher);
     var code = str(teacher.Id);
     var director = asDirector();
@@ -150,7 +153,8 @@
     var s = BK.ui.sheet({
       title: t('Zpráva pro:') + ' ' + name,
       content: [body, actions],
-      cls: 'ev-qm-sheet'
+      cls: 'ev-qm-sheet',
+      onClose: function () { if (saveDraft) saveDraft(); }
     });
 
     function denied(text) {
@@ -178,15 +182,35 @@
     });
 
     function form(mt, rt, rec) {
-      var drafts = quickDrafts.get(profile);
-      if (!drafts) {
-        drafts = Object.create(null);
-        quickDrafts.set(profile, drafts);
+      var storage = !profile.oneTime && 'komens.draft.' + profile.id;
+      var key = 'events:' + code;
+      function drafts() { return (storage ? BK.setting(storage) : quickDrafts.get(profile)) || {}; }
+      function writeDraft(value) {
+        if (session !== BK.session) return;
+        var all = Object.assign({}, drafts());
+        if (value && (value.title.trim() || value.text.trim())) all[key] = value;
+        else if (all[key]) delete all[key];
+        else return;
+        if (storage) BK.setSetting(storage, all);
+        else quickDrafts.set(profile, all);
       }
-      var draft = drafts[code] || { title: '', text: '' };
-      drafts[code] = draft;
-      var title = mt.HasTitle ? BK.ui.field({ label: 'Titulek', value: draft.title, maxlength: 255, counter: false, onInput: function (v) { draft.title = v; } }) : null;
-      var text = BK.ui.field({ label: 'Text zprávy', type: 'textarea', rows: 6, placeholder: 'Začněte psát...', value: draft.text, onInput: function (v) { draft.text = v; } });
+      var draft = drafts()[key] || { title: '', text: '' };
+      var saveTimer;
+      saveDraft = function () {
+        clearTimeout(saveTimer);
+        writeDraft({ title: title ? title.value() : '', text: text.value() });
+      };
+      function save() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveDraft, 600);
+      }
+      function dropDraft() {
+        clearTimeout(saveTimer);
+        saveDraft = null;
+        writeDraft(null);
+      }
+      var title = mt.HasTitle ? BK.ui.field({ label: 'Titulek', value: draft.title, maxlength: 255, counter: false, onInput: save }) : null;
+      var text = BK.ui.field({ label: 'Text zprávy', type: 'textarea', rows: 6, placeholder: 'Začněte psát...', value: draft.text, onInput: save });
       body.textContent = '';
       body.appendChild(h('div', { class: 'ev-qm-to' },
         BK.ui.avatar(str(rec.DisplayName) || name, 32),
@@ -202,7 +226,7 @@
         if (s.closed || send.disabled || BK.profile !== profile) return;
         if (!BK.komens.compose({ type: mt.Abbreviation, rt: rt.Code, to: code },
           { title: title ? title.value() : '', text: text.value(), asDirector: director })) return;
-        delete drafts[code];
+        dropDraft();
         s.close();
       } }));
       setTimeout(function () { (title && !draft.title ? title : text).focus(); }, 250);
@@ -247,17 +271,19 @@
         if (title) summary.push(['Titulek', payload.Title]);
         if (director) summary.push(['Odeslat jako ředitel', t('Ano')]);
         summary.push(['Text zprávy', preview]);
+        var later = navigator.onLine === false && !profile.oneTime;
         send.disabled = true;
         BK.ui.confirmWrite({
           title: 'Odeslat zprávu?',
+          text: later ? 'Jste offline. Zpráva se odešle, až budete připojeni a otevřete aplikaci.' : null,
           summary: summary,
-          confirmLabel: 'Odeslat',
+          confirmLabel: later ? 'Odeslat po připojení' : 'Odeslat',
           successText: 'Zpráva byla odeslána',
-          run: function () { return BK.komens.post(payload); }
+          // Dropped here: leaving the page closes the sheets, but the message is still on its way.
+          run: function () { return BK.komens.post(payload).then(function (res) { dropDraft(); return res; }); }
         }).then(function (res) {
           send.disabled = false;
           if (!res) return;
-          delete drafts[code];
           s.close();
           BK.refresh();
         });

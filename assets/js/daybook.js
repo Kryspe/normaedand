@@ -51,6 +51,11 @@
     }).filter(Boolean);
   }
 
+  // Messages open on the inbox. Its switcher leads to the other boxes.
+  function dockRoute(m) {
+    return m.id === 'komens' && BK.uiStyle.current() === 'modern' && BK.user.hasRight('Komens', 'ShowReceivedMessages') ? '#/komens/prijate' : m.route;
+  }
+
   function dock() {
     var nav = document.getElementById('dock');
     var cur = BK.router.current();
@@ -75,13 +80,15 @@
       var label = m.id === 'timetable' ? 'Týden' : m.label;
       if (m.id === 'marks') label = 'Známky';
       if (m.id === 'classbook') label = 'Třída';
-      links.push([m.route, label, glyph]);
+      links.push([dockRoute(m), label, glyph]);
     });
     links.push(['#/more', modern ? 'Škola' : 'Více', apple ? 'day-library' : modern ? 'school' : 'menu-2']);
-    var tab = links.find(function (link) { return link[0] === (folder ? '#/komens' : page); });
+    var mailPage = folder || page === '#/komens';
+    var tab = links.find(function (link) { return mailPage ? link[0].startsWith('#/komens') : link[0] === page; });
+    var root = !!tab && tab[0] === page && page !== BK.home;
     var bar = document.getElementById('appbar');
-    bar.classList.toggle('day-root', modern && !!tab && !folder && page !== BK.home);
-    bar.classList.toggle('day-large', modern && (folder || ['#/mods', '#/nastaveni', '#/ucty'].includes(page)));
+    bar.classList.toggle('day-root', modern && root);
+    bar.classList.toggle('day-large', modern && !root && (mailPage || ['#/mods', '#/nastaveni', '#/ucty'].includes(page)));
     var changed = nav.children.length !== links.length || links.some(function (item, i) {
       var link = nav.children[i];
       return link.getAttribute('href') !== item[0] || link.dataset.icon !== item[2] || link.lastElementChild.textContent !== t(item[1]);
@@ -124,7 +131,7 @@
         el.replaceChildren();
         var modern = BK.uiStyle.current() === 'modern';
         var docked = modern ? dockModules() : [];
-        var mods = BK.visibleModules().filter(function (m) { return !docked.some(function (d) { return d.id === m.id; }); });
+        var mods = BK.visibleModules().filter(function (m) { return !docked.some(function (d) { return d.id === m.id && dockRoute(d) === m.route; }); });
         var study = ['timetable', 'marks', 'homework', 'absence', 'komens', 'substitutions', 'semester', 'classbook', 'marking', 'emergency'];
         var daily = study.map(function (id) { return mods.find(function (m) { return m.id === id; }); }).filter(Boolean);
         var rest = mods.filter(function (m) { return !study.includes(m.id); });

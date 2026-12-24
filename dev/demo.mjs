@@ -217,11 +217,11 @@ fixture('/komens/message-types?asDirector=false', { MessageTypes: messageTypes }
 fixture('/komens/concepts/count', 0);
 fixture('/komens/messages/sent', { Messages: [] }, 'POST');
 function mailbox(box, letters) {
-  const Messages = letters.map(([sender, Title, Text], i) => {
+  const Messages = letters.map(([sender, Title, Text, extra], i) => {
     const Sender = { ...week.Teachers[sender], Type: 'teacher' };
     const Message = { Id: `${box}-${i}`, Title, Text, Sender, RelevantName: Sender.Name, Attachments: [],
       Type: box === 'received' ? 'OBECNA' : 'NASSKO', CanAnswer: box === 'received', Read: box !== 'received' || i > 0,
-      SentDate: date(previousSchoolDay - 7 * i) + 'T13:15:00' };
+      SentDate: date(previousSchoolDay - 7 * i) + 'T13:15:00', ...extra };
     fixture(`/komens/messages/${box}/${Message.Id}`, { Message });
     fixture(`/komens/message-types/reply/${Message.Id}?asDirector=false`, { MessageTypes: [{ ...regular,
       RecipientsTypes: [{ ...regular.RecipientsTypes[0], Recipients: [{ Code: Sender.Id, Name: Sender.Name, IsDefault: true }] }] }] });
@@ -233,7 +233,8 @@ mailbox('received', [
   teacher ? [1, 'Rozpis turnaje', 'Ivo, vezmeš si prosím první zápas jako rozhodčí? Já připravím branky.']
     : parent ? [0, 'Konzultace pro rodiče', 'Dobrý den, po turnaji budu do pěti v učebně 105. Můžeme probrat, jak si Alex vede v matematice.']
       : [0, 'Lineární rovnice', 'Alexi, postup máš dobře. Zkontroluj ještě znaménko před závorkou v posledním příkladu.'],
-  [1, 'Ztráty a nálezy', 'V počítačové učebně zůstala modrá láhev s nálepkou tučňáka. Je u mě v kabinetu.']
+  [1, 'Ztráty a nálezy', 'V počítačové učebně zůstala modrá láhev s nálepkou tučňáka. Je u mě v kabinetu.'],
+  [0, 'Exkurze do planetária', 'Odjíždíme v 8:10 od školy. Potvrďte prosím, že o akci víte.', { CanConfirm: true, Confirmed: false, LifeTime: 'ToConfirm' }]
 ]);
 mailbox('noticeboard', [[4, event.Title, 'Příští středu od tří hrajeme v tělocvičně. Přijďte fandit 2.B!']]);
 fixture('/komens/messages/unread', { ReceivedCount: 1, NoticeboardCount: 0 });

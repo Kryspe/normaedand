@@ -153,6 +153,10 @@ html[data-ui="modern"] body { font-size: calc(17px * var(--fs)); line-height: 1.
 html[data-ui="modern"] body:has(.view.home, .view.timetable, .view.komens, .view.marks :is(.zn-by-date, .zn-by-subject, .zn-ftcard)) { --bg: var(--paper); }
 html[data-ui="modern"].typing { scroll-padding-top: calc(var(--inset-top) + 12px); }
 html[data-ui="modern"].typing .appbar { position: relative; }
+@media (min-height: 400px) {
+  html[data-ui="modern"].typing:has(.k-submit) { scroll-padding-top: calc(var(--bar-height) + 12px); }
+  html[data-ui="modern"].typing .appbar:has(.k-submit) { position: sticky; }
+}
 html[data-ui="modern"] #app::before {
   position: fixed; inset: 0 0 auto; height: var(--inset-top); z-index: 21; background: var(--bg); pointer-events: none;
 }

@@ -251,6 +251,7 @@
     'Přihlaste se k účtům': ['Sign in to the accounts', 'Увійдіть до облікових записів', 'Đăng nhập vào các tài khoản'],
     'Přihlaste se k těmto účtům znovu.': ['Sign in to these accounts again.', 'Увійдіть до цих облікових записів знову.', 'Hãy đăng nhập lại các tài khoản này.'],
     'Odhlásit se?': ['Sign out?', 'Вийти?', 'Đăng xuất?'],
+    'Neodeslané zprávy, které se tím smažou: {n}.': ['Unsent messages that will be deleted: {n}.', 'Ненадіслані повідомлення, які буде видалено: {n}.', 'Số tin nhắn chưa gửi sẽ bị xóa: {n}.'],
     'Účet {name} bude z tohoto zařízení odebrán včetně uložených dat.': ['The account {name} will be removed from this device including its stored data.', 'Обліковий запис {name} буде видалено з цього пристрою разом зі збереженими даними.', 'Tài khoản {name} sẽ bị xóa khỏi thiết bị này cùng dữ liệu đã lưu.'],
     'Profilová fotka': ['Profile photo', 'Фото профілю', 'Ảnh hồ sơ'],
     'Vybrat': ['Choose', 'Вибрати', 'Chọn'],
@@ -3055,6 +3056,8 @@
         actions: [{ label: 'Zrušit', value: false }, { label: 'Odhlásit', value: true }] }
       : { title: 'Vymazat účet?', body: 'Profil bude ze zařízení trvale odstraněn.',
         actions: [{ label: 'Zrušit', value: false }, { label: 'Ano', value: true, kind: 'danger' }] };
+    var unsent = BK.profile && BK.profile.id === p.id && BK.komens ? BK.komens.waiting() : 0;
+    if (unsent) ask.body = t(ask.body) + ' ' + t('Neodeslané zprávy, které se tím smažou: {n}.', { n: unsent });
     return ui.dialog(ask).then(function (yes) {
       if (!yes) return null;
       var wasActive = BK.profile && BK.profile.id === p.id;

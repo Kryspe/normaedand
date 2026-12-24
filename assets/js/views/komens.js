@@ -65,10 +65,15 @@
     'Hodina od': ['Lesson from', 'Урок від', 'Tiết từ'],
     'Hodina do': ['Lesson to', 'Урок до', 'Tiết đến'],
     'Čeká na odeslání': ['Waiting to send', 'Очікує надсилання', 'Đang chờ gửi'],
-    'Odešle se po připojení': ['Sends when you’re connected', 'Надішлеться після підключення', 'Sẽ gửi khi có kết nối'],
+    'Rozepsané': ['Unfinished', 'Незавершені', 'Đang viết dở'],
+    'Odešle se, až budete online a aplikace bude otevřená': ['Sends when you’re online with the app open', 'Надішлеться, коли буде зв’язок і відкритий застосунок', 'Sẽ gửi khi có kết nối và ứng dụng đang mở'],
+    'Potvrdí se po připojení': ['Will be confirmed when you’re connected', 'Підтвердиться після підключення', 'Sẽ xác nhận khi có kết nối'],
+    'Škola neodpověděla. Otevřete zprávu a zkontrolujte ji.': ['The school didn’t respond. Open the message and check.', 'Школа не відповіла. Відкрийте повідомлення й перевірте.', 'Trường không phản hồi. Hãy mở tin nhắn và kiểm tra.'],
+    'Odpovědět půjde, až budete online.': ['You can reply once you’re online.', 'Відповісти можна буде, коли з’явиться зв’язок.', 'Bạn có thể trả lời khi có kết nối.'],
+    'Otevřít Odeslané': ['Open Sent', 'Відкрити Надіслані', 'Mở Đã gửi'],
+    'Čekající zpráva už do školy dorazila.': ['The waiting message did arrive.', 'Повідомлення, що очікувало, надійшло.', 'Tin nhắn đang chờ đã đến nơi.'],
     'Možná už dorazila. Nejdřív zkontrolujte Odeslané.': ['It may have arrived. Check Sent first.', 'Можливо, вже надійшло. Спершу перевірте Надіслані.', 'Có thể đã đến. Hãy kiểm tra Đã gửi trước.'],
     'Škola neodpověděla. Zpráva mohla dorazit, nejdřív zkontrolujte Odeslané.': ['The school didn’t answer. The message may have arrived, so check Sent first.', 'Школа не відповіла. Спершу перевірте Надіслані.', 'Trường không phản hồi. Hãy kiểm tra Đã gửi trước.'],
-    'Jste offline. Zpráva se odešle po připojení.': ['You’re offline. The message will send when you’re connected.', 'Ви офлайн. Повідомлення надішлеться після підключення.', 'Bạn đang ngoại tuyến. Tin nhắn sẽ gửi khi có kết nối.'],
     'Jste offline. Zpráva se odešle, až budete připojeni a otevřete aplikaci.': ['You’re offline. The message sends once you’re connected and have the app open.', 'Ви офлайн. Повідомлення надішлеться, коли з’явиться зв’язок і ви відкриєте застосунок.', 'Bạn đang ngoại tuyến. Tin nhắn sẽ gửi khi có kết nối và ứng dụng đang mở.'],
     'Odeslat po připojení': ['Send when connected', 'Надіслати після підключення', 'Gửi khi có kết nối'],
     'Odeslat teď': ['Send now', 'Надіслати зараз', 'Gửi ngay'],
@@ -214,6 +219,7 @@
   var PAGE = 10;
   var ATT_PATH = '/api/3/komens/attachment';
   var EMPTY = 'Žádná zpráva k zobrazení';
+  var MAYBE_SENT = 'Možná už dorazila. Nejdřív zkontrolujte Odeslané.';
   var patched = Object.create(null);
   var patchedSession;
 
@@ -299,13 +305,22 @@
 
   function messagesOf(d) {
     var list = d && Array.isArray(d.Messages) ? d.Messages : [];
-    return list.map(function (m) {
-      var p = patched[m.Id];
-      return p ? Object.assign({}, m, p) : m;
-    });
+    return list.map(withLocal);
   }
-  function patch(id, obj) { patched[id] = Object.assign(patched[id] || {}, obj); }
-  function needsAction(m) { return m.Read === false || (m.CanConfirm && !m.Confirmed); }
+  function patches() {
+    if (patchedSession !== BK.session) {
+      patched = Object.create(null);
+      patchedSession = BK.session;
+    }
+    return patched;
+  }
+  function patch(id, obj) { patches()[id] = Object.assign(patches()[id] || {}, obj); }
+  function withLocal(m) {
+    var p = patches()[m.Id], flag = flags()[m.Id];
+    if (!p && !flag && !m.Confirming) return m;
+    return Object.assign({}, m, { Confirming: flag === 'confirm' }, flag ? { Read: true } : null, p);
+  }
+  function needsAction(m) { return m.Read === false || (m.CanConfirm && !m.Confirmed && !m.Confirming); }
 
   function senderLook(type) {
     switch (String(type || '').toLowerCase()) {
@@ -347,10 +362,6 @@
     return function (el, params, query) {
       if (!BK.user.data) return BK.ui.waitForUser(el);
       if (!BK.profile || !hasKomens()) { denied(el); return null; }
-      if (patchedSession !== BK.session) {
-        patched = Object.create(null);
-        patchedSession = BK.session;
-      }
       return render(el, params, query);
     };
   }
@@ -409,8 +420,7 @@
           trailing: count, chevron: true, href: '#/komens/' + box, cls: 'k-hub-row' }));
       });
       rowsBox.textContent = '';
-      var waiting = owner.temporary ? [] : outboxRows(owner);
-      if (waiting.length) rowsBox.appendChild(h('div', { class: 'k-waiting' }, BK.ui.section('Čeká na odeslání'), BK.ui.list(waiting)));
+      app(rowsBox, localBlock('Čeká na odeslání', outboxRows(owner)), localBlock('Rozepsané', draftRows(owner)));
       if (!rows.length && !school.length) {
         rowsBox.appendChild(BK.ui.empty('lock', t('Tato funkce není pro váš účet dostupná.')));
         return;
@@ -936,13 +946,34 @@
     return h('time', { class: 'k-date', datetime: d.toISOString(), title: full, 'aria-label': full }, short);
   }
 
+  function replyTypes(id, director) { return '/api/3/komens/message-types/reply/' + u.enc(id) + '?asDirector=' + (director ? 'true' : 'false'); }
   function replyAvailable(m, owner) {
-    return getTypes('/api/3/komens/message-types/reply/' + u.enc(m.Id) + '?asDirector=' + (canDirector() ? 'true' : 'false'), owner).then(function (r) {
+    return getTypes(replyTypes(m.Id, canDirector()), owner).then(function (r) {
       return ((r.data && r.data.MessageTypes) || []).some(function (ty) {
         return (ty.RecipientsTypes || []).some(function (rt) { return (rt.Recipients || []).length > 0; });
       });
     });
   }
+  // So the newest messages can be answered offline. Asks only for the reply options, nothing is opened.
+  var typesAsked = new Set();
+  async function prefetchReplies(e) {
+    if (e.path !== BK.Q.komensReceived.path || e.body || !e.data || !BK.profile || BK.profile.oneTime || e.pid !== BK.profile.id || !BK.user.data || !canCompose()) return;
+    var owner = session();
+    var newest = messagesOf(e.data).filter(function (m) { return m.CanAnswer; })
+      .sort(function (a, b) { return time(b.SentDate) - time(a.SentDate); }).slice(0, 3);
+    for (var m of newest) {
+      var path = replyTypes(m.Id, canDirector()), key = owner.pid + path;
+      if (typesAsked.has(key)) continue;
+      typesAsked.add(key);
+      if (await BK.api.peek('GET', path, '')) continue;
+      if (!owner.owns()) return;
+      try { await BK.api.get(path, { pid: owner.pid }); } catch (err) {
+        if (!err.status) typesAsked.delete(key);
+      }
+      if (!owner.owns()) return;
+    }
+  }
+  BK.events.on('response', prefetchReplies);
   function openReply(box, id) { BK.go('#/komens/nova?mode=reply&box=' + box + '&id=' + u.enc(id)); }
 
   function messageTap(m, box, owner, local, href) {
@@ -991,7 +1022,7 @@
       right.push(h('span', { class: 'k-prog' }, t(conf ? 'Potvrdilo {n} z {m}' : 'Přečetlo {n} z {m}', { n: m.RecipientsProcessedCount || 0, m: m.RecipientsCount })));
     }
     if (att && !today) right.push(attachment);
-    if (!sent && m.CanConfirm && !m.Confirmed) right.push(h('span', { class: 'k-need', title: t('Požadováno potvrzení'), 'aria-label': t('Požadováno potvrzení') }, BK.ui.icon('alert-circle', 16), t('Potvrdit')));
+    if (!sent && m.CanConfirm && !m.Confirmed && !m.Confirming) right.push(h('span', { class: 'k-need', title: t('Požadováno potvrzení'), 'aria-label': t('Požadováno potvrzení') }, BK.ui.icon('alert-circle', 16), t('Potvrdit')));
     if (!today) right.push(h('span', { class: 'k-type', style: tl.color ? { '--tc': 'var(' + tl.color + ')' } : null }, BK.ui.icon(tl.icon, 18), h('span', null, t(tl.label))));
     var local = localActions(m, box, owner, draw, folderId);
     var dot = unread ? h('span', { class: 'udot k-dot', role: 'img', 'aria-label': t('Nepřečteno') }) : null;
@@ -1056,9 +1087,21 @@
     if (boxes.length < 2) return null;
     return h('nav', { class: 'k-boxes no-swipe', 'aria-label': t('Komens') }, boxes.map(function (key) {
       var label = t(boxTitle(key));
-      return h('a', { href: '#/komens/' + key, 'aria-current': key === box ? 'page' : null, title: label, 'aria-label': label },
+      return h('a', { href: '#/komens/' + key, 'data-count': BOX[key].count, 'aria-current': key === box ? 'page' : null, title: label, 'aria-label': label },
         BK.ui.icon(BOX[key].icon, 20), key === box ? h('span', null, label) : null);
     }));
+  }
+
+  // The tab opens the inbox, so the switcher has to say where else something is unread.
+  function markRail(rail) {
+    BK.api.peek(BK.Q.komensUnread.method, BK.Q.komensUnread.path, BK.Q.komensUnread.body).then(function (r) {
+      var counts = r && r.data || {};
+      rail.querySelectorAll('[data-count]').forEach(function (link) {
+        var n = Number(counts[link.dataset.count]) || 0;
+        link.toggleAttribute('data-unread', n > 0 && !link.hasAttribute('aria-current'));
+        link.setAttribute('aria-label', link.title + (n ? ', ' + t('{n} nepřečteno', { n: n }) : ''));
+      });
+    });
   }
 
   function searchField(onQuery, close, value) {
@@ -1132,7 +1175,8 @@
     var summary = modern && h('div', { class: 'k-summary', role: 'status' });
     var rail = modern && mailboxRail(box);
     var filters = modern && advanced && BK.ui.iconButton('filter', 'Filtry zpráv', showFilters);
-    app(el, summary, rail, tools, listEl);
+    var localEl = h('div', { class: 'k-local-top' });
+    app(el, summary, rail, tools, localEl, listEl);
     if (rail) {
       var active = rail.querySelector('[aria-current]');
       rail.scrollLeft = active.offsetLeft + (active.offsetWidth - rail.clientWidth) / 2;
@@ -1140,6 +1184,16 @@
     if (modern) el.appendChild(h('div', { class: 'k-searchbar' }, filters, searchField(search, null, searchText), fab()));
     var owner = session();
     if (c.concepts) syncQueue(owner);
+    function paintLocal() {
+      if (!owner.active()) return;
+      localEl.textContent = '';
+      var drafts = c.sent ? [] : draftRows(owner);
+      if (box === 'prijate' && drafts.length > 1) drafts = [BK.ui.row({ icon: 'pencil', title: t('Koncepty'),
+        trailing: h('span', { class: 'k-hub-count' }, String(drafts.length)), chevron: true, href: '#/komens/koncepty' })];
+      app(localEl, c.concepts ? null : localBlock('Čeká na odeslání', outboxRows(owner)), localBlock('Rozepsané', drafts));
+    }
+    var hasLocal = ['prijate', 'odeslane', 'koncepty'].includes(box);
+    if (hasLocal) paintLocal();
     function boxFolders() { return folders().filter(function (f) { return f.box === box; }); }
     function currentFolder() { return folderId && boxFolders().find(function (f) { return f.id === folderId; }); }
     function redraw() {
@@ -1312,7 +1366,7 @@
       if (summary) {
         var unread = !c.sent && !c.concepts && all.reduce(function (n, m) { return n + (m.Read === false ? 1 : 0); }, 0);
         var total = t('Celkem: {n}', { n: all.length }) + (hiddenPages && !hiddenPages.done ? '+' : '');
-        summary.textContent = (folder ? folder.name : t('Komens')) + ' · ' + (unread && !q && !rule && !hiddenPages ? t('{n} nepřečteno', { n: unread }) : total);
+        summary.textContent = (folder ? folder.name + ' · ' : '') + (unread && !q && !rule && !hiddenPages ? t('{n} nepřečteno', { n: unread }) : total);
       }
       if (!all.length) {
         if (hiddenPages && hiddenPages.error) { listEl.appendChild(BK.ui.errorState(hiddenPages.error, nextHiddenPage)); return; }
@@ -1380,11 +1434,20 @@
     });
 
     if (c.hidden && state.hidden) toggleHidden(true);
-    var unwatch = c.concepts && watchQueue(owner, draw);
+    var unwatch = hasLocal && watchQueue(owner, function () {
+      paintLocal();
+      if (c.concepts) draw();
+    });
+    function mark() { markRail(rail); }
+    if (rail) {
+      mark();
+      BK.events.on('badges', mark);
+    }
     return function () {
       Object.assign(state, { visited: true, search: searchText, rule: rule, folderId: folderId, shown: shown, hidden: hidden });
       if (observer) observer.disconnect();
       if (unwatch) unwatch();
+      if (rail) BK.events.off('badges', mark);
     };
   }
 
@@ -1464,8 +1527,53 @@
     });
   }
 
-  function putFlag(id, what) {
-    return BK.api.put('/api/3/komens/message/' + u.enc(id) + '/' + what, '');
+  function putFlag(owner, id, what, auto) {
+    return BK.api.put('/api/3/komens/message/' + u.enc(id) + '/' + what, '', { pid: owner.pid, auto: auto });
+  }
+
+  // Messages read or confirmed without a connection: {id: 'read' | 'confirm'}.
+  function flags() { return BK.mods && BK.profile && !BK.profile.oneTime && BK.mods.get('komensFlags') || {}; }
+  function setFlag(owner, id, kind) {
+    if (!owner.owns() || owner.temporary || (kind === 'read' && flags()[id])) return Promise.resolve(false);
+    var map = Object.assign({}, flags());
+    if (kind) map[id] = kind;
+    else delete map[id];
+    return BK.mods.put('komensFlags', map);
+  }
+  var flushingFlags = false;
+  async function flushFlags() {
+    if (flushingFlags || navigator.onLine === false || !BK.profile || !BK.user.data || !hasKomens()) return;
+    var owner = session(), sent = false;
+    flushingFlags = true;
+    try {
+      for (var id of Object.keys(flags())) {
+        var kind = flags()[id], confirm = kind === 'confirm', error = null;
+        if (!kind) continue;
+        try {
+          await putFlag(owner, id, confirm ? 'mark-as-confirmed' : 'mark-as-read', true);
+        } catch (e) { error = e || {}; }
+        if (!owner.owns()) return;
+        if (!error) {
+          sent = true;
+          patch(id, confirm ? { Read: true, Confirmed: true } : { Read: true });
+        } else if (neverSent(error)) {
+          retryLater();
+          return;
+        } else if (error.authRequired) return;
+        else if (!(error.status >= 400 && error.status < 500)) {
+          // Reading twice is harmless. A confirmation that may have arrived is never repeated by itself.
+          if (!confirm && error.status) continue;
+          if (!confirm) return;
+          BK.ui.toast(t('Škola neodpověděla. Otevřete zprávu a zkontrolujte ji.'));
+        } else if (confirm) BK.ui.toast(BK.ui.errorText(error));
+        // It may have been confirmed while its read flag was on the way.
+        if (flags()[id] === kind) await setFlag(owner, id, null);
+        if (!owner.owns()) return;
+      }
+    } finally {
+      flushingFlags = false;
+      if (sent && owner.owns()) syncUnreadBadges();
+    }
   }
 
   function actionMenu(items) {
@@ -1477,6 +1585,13 @@
     });
   }
 
+  function savedMessage(box, id) {
+    var ls = BK.Q[BOX[box].q];
+    return BK.api.peek(ls.method, ls.path, ls.body).then(function (r) {
+      return r && messagesOf(r.data).find(function (m) { return String(m.Id) === String(id); }) || null;
+    });
+  }
+
   function renderDetail(el, box, id) {
     var c = BOX[box];
     if (!c || c.concepts || !boxAllowed(box)) { denied(el); return null; }
@@ -1484,6 +1599,8 @@
     var spec = BK.Q.komensDetail(c.cat, id);
     var msg = null;
     var replyOk = false;
+    var replyOffline = false;
+    var partial = false;
     var replySlot = h('div', { class: 'k-actions' });
     var excuseOk = false;
     var marked = false;
@@ -1497,19 +1614,27 @@
       if (extrasStarted) return;
       extrasStarted = true;
       var mine = m.Sender && m.RelevantPersonType && String(m.Sender.Type).toLowerCase() !== String(m.RelevantPersonType).toLowerCase();
-      if (!sent && !mine && m.Read === false && !marked && !patched[m.Id]) {
+      if (!sent && !mine && m.Read === false && !marked && !patches()[m.Id]) {
         marked = true;
-        putFlag(m.Id, 'mark-as-read').then(function () {
+        putFlag(owner, m.Id, 'mark-as-read', true).then(function () {
           if (!owner.active()) return;
           patch(m.Id, { Read: true });
           syncUnreadBadges();
-        }, function (e) { console.warn('mark-as-read failed', e && e.message); });
+        }, function (e) {
+          if (e && e.offline && !e.bridge) setFlag(owner, m.Id, 'read').then(retryLater);
+          else console.warn('mark-as-read failed', e && e.message);
+        });
       }
       if (!sent && m.CanAnswer && canCompose()) {
         replyAvailable(m, owner).then(function (ok) {
           replyOk = ok;
+          replyOffline = false;
           if (owner.active() && msg) renderReply(msg);
-        }, function () {});
+        }, function (e) {
+          extrasStarted = false;
+          replyOffline = !!(e && e.offline);
+          if (owner.active() && msg) renderReply(msg);
+        });
       }
       var ty = typeCode(m);
       var st = String((m.Sender && m.Sender.Type) || '').toLowerCase();
@@ -1552,7 +1677,7 @@
       BK.ui.dialog({ title: 'Potlačit zprávu?', body: 'Tato zpráva bude potlačena', actions: [{ label: 'Ne', value: false }, { label: 'Ano', value: true }] }).then(function (yes) {
         if (!yes || !owner.active()) return;
         var stop = BK.ui.toast(t('Potlačování zprávy'), { ms: 30000 });
-        putFlag(m.Id, 'mark-as-hidden').then(function () {
+        putFlag(owner, m.Id, 'mark-as-hidden').then(function () {
           stop();
           if (!owner.active()) return;
           patch(m.Id, { Hidden: true });
@@ -1565,7 +1690,7 @@
     function doUnhide(m) {
       if (!owner.active()) return;
       var stop = BK.ui.toast(t('Rušení potlačení zprávy'), { ms: 30000 });
-      putFlag(m.Id, 'mark-as-unhidden').then(function () {
+      putFlag(owner, m.Id, 'mark-as-unhidden').then(function () {
         stop();
         if (!owner.active()) return;
         patch(m.Id, { Hidden: false });
@@ -1578,12 +1703,15 @@
 
     function confirmBox(m) {
       if (sent || !m.CanConfirm || m.Confirmed) return null;
+      if (m.Confirming) return h('div', { class: 'k-confirm' }, h('div', { class: 'k-confirm-t k-confirm-wait', role: 'status' },
+        BK.ui.icon('clock', 20), h('span', null, t('Potvrdí se po připojení'))));
       var b = BK.ui.button({ label: 'Potvrdit', kind: 'primary', icon: 'check', onClick: function () {
         BK.ui.dialog({ title: 'Potvrdit zprávu?', actions: [{ label: 'Ne', value: false }, { label: 'Ano', value: true }] }).then(function (yes) {
           if (!yes || !owner.active() || b.disabled) return;
+          if (navigator.onLine === false && !owner.temporary) return setFlag(owner, m.Id, 'confirm');
           b.disabled = true;
           b.classList.add('busy');
-          putFlag(m.Id, 'mark-as-confirmed').then(function () {
+          putFlag(owner, m.Id, 'mark-as-confirmed').then(function () {
             if (!owner.active()) return;
             patch(m.Id, { Confirmed: true, Read: true });
             msg = Object.assign({}, msg, { Confirmed: true, Read: true });
@@ -1592,6 +1720,7 @@
             draw(msg);
             reload.reload(true);
           }, function (e) {
+            if (neverSent(e) && !owner.temporary && owner.owns()) return setFlag(owner, m.Id, 'confirm').then(retryLater);
             if (!owner.active()) return;
             b.disabled = false;
             b.classList.remove('busy');
@@ -1616,7 +1745,11 @@
 
     function renderReply(m) {
       replySlot.textContent = '';
-      if (sent || !m.CanAnswer || !canCompose() || !replyOk) return;
+      if (sent || !m.CanAnswer || !canCompose()) return;
+      if (!replyOk) {
+        if (replyOffline) replySlot.appendChild(h('p', { class: 'label', role: 'status' }, t('Odpovědět půjde, až budete online.')));
+        return;
+      }
       replySlot.appendChild(BK.ui.button({ label: 'Odpovědět na zprávu', kind: modern ? 'secondary' : 'primary', size: 'l', block: true, icon: 'send', onClick: function () {
         openReply(box, m.Id);
       } }));
@@ -1625,7 +1758,7 @@
     function draw(m) {
       if (!owner.active()) return;
       msg = m;
-      startExtras(m);
+      if (!partial) startExtras(m);
       var look = senderLook(m.RelevantPersonType || (m.Sender && m.Sender.Type));
       var tl = typeLook(m);
       var own = sent || !!(m.Sender && m.RelevantPersonType && String(m.Sender.Type).toLowerCase() !== String(m.RelevantPersonType).toLowerCase());
@@ -1665,14 +1798,12 @@
       BK.ui.setActions([{ icon: 'dots-vertical', label: 'Další akce', onClick: function () { actionMenu(menuItems(msg)); } }]);
     }
 
-    function fromList() {
-      var ls = BK.Q[c.q];
-      return BK.api.peek(ls.method, ls.path, ls.body).then(function (r) {
-        var found = r ? messagesOf(r.data).filter(function (m) { return String(m.Id) === String(id); })[0] : null;
-        return found || null;
-      });
-    }
-
+    // The list already holds the text, so a hanging request must not hide it. The full detail decides about replies.
+    savedMessage(box, id).then(function (m) {
+      if (!m || msg) return;
+      partial = true;
+      draw(m);
+    });
     var reload = BK.load(spec, function (d) {
       var m = d && d.Message ? d.Message : null;
       if (!m) {
@@ -1680,15 +1811,16 @@
         wrap.appendChild(BK.ui.empty('alert-circle', t('Nedaří se stáhnout detaily zprávy.')));
         return;
       }
-      if (patched[m.Id]) m = Object.assign({}, m, patched[m.Id]);
-      draw(m);
+      partial = false;
+      draw(withLocal(m));
     }, {
       el: wrap,
       skeleton: 'lines',
       error: function (err, rendered) {
         if (rendered) { BK.ui.toast(BK.ui.errorText(err)); return; }
-        fromList().then(function (m) {
+        savedMessage(box, id).then(function (m) {
           if (!owner.active()) return;
+          partial = false;
           if (m) { draw(m); return; }
           wrap.textContent = '';
           wrap.appendChild(err.offline && navigator.onLine === false ? BK.ui.offlineState(function () { reload.reload(true); }) :
@@ -1697,7 +1829,19 @@
         });
       }
     });
-    return null;
+    function flagged(e) {
+      if (e.key !== 'pluginData.komensFlags' || !msg) return;
+      var next = withLocal(msg);
+      if (next.Confirming !== msg.Confirming || next.Confirmed !== msg.Confirmed) draw(next);
+    }
+    // The reloaded detail may be the same and draw nothing.
+    function reconnected(st) { if (replyOffline && msg && st.ts && !st.loading && !st.error && !st.offline) startExtras(msg); }
+    BK.events.on('setting', flagged);
+    BK.events.on('freshness', reconnected);
+    return function () {
+      BK.events.off('setting', flagged);
+      BK.events.off('freshness', reconnected);
+    };
   }
 
   function personName(p) {
@@ -1790,7 +1934,7 @@
     return BK.setting(queueKey(owner)) || [];
   }
   function watchQueue(owner, draw) {
-    function changed(e) { if (e.key === queueKey(owner) || e.key === outboxKey(owner.pid)) draw(); }
+    function changed(e) { if ([queueKey(owner), outboxKey(owner.pid), 'komens.draft.' + owner.pid].includes(e.key)) draw(); }
     BK.events.on('setting', changed);
     return function () { BK.events.off('setting', changed); };
   }
@@ -1847,7 +1991,10 @@
   // Outbox: messages the person already confirmed, waiting for a connection.
   function outboxKey(pid) { return 'komens.outbox.' + pid; }
   function outbox(pid) { return BK.setting(outboxKey(pid)) || []; }
-  function putOutbox(pid, id, item) {
+  function putOutbox(owner, id, item) {
+    // After a switch, even to another account and back, the list in memory may lack what still waits on disk.
+    if (!owner.owns()) return Promise.resolve(false);
+    var pid = owner.pid;
     var found = false;
     var list = outbox(pid).map(function (x) { if (x.id !== id) return x; found = true; return item; }).filter(Boolean);
     if (item && !found) list.push(item);
@@ -1861,12 +2008,13 @@
     var item = { id: id, created: new Date().toISOString(), payload: payload, state: Object.assign({
       type: payload.MessageType, rtype: payload.RecipientType, recips: payload.Recipients, title: payload.Title || '', asDirector: !!payload.SendAsDirector
     }, state, { html: payload.Text }) };
-    return putOutbox(owner.pid, id, item).then(function (saved) {
+    return putOutbox(owner, id, item).then(function (saved) {
       if (!saved) {
-        putOutbox(owner.pid, id, null);
+        putOutbox(owner, id, null);
         throw new Error(t('Zprávu se nepodařilo uložit do zařízení.'));
       }
-      BK.ui.toast(t('Jste offline. Zpráva se odešle po připojení.'));
+      retryLater();
+      BK.ui.toast(t('Jste offline. Zpráva se odešle, až budete připojeni a otevřete aplikaci.'));
       return { queued: true };
     });
   }
@@ -1893,40 +2041,104 @@
         if (!item || item.problem || (item.payload.SendAsDirector && !canDirector())) continue;
         sendingId = item.id;
         // Saved as unverified first: if the app dies mid-send, it must ask instead of sending twice.
-        var saved = await putOutbox(owner.pid, item.id, Object.assign({}, item, { problem: 'unknown' }));
-        if (!saved || !owner.owns()) {
-          await putOutbox(owner.pid, item.id, item);
+        var saved = await putOutbox(owner, item.id, Object.assign({}, item, { problem: 'unknown' }));
+        if (!owner.owns()) return;
+        if (!saved) {
+          await putOutbox(owner, item.id, item);
           return;
         }
         try {
           await BK.api.post('/api/3/komens/message', item.payload, { pid: owner.pid, auto: true });
         } catch (e) {
+          if (!owner.owns()) return;
           if (neverSent(e) || (e && e.authRequired)) {
-            await putOutbox(owner.pid, item.id, item);
+            await putOutbox(owner, item.id, item);
+            if (neverSent(e)) retryLater();
             return;
           }
           var refused = e && e.status >= 400 && e.status < 500;
-          await putOutbox(owner.pid, item.id, Object.assign({}, item, { problem: refused ? 'refused' : 'unknown', error: refused ? BK.ui.errorText(e) : '' }));
+          await putOutbox(owner, item.id, Object.assign({}, item, { problem: refused ? 'refused' : 'unknown', error: refused ? BK.ui.errorText(e) : '' }));
           if (owner.owns()) BK.ui.toast(t('Čekající zprávu se nepodařilo odeslat.'), { action: 'Otevřít', onAction: function () { BK.go('#/komens'); } });
           if (!refused) return;
           continue;
         }
         sent++;
-        await putOutbox(owner.pid, item.id, null);
+        await putOutbox(owner, item.id, null);
         if (item.state.conceptId != null) dropConcept(owner, item.state.conceptId);
       }
     } finally {
+      var tried = sendingId;
       sendingId = null;
       if (sent && owner.owns()) {
         BK.ui.toast(t('Čekající zprávy byly odeslány: {n}', { n: sent }));
         syncUnreadBadges();
-        BK.events.emit('setting', { key: outboxKey(owner.pid) });
+      }
+      if (tried) BK.events.emit('setting', { key: outboxKey(owner.pid) });
+    }
+  }
+
+  function unverified(pid) { return outbox(pid).filter(function (x) { return x.problem === 'unknown' && x.id !== sendingId; }); }
+  var sentAsked;
+  // The answer arrives as a 'response' event, like any other visit to Sent.
+  function askSent(again) {
+    if (navigator.onLine === false || !BK.profile || BK.profile.oneTime || !BK.user.data || !boxAllowed('odeslane')) return;
+    if ((!again && sentAsked === BK.session) || !unverified(BK.profile.id).length) return;
+    var asked = BK.session;
+    BK.api.fetch(BK.Q.komensSent, { pid: BK.profile.id, auto: true }).then(function (r) { if (!r.fromCache) sentAsked = asked; }, function () {});
+  }
+  function sameLetter(item, m) {
+    var p = item.payload, text = oneLine(p.Text);
+    return !!text && time(m.SentDate) > time(item.created) && typeCode(m) === String(p.MessageType).toUpperCase() &&
+      subject(m).trim() === String(p.Title || '').trim() && oneLine(m.Text) === text;
+  }
+  // The same words can go to two teachers or excuse two days.
+  function sameTarget(p, m) {
+    var ids = (m.Recipients || []).map(function (r) { return String(r.RecipientId); });
+    return (p.Recipients || []).every(function (code) { return ids.includes(String(code)); }) &&
+      ['DateFrom', 'DateTo'].every(function (k) { return !p[k] || (m[k] && String(m[k]).slice(0, 10) === p[k].slice(0, 10) && hm(m[k]) === hm(p[k])); });
+  }
+  var claimed = new Set();
+  // Removes a message of unknown fate only when Sent proves it arrived. Anything less changes nothing and sends nothing.
+  async function matchSent(e) {
+    if (e.path !== BK.Q.komensSent.path || !e.data || !BK.profile || BK.profile.oneTime || e.pid !== BK.profile.id) return;
+    var owner = session();
+    for (var item of unverified(owner.pid)) {
+      for (var m of messagesOf(e.data)) {
+        var key = owner.pid + ':' + m.Id, full = m;
+        if (!sameLetter(item, m)) continue;
+        if (!Array.isArray(m.Recipients)) {
+          try {
+            var r = await BK.api.fetch(BK.Q.komensDetail('sent', m.Id), { pid: owner.pid, auto: true });
+            full = r.data && r.data.Message;
+          } catch (err) { full = null; }
+          if (!owner.owns()) return;
+        }
+        if (!full || claimed.has(key) || !sameTarget(item.payload, full)) continue;
+        if (!unverified(owner.pid).some(function (x) { return x.id === item.id; })) break;
+        claimed.add(key);
+        if (await putOutbox(owner, item.id, null)) BK.ui.toast(t('Čekající zpráva už do školy dorazila.'));
+        if (!owner.owns()) return;
+        break;
       }
     }
   }
-  BK.events.on('freshness', function (st) { if (st && st.ts && !st.loading && !st.error && !st.offline) flushOutbox(); });
-  BK.events.on('resume', flushOutbox);
-  BK.events.on('online', flushOutbox);
+  BK.events.on('response', matchSent);
+
+  // 'online' never fires when only the way to the school was down.
+  var retryTimer;
+  function retryLater() {
+    clearTimeout(retryTimer);
+    if (navigator.onLine !== false) retryTimer = setTimeout(flushAll, 60000);
+  }
+  BK.events.on('pause', function () { clearTimeout(retryTimer); });
+  function flushAll(again) {
+    flushOutbox();
+    flushFlags();
+    askSent(again);
+  }
+  BK.events.on('freshness', function (st) { if (st && st.ts && !st.loading && !st.error && !st.offline) flushAll(); });
+  BK.events.on('resume', function () { flushAll(true); });
+  BK.events.on('online', function () { flushAll(true); });
 
   function dropConcept(owner, cid) {
     return BK.api.fetch(BK.Q.komensConcepts, { pid: owner.pid }).then(function (r) {
@@ -1936,21 +2148,62 @@
     }).catch(function (err) { if (owner.owns()) BK.ui.toast(BK.ui.errorText(err)); });
   }
 
+  function localBlock(title, rows) {
+    return rows.length ? h('div', { class: 'k-waiting' }, BK.ui.section(title), BK.ui.list(rows)) : null;
+  }
+
+  function draftHref(owner, key) {
+    if (key.startsWith('subjects:')) return '#/predmety';
+    if (key.startsWith('events:')) return '#/akce';
+    var parts;
+    try { parts = JSON.parse(key); } catch (e) { return null; }
+    if (!Array.isArray(parts)) return null;
+    // Its server draft is gone from the queue, so the form could not open.
+    if (parts[0] === 'concept' && parts[2] != null && !queue(owner).some(function (x) { return x.localId === parts[2]; })) return null;
+    if (parts[0] === 'new') parts[0] = null;
+    var query = ['mode', 'id', 'local', 'type', 'rt', 'to', 'box', 'date'].map(function (name, i) {
+      return parts[i] == null ? '' : name + '=' + u.enc(parts[i]);
+    }).filter(Boolean).join('&');
+    return '#/komens/nova' + (query ? '?' + query : '');
+  }
+  function draftRows(owner) {
+    if (owner.temporary || !canCompose()) return [];
+    var drafts = BK.setting('komens.draft.' + owner.pid) || {};
+    return Object.keys(drafts).map(function (key) {
+      var state = drafts[key] && (drafts[key].state || drafts[key]) || {};
+      var title = String(state.title || '').trim();
+      var text = (state.html ? oneLine(state.html) : String(state.text || '').replace(/\s+/g, ' ').trim()).slice(0, 60);
+      var href = (title || text) && draftHref(owner, key);
+      if (!href) return null;
+      var doubt = drafts[key].doubt;
+      return actionRow({ icon: doubt ? 'alert-triangle' : 'pencil', title: BK.mod('privacy') ? t('Zpráva Komens') : title || text,
+        meta: doubt ? t(MAYBE_SENT) : title && !BK.mod('privacy') ? text : null, chevron: false, href: href }, 'trash', 'Smazat', function () {
+        confirmLocal('Smazat koncept?', 'Smazat', function () {
+          if (!owner.owns()) return;
+          var left = Object.assign({}, BK.setting('komens.draft.' + owner.pid));
+          delete left[key];
+          BK.setSetting('komens.draft.' + owner.pid, left);
+        });
+      });
+    }).filter(Boolean);
+  }
+
   function outboxRows(owner) {
-    return outbox(owner.pid).map(function (item) {
+    return owner.temporary ? [] : outbox(owner.pid).map(function (item) {
       var busy = sendingId === item.id;
       var p = item.payload;
       return BK.ui.row({ icon: item.problem && !busy ? 'alert-triangle' : 'clock',
         title: BK.mod('privacy') ? t('Zpráva Komens') : p.Title || oneLine(p.Text).slice(0, 60) || t('Bez titulku'),
         meta: busy ? t('Odesílání zprávy') : item.problem === 'refused' ? item.error :
-          t(item.problem ? 'Možná už dorazila. Nejdřív zkontrolujte Odeslané.' : 'Odešle se po připojení'),
+          t(item.problem ? MAYBE_SENT : 'Odešle se, až budete online a aplikace bude otevřená'),
         onClick: function () {
           if (sendingId === item.id) return;
           // The list may have changed while the menu was open.
           function still() { return owner.owns() && sendingId !== item.id && outbox(owner.pid).find(function (x) { return x.id === item.id; }); }
           actionMenu([
+            item.problem === 'unknown' && boxAllowed('odeslane') ? { icon: 'mail', label: 'Otevřít Odeslané', run: function () { BK.go('#/komens/odeslane'); } } : null,
             { icon: 'send', label: item.problem ? 'Odeslat znovu' : 'Odeslat teď', run: function () {
-              if (still()) putOutbox(owner.pid, item.id, Object.assign({}, item, { problem: null, error: '' })).then(flushOutbox);
+              if (still()) putOutbox(owner, item.id, Object.assign({}, item, { problem: null, error: '' })).then(flushOutbox);
             } },
             { icon: 'pencil', label: 'Upravit', run: function () {
               if (!still()) return;
@@ -1958,12 +2211,12 @@
               drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true };
               Promise.resolve(BK.setSetting('komens.draft.' + owner.pid, drafts)).then(function (r) {
                 if ((r !== true && !(r && r.ok)) || !still()) return;
-                putOutbox(owner.pid, item.id, null);
+                putOutbox(owner, item.id, null);
                 BK.go('#/komens/nova?local=' + item.id);
               });
             } },
-            { icon: 'trash', label: 'Smazat', danger: true, run: function () { if (still()) putOutbox(owner.pid, item.id, null); } }
-          ]);
+            { icon: 'trash', label: 'Smazat', danger: true, run: function () { if (still()) putOutbox(owner, item.id, null); } }
+          ].filter(Boolean));
         } });
     });
   }
@@ -2210,13 +2463,20 @@
     });
   }
 
-  function confirmMessage(owner, payload, title, summary, current, editId, state) {
+  function confirmMessage(owner, payload, title, summary, current, editId, state, track) {
     var edit = editId != null;
     var delay = !edit && BK.mods && BK.mod('undoSend') && sendWindow();
     function valid() { return owner.active() && current() && hasKomens() && canSend() && (!payload.SendAsDirector || canDirector()); }
     function submit() {
-      return edit ? BK.api.put('/api/3/komens/message/' + u.enc(editId), payload, { pid: owner.pid }) :
-        postMessage(payload, state);
+      if (edit) return BK.api.put('/api/3/komens/message/' + u.enc(editId), payload, { pid: owner.pid });
+      if (track) track('sending');
+      return postMessage(payload, state).then(function (res) {
+        if (track) track('sent');
+        return res;
+      }, function (e) {
+        if (track && (neverSent(e) || e.authRequired || (e.status >= 400 && e.status < 500))) track('failed');
+        throw e;
+      });
     }
     var later = !edit && !owner.temporary && navigator.onLine === false;
     return BK.ui.confirmWrite({
@@ -2248,6 +2508,7 @@
     var draftKey = 'komens.draft.' + owner.pid;
     var directorKey = 'komens.asDirector.' + owner.pid;
     var needsReview = false;
+    var doubt = false;
     var privateNote = false;
     var revision = 0;
     var restoreHours = false;
@@ -2310,7 +2571,7 @@
     function persist() {
       if (owner.temporary || !dirty || leaving) return;
       var drafts = Object.assign({}, BK.setting(draftKey));
-      drafts[key] = { state: snapshot(), review: needsReview || !!saving || sending };
+      drafts[key] = { state: snapshot(), review: needsReview || !!saving || sending, doubt: doubt };
       BK.setSetting(draftKey, drafts);
     }
     var saveLocal = u.debounce(function () { if (owner.active()) persist(); }, 700);
@@ -2335,7 +2596,7 @@
       S.html = st.html ? BK.sanitize(st.html) : '';
     }
     function clearLocal() {
-      if (owner.temporary || !owner.active()) return;
+      if (owner.temporary || !owner.owns()) return;
       var drafts = BK.setting(draftKey);
       if (!drafts || !drafts[key]) return;
       drafts = Object.assign({}, drafts);
@@ -2735,6 +2996,18 @@
       return rows;
     }
 
+    // Runs with the request itself: leaving the form closes the sheet, but the message is still on its way.
+    function track(phase) {
+      doubt = phase === 'sending';
+      if (phase === 'sent') {
+        clearLocal();
+        if (S.localId && owner.owns()) removeQueued(owner, S.localId);
+      } else {
+        dirty = true;
+        persist();
+      }
+    }
+
     function send() {
       if (sending || leaving || !owner.active()) return;
       if (saving) { saving.then(send); return; }
@@ -2748,15 +3021,14 @@
       if (!edit && BK.mod('undoSend')) needsReview = true;
       confirmMessage(owner, payload, title, summary(), function () {
         return !leaving && version === revision && (mode !== 'reply' || boxAllowed(query.box || 'prijate'));
-      }, S.editId, snapshot()).then(function (res) {
+      }, S.editId, snapshot(), track).then(function (res) {
         if (!owner.active()) return;
         sending = false;
         if (!res) return;
         if (!owner.temporary && canDirector()) BK.setSetting(directorKey, !!S.asDirector);
         dirty = false;
         leaving = true;
-        clearLocal();
-        if (S.localId) removeQueued(owner, S.localId);
+        if (edit) clearLocal();
         if (hasId() && !res.queued) dropConcept(owner, S.conceptId);
         syncUnreadBadges();
         BK.back();
@@ -3488,7 +3760,7 @@
 
     function typesPath() {
       var dir = S.asDirector ? 'true' : 'false';
-      if (mode === 'reply') return '/api/3/komens/message-types/reply/' + u.enc(query.id) + '?asDirector=' + dir;
+      if (mode === 'reply') return replyTypes(query.id, S.asDirector);
       if (mode === 'edit') return '/api/3/komens/message-types/edit/' + u.enc(query.id);
       return '/api/3/komens/message-types?asDirector=' + dir;
     }
@@ -3569,7 +3841,14 @@
     var start;
     if (mode === 'reply' || mode === 'forward' || mode === 'edit') {
       if (mode === 'reply' && (prevBox.sent || !boxAllowed(query.box || 'prijate'))) return denied(el);
-      start = BK.api.fetch(BK.Q.komensDetail(prevBox.cat, query.id)).then(function (r) {
+      start = BK.api.fetch(BK.Q.komensDetail(prevBox.cat, query.id)).catch(function (e) {
+        if (!e.offline || mode === 'edit') throw e;
+        return savedMessage(prevBox === BOX.prijate ? 'prijate' : query.box, query.id).then(function (m) {
+          // Without these the saved list cannot replace the detail.
+          if (!m || (mode === 'reply' ? m.CanAnswer == null : m.AttachmentsCount && !(m.Attachments || []).length)) throw e;
+          return { data: { Message: m } };
+        });
+      }).then(function (r) {
         if (!owner.active()) return;
         var m = r.data && r.data.Message;
         if (!m) throw new Error(t('Nedaří se stáhnout detaily zprávy.'));
@@ -3634,6 +3913,7 @@
       var restored = false;
       if (local && local.state) {
         needsReview = needsReview || local.review;
+        doubt = !!local.doubt;
         restore(local.state);
         pickType(S.type, true);
         restored = true;
@@ -3642,7 +3922,8 @@
       document.addEventListener('selectionchange', syncFormat);
       if (guest && local) guestHandoff.delete(BK.profile);
       if (restored) {
-        BK.ui.toast(t('Koncept obnoven'), { action: 'Zahodit', onAction: function () {
+        if (doubt) statusEl.textContent = t(MAYBE_SENT);
+        BK.ui.toast(t(doubt ? MAYBE_SENT : 'Koncept obnoven'), { action: 'Zahodit', onAction: function () {
           if (!owner.active() || revision || saving || sending) return;
           leaving = true;
           clearLocal();
@@ -3799,7 +4080,9 @@
     compose: compose,
     canWrite: function () { return hasKomens() && canSend(); },
     post: postMessage,
-    waiting: function () { return BK.profile && !BK.profile.oneTime ? outbox(BK.profile.id).length : 0; }
+    waiting: function () { return BK.profile && !BK.profile.oneTime ? outbox(BK.profile.id).length : 0; },
+    waitingRows: function () { return BK.profile ? outboxRows(session()) : []; },
+    waitingFlags: function () { return Object.values(flags()).filter(function (kind) { return kind === 'confirm'; }).length; }
   };
 
   BK.route('#/komens', { title: 'Komens', cls: 'komens', render: guarded(renderHub) });

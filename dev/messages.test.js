@@ -11,9 +11,10 @@ const noop = () => {};
 
 // Run the registered routes with synthetic controls. No native bridge, network or real timers.
 function app(android) {
-  const fresh = [];
+  const listeners = {}, timers = new Map();
   const routes = {}, settings = {}, controls = new Map(), errors = [], writes = [];
   let cleanup, token = 0, interval, hidden;
+  function emit(name, value) { for (const fn of listeners[name] || []) fn(value); }
   function node(tag, attrs, ...children) {
     if (attrs?.role === 'alert') errors.push(tag);
     const events = {};
@@ -38,26 +39,28 @@ function app(android) {
   const BK = {
     profile: profiles[0], profiles, session: 0, route(k, opts) { routes[k] = opts.render; },
     uiStyle: { current: () => 'classic' },
-    router: { token: () => token, current: () => token, refresh: noop }, events: { on(name, fn) { if (name === 'freshness') fresh.push(fn); }, off: noop, emit: noop },
+    router: { token: () => token, current: () => token, refresh: noop }, events: { on(name, fn) { (listeners[name] ||= []).push(fn); }, off(name, fn) { listeners[name] = listeners[name].filter(x => x !== fn); }, emit },
     user: {
-      data: { EnabledModules: [{ Rights: ['SendMessages', 'ShowTimetable'] }] }, role: () => 'student',
+      data: { EnabledModules: [{ Rights: ['SendMessages', 'ShowTimetable'] }] }, role: () => 'student', isTeacher: () => false,
       hasModule: () => true, hasRight: (_, r) => ['CanAccessEmergency', 'CanBeEmergencyParticipant'].includes(r),
       name: () => '', settingModule: () => ({})
     },
-    setting: (k, fallback) => settings[k] ?? fallback, setSetting(k, v) { settings[k] = v; return Promise.resolve(true); },
+    setting: (k, fallback) => settings[k] ?? fallback, setSetting(k, v) { settings[k] = v; emit('setting', { key: k, value: v }); return Promise.resolve(true); },
     mod: key => settings['mod.' + key] === true,
     util: { h: node, enc: encodeURIComponent, isoDate: d => d || '2026-01-05', mondayOf: d => d,
       dateOnly: s => s.slice(0, 10), parseInstant: s => s ? new Date(s) : null,
       fmtTime: () => '', fmtDateTime: s => s || '', debounce: () => noop },
-    ui: { button: control, field: control, select: control, checkbox: control, icon: node, dateField: control,
+    ui: { button: control, iconButton: (_, label, onClick) => control({ label, onClick }), field: control, select: control, checkbox: control, icon: node, dateField: control,
       segmented(o) {
         for (const item of o.items) controls.set(item.label, { onClick: () => o.onChange(item.id) });
         return { el: node() };
       },
-      toast: noop, dialog: async () => true, tag: text => text, card: node, skeleton: node, list: node, row: node, section: node, setActions: noop, setTabs: noop,
+      toast: noop, text: s => node('text', null, s), dialog: async () => true, tag: text => text, card: node, skeleton: node, list: node, row: node, section: node, setActions: noop, setTabs: noop,
       errorText: e => e.message || String(e.status), empty: (_, msg) => controls.set(msg, true),
       errorState: e => { throw e; }, confirmWrite: o => o.run().catch(e => { errors.push(e); return null; }) },
-    Q: { timetable: () => ({ path: 'timetable' }), komensConcepts: {} },
+    Q: { timetable: () => ({ path: 'timetable' }), komensConcepts: {},
+      komensReceived: { path: '/api/3/komens/messages/received' }, komensSent: { path: '/api/3/komens/messages/sent' },
+      komensDetail: (box, id) => ({ path: box + '/' + id }) },
     load: noop, refresh: noop, sanitize: Object.assign(s => s, { toText: s => s }),
     api: {
       get: async () => ({ data: { MessageTypes: [{ Abbreviation: 'OMLUVENKA', HasTitle: true }] } }),
@@ -65,9 +68,9 @@ function app(android) {
       put: async (_, body, opts) => { writes.push({ body, pid: opts.pid }); return {}; }
     }
   };
-  const context = vm.createContext({ window: { BK, Android: android }, URL, Event, navigator: { onLine: true },
-    setInterval(fn) { interval = fn; }, clearInterval: noop, MutationObserver: class { observe() {} },
-    document: { createElementNS: node, visibilityState: 'hidden', addEventListener(name, fn) { if (name === 'visibilitychange') hidden = fn; },
+  const context = vm.createContext({ window: { BK, Android: android }, URL, Event, NodeFilter: {}, navigator: { onLine: true },
+    setInterval(fn) { interval = fn; }, clearInterval: noop, setTimeout(fn) { timers.set(fn, fn); return fn; }, clearTimeout: id => timers.delete(id), MutationObserver: class { observe() {} },
+    document: { createElementNS: node, createTreeWalker: () => ({ nextNode: () => false }), visibilityState: 'hidden', addEventListener(name, fn) { if (name === 'visibilitychange') hidden = fn; },
       removeEventListener: noop, querySelector: () => null } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/js/i18n.js'), 'utf8'), context);
   BK.lang = 'cs';
@@ -85,7 +88,7 @@ function app(android) {
     await tick();
     return root;
   }
-  return { BK, settings, controls, errors, writes, render, context, connected: () => { for (const fn of fresh) fn({ ts: 1 }); return tick(); }, navigator: context.navigator, background() { interval(); hidden(); } };
+  return { BK, settings, controls, errors, writes, render, context, emit, timers, connected: () => { emit('freshness', { ts: 1 }); return tick(); }, navigator: context.navigator, background() { interval(); hidden(); } };
 }
 
 test('screenshot mode removes names and previews from inbox, sent items and drafts, not the messages', async () => {
@@ -815,4 +818,266 @@ test('a waiting message deleted while another is sending is not sent', async () 
   await connected();
   assert.deepEqual(sent, ['body']);
   assert.equal(waitingIn(settings).length, 0);
+});
+
+test('switching to another account and back during a send never overwrites the messages still waiting', async () => {
+  for (const outcome of ['fails', 'arrives']) {
+    const { BK, settings, navigator, connected } = app();
+    BK.updateBadges = noop;
+    navigator.onLine = false;
+    await BK.komens.post(letter);
+    await BK.komens.post({ ...letter, Text: 'second' });
+    navigator.onLine = true;
+    let settle;
+    BK.api.post = () => new Promise((resolve, reject) => { settle = outcome === 'fails' ? reject : resolve; });
+    await connected();
+    // Back in the same account, whose settings have not been loaded yet.
+    const disk = settings['komens.outbox.a'];
+    delete settings['komens.outbox.a'];
+    BK.session += 2;
+    settle(new Error('profile_changed'));
+    await tick();
+    assert.equal(settings['komens.outbox.a'], undefined);
+    settings['komens.outbox.a'] = disk;
+    assert.deepEqual(waitingIn(settings).map(x => [x.payload.Text, x.problem]), [['body', 'unknown'], ['second', undefined]]);
+  }
+});
+
+test('a message held back by a dead route is retried by one timer that pausing stops; doubtful ones never are', async () => {
+  const { BK, settings, timers, emit, navigator } = app();
+  const run = () => { const [fn] = timers.values(); timers.clear(); fn(); return tick(); };
+  let message = 'network: unreachable: host not found', posts = 0;
+  BK.api.post = async () => { posts++; throw Object.assign(new Error(message), { offline: true }); };
+  await BK.komens.post(letter);
+  assert.equal(timers.size, 1);
+  await run();
+  assert.deepEqual([posts, timers.size], [2, 1]);
+  emit('pause');
+  assert.equal(timers.size, 0);
+  emit('resume');
+  await tick();
+  assert.equal(timers.size, 1);
+  message = 'network: timeout';
+  await run();
+  assert.deepEqual([posts, timers.size, waitingIn(settings)[0].problem], [4, 0, 'unknown']);
+  navigator.onLine = false;
+  await BK.komens.post(letter);
+  assert.equal(timers.size, 0);
+});
+
+test('a doubtful message is cleared only by the same letter to the same people in Sent, and never resent', async () => {
+  const { BK, settings, emit, writes } = app();
+  const path = BK.Q.komensSent.path;
+  const item = { id: 'o1', created: '2026-12-01T10:00:00Z', problem: 'unknown', state: {}, payload: { ...letter, Text: '<p>body</p>' } };
+  const same = { Id: 7, Type: 'OBECNA', Title: 'Hi', Text: '<p>body</p>', SentDate: '2026-12-01T10:05:00Z', Recipients: [{ RecipientId: 'T' }] };
+  const excuse = { payload: { ...letter, MessageType: 'OMLUVENKA', Text: '<p>body</p>', Recipients: [], DateFrom: '2026-12-02T00:00:00.000' } };
+  BK.sanitize.toText = s => s.replace(/<[^>]+>/g, '');
+  async function left(sent, changes) {
+    settings['komens.outbox.a'] = [{ ...item, ...changes }];
+    emit('response', { pid: 'a', method: 'POST', path, data: { Messages: sent } });
+    await tick();
+    return waitingIn(settings).length;
+  }
+  assert.equal(await left([]), 1);
+  assert.equal(await left([{ ...same, Title: 'Hello' }]), 1);
+  assert.equal(await left([{ ...same, Text: '<p>other</p>' }]), 1);
+  assert.equal(await left([{ ...same, SentDate: '2026-12-01T09:59:00Z' }]), 1);
+  assert.equal(await left([{ ...same, Recipients: [{ RecipientId: 'X' }] }]), 1);
+  assert.equal(await left([{ ...same, Type: 'OMLUVENKA', DateFrom: '2026-12-03T00:00:00' }], excuse), 1);
+  assert.equal(await left([same], { problem: 'refused' }), 1);
+  BK.api.fetch = async () => { throw new Error('network: timeout'); };
+  assert.equal(await left([{ ...same, Recipients: undefined }]), 1);
+  BK.api.fetch = async spec => { assert.equal(spec.path, 'sent/7'); return { data: { Message: same } }; };
+  assert.equal(await left([{ ...same, Recipients: undefined }]), 0);
+  assert.equal(await left([same]), 1, 'one sent message cannot vouch for two');
+  assert.equal(await left([{ ...same, Id: 8, Type: 'OMLUVENKA', DateFrom: '2026-12-02T00:00:00' }], excuse), 0);
+  assert.equal(writes.length, 0);
+});
+
+test('Sent is asked only when online and only while something is doubtful', async () => {
+  const { BK, settings, emit, navigator } = app();
+  BK.user.data.EnabledModules[0].Rights.push('ShowSentMessages');
+  let asked = 0;
+  BK.api.fetch = async () => { asked++; return {}; };
+  emit('resume');
+  settings['komens.outbox.a'] = [{ id: 'o1', problem: 'unknown', state: {}, payload: letter }];
+  navigator.onLine = false;
+  emit('resume');
+  assert.equal(asked, 0);
+  navigator.onLine = true;
+  emit('resume');
+  assert.equal(asked, 1);
+});
+
+// The Komens part of BK.mods, kept per account like the real one.
+function withFlags(a) {
+  a.BK.mods = { get: (key, fallback) => a.settings[key + a.BK.profile.id] ?? fallback,
+    async put(key, value) { a.settings[key + a.BK.profile.id] = value; a.emit('setting', { key: 'pluginData.' + key }); return true; } };
+  a.BK.updateBadges = noop;
+  a.puts = [];
+  a.BK.api.put = async (path, body, opts) => {
+    a.puts.push([opts.pid, path.split('/').slice(-2).join('/')]);
+    if (a.error) throw a.error;
+    return {};
+  };
+  a.flags = () => ({ ...a.settings.komensFlagsa });
+  a.BK.ui.card = content => ({ content });
+  a.open = async message => {
+    a.BK.user.data.EnabledModules[0].Rights.push('ShowReceivedMessages');
+    a.BK.api.peek = async () => null;
+    a.BK.load = (spec, done) => { done({ Message: message }); return { reload: noop }; };
+    return JSON.stringify(await a.render('#/komens/:box/:id', {}, { box: 'prijate', id: String(message.Id) }));
+  };
+  return a;
+}
+const unread = { Id: 5, Title: 'Trip', Text: 'body', Read: false, Sender: { Type: 'teacher', Name: 'T' } };
+const network = message => Object.assign(new Error('network: ' + message), { offline: true, status: 0 });
+
+test('a message read offline is remembered and marked read exactly once after reconnecting', async () => {
+  const a = withFlags(app());
+  a.error = network('offline');
+  await a.open(unread);
+  await tick();
+  assert.deepEqual(a.flags(), { 5: 'read' });
+  a.puts.length = 0;
+  await a.open(unread);
+  assert.equal(a.puts.length, 0);
+  a.error = null;
+  await Promise.all([a.connected(), a.connected()]);
+  await a.connected();
+  assert.deepEqual(a.puts, [['a', '5/mark-as-read']]);
+  assert.deepEqual(a.flags(), {});
+});
+
+test('a confirmation waits only when it never left the phone, and shows after a restart', async () => {
+  const a = withFlags(app()), message = { ...unread, Read: true, CanConfirm: true };
+  a.error = network('timeout');
+  await a.open(message);
+  a.controls.get('Potvrdit').onClick();
+  await tick();
+  assert.equal(a.puts.length, 1);
+  assert.deepEqual(a.flags(), {});
+  a.navigator.onLine = false;
+  await a.open(message);
+  a.controls.get('Potvrdit').onClick();
+  await tick();
+  assert.equal(a.puts.length, 1);
+  assert.equal(a.BK.komens.waitingFlags(), 1);
+  const restarted = withFlags(app());
+  restarted.settings.komensFlagsa = a.flags();
+  assert.match(await restarted.open(message), /Potvrdí se po připojení/);
+  assert.equal(restarted.controls.has('Potvrdit'), false);
+  await restarted.connected();
+  assert.deepEqual(restarted.puts, [['a', '5/mark-as-confirmed']]);
+  assert.equal(restarted.BK.komens.waitingFlags(), 0);
+});
+
+test('queued flags: a refusal or an unanswered confirmation ends, a lost connection keeps them, another account gets nothing', async () => {
+  const a = withFlags(app()), toasts = [];
+  a.BK.ui.toast = text => toasts.push(text);
+  async function after(kind, error) {
+    a.settings.komensFlagsa = { 5: kind };
+    a.error = error;
+    a.puts.length = toasts.length = 0;
+    await a.connected();
+    return [a.puts.length, a.flags()[5], toasts.length];
+  }
+  const refused = Object.assign(new Error('gone'), { status: 404 }), signedOut = Object.assign(new Error('x'), { status: 401, authRequired: true });
+  assert.deepEqual(await after('read', refused), [1, undefined, 0]);
+  assert.deepEqual(await after('confirm', refused), [1, undefined, 1]);
+  assert.deepEqual(await after('confirm', network('timeout')), [1, undefined, 1]);
+  assert.deepEqual(await after('read', network('timeout')), [1, 'read', 0]);
+  assert.deepEqual(await after('confirm', network('unreachable: dns')), [1, 'confirm', 0]);
+  assert.deepEqual(await after('confirm', signedOut), [1, 'confirm', 0]);
+  a.settings.komensFlagsa = { 5: 'read', 6: 'confirm' };
+  a.settings.komensFlagsb = { 5: 'confirm' };
+  a.puts.length = 0;
+  let finish;
+  a.BK.api.put = (path, body, opts) => { a.puts.push(opts.pid); return new Promise(done => { finish = done; }); };
+  await a.connected();
+  a.BK.profile = a.BK.profiles[1];
+  a.BK.session++;
+  finish({});
+  await tick();
+  assert.deepEqual(a.puts, ['a']);
+  assert.deepEqual(a.settings.komensFlagsb, { 5: 'confirm' });
+});
+
+test('unfinished messages are listed and lead back to the form that wrote them', async () => {
+  const { BK, settings, render, controls } = app();
+  const rows = [];
+  BK.ui.row = o => { rows.push(o); return {}; };
+  const query = { mode: 'reply', box: 'prijate', id: 'a/1' };
+  BK.user.data.EnabledModules[0].Rights.push('ShowReceivedMessages');
+  BK.api.peek = async () => ({ data: { Messages: [{ Id: 'a/1', Title: 'Trip', Text: 'body', CanAnswer: true }] } });
+  BK.api.fetch = async () => { throw network('offline'); };
+  await render('#/komens/nova', { ...query });
+  controls.get('Titulek').onInput('Re: Trip');
+  await render('#/komens/nova');
+  Object.assign(settings['komens.draft.a'], { 'subjects:T1': { title: '', text: 'about  marks' }, broken: { title: 'x' },
+    '["concept",null,"gone",null,null,null,null]': { state: { title: 'x' } }, '["new",null,null,"OBECNA",null,null,null]': { state: { title: ' ', html: '' } } });
+  rows.length = 0;
+  await render('#/komens');
+  assert.deepEqual(rows.filter(o => o.icon === 'pencil').map(o => [o.title, o.href]),
+    [['Re: Trip', '#/komens/nova?mode=reply&id=a%2F1&box=prijate'], ['about marks', '#/predmety']]);
+  controls.get('Smazat: about marks').onClick();
+  await tick();
+  assert.equal('subjects:T1' in settings['komens.draft.a'], false);
+  await render('#/komens/nova', { ...query });
+  assert.equal(controls.get('Titulek').value, 'Re: Trip');
+  settings['mod.privacy'] = true;
+  rows.length = 0;
+  await render('#/komens');
+  assert.equal(rows.some(o => /Trip|marks/.test(o.title + o.meta)), false);
+});
+
+test('a message cut off while sending says it may have arrived; one sent after leaving the form is not left as unfinished', async () => {
+  for (const [outcome, doubt] of [['killed', true], [network('timeout'), true], [Object.assign(new Error('no'), { status: 400 }), false], ['sent', undefined]]) {
+    const { BK, settings, render, controls, type, click } = composeApp();
+    settings['mod.undoSend'] = false;
+    let settle;
+    BK.api.post = () => new Promise((resolve, reject) => { settle = { resolve, reject }; });
+    // Leaving the page closes the sheet, so its answer never comes.
+    BK.ui.confirmWrite = o => { o.run().catch(noop); return new Promise(noop); };
+    await render('#/komens/nova');
+    controls.get('Titulek').onInput('Trip');
+    type('body');
+    click('Odeslat');
+    await tick();
+    const draft = () => Object.values(settings['komens.draft.a'] || {})[0];
+    assert.equal(draft().doubt, true);
+    if (outcome === 'sent') {
+      await render('#/komens');
+      assert.equal(draft().state.title, 'Trip');
+      settle.resolve({});
+    } else if (outcome !== 'killed') settle.reject(outcome);
+    await tick();
+    assert.equal(draft()?.doubt, doubt);
+    if (outcome !== 'killed') continue;
+    const rows = [];
+    BK.ui.row = o => { rows.push(o); return {}; };
+    await render('#/komens');
+    assert.ok(rows.some(o => o.title === 'Trip' && /Možná už dorazila/.test(o.meta)));
+  }
+});
+
+test('the reply check runs again after reconnecting even when the message itself has not changed', async () => {
+  const a = withFlags(app());
+  let error = network('offline'), asked = 0;
+  a.BK.api.get = async path => {
+    if (!path.includes('/reply/')) return { data: {} };
+    asked++;
+    if (error) throw error;
+    return { data: { MessageTypes: [{ RecipientsTypes: [{ Recipients: [{}] }] }] } };
+  };
+  await a.open({ ...unread, Read: true, CanAnswer: true });
+  await tick();
+  assert.equal(a.controls.has('Odpovědět na zprávu'), false);
+  await a.connected();
+  assert.equal(asked, 2);
+  error = null;
+  await a.connected();
+  await a.connected();
+  assert.equal(asked, 3);
+  assert.equal(a.controls.has('Odpovědět na zprávu'), true);
 });
