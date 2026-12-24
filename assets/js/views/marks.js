@@ -1061,7 +1061,7 @@
     };
     var signed = null;
     if (m.ConfirmedWhen) signed = BK.util.fmtDate(m.ConfirmedWhen) + (!BK.mod('privacy') && trim(m.ConfirmedBy) ? ', ' + trim(m.ConfirmedBy) : '');
-    else if (unsigned(m)) signed = h('span', { class: 'zn-warn' }, t('nepodepsáno'));
+    else if (unsigned(m) && confirmRequired()) signed = h('span', { class: 'zn-warn' }, t('nepodepsáno'));
     var points = null;
     if (yes(m.IsPoints)) points = trim(m.PointsText) || (trim(m.MarkText) + (m.MaxPoints ? ' / ' + m.MaxPoints : ''));
     var teacher = localTeacher(m.TeacherId, trim(m.TeacherName));
@@ -1200,6 +1200,7 @@
         draw();
         markSeen(state.mod);
         if (target) entry.flashed = flash(body, query.mark);
+        if (target && entry.flashed && !(target.s.hidden && target.s.hidden.has(target.m))) openDetail(target.s, target.m);
       }, { el: body, skeleton: 'list' });
 
       function applySigned(mod) {
@@ -1317,9 +1318,8 @@
           h('span', { class: 'zn-mcol' }, markValue(m)),
           h('span', { class: 'zn-mtext' },
             h('span', { class: 'zn-cap' }, dated ? s.name : caption || t('Známka'), newLabel(m)),
-            dated && caption ? h('span', { class: 'zn-theme' }, caption) : null,
             h('span', { class: 'zn-mside' },
-              dated ? null : h('span', { class: 'zn-date' }, BK.util.fmtDate(m.MarkDate)),
+              dated ? (caption ? h('span', { class: 'zn-theme' }, caption) : null) : h('span', { class: 'zn-date' }, BK.util.fmtDate(m.MarkDate)),
               weight ? h('span', { class: 'zn-weight' }, weight) : null,
               dated && showSigned && unsigned(m) ? h('span', { class: 'zn-warn' }, t('nepodepsáno')) : null,
               dated && showSigned && !unsigned(m) && m.ConfirmedWhen ? h('span', { class: 'zn-signed' }, t('Podepsáno {date}', { date: BK.util.fmtDate(m.ConfirmedWhen) })) : null),
