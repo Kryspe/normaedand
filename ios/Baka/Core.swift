@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import UIKit
 
 func failure(_ message: String) -> [String: Any] {
     ["ok": false, "error": message]
@@ -93,14 +94,32 @@ enum Core {
     }()
 
     @MainActor static func request(_ command: [String: Any]) async -> Any {
-        await withCheckedContinuation { continuation in
-            let work: @Sendable () -> Void = { continuation.resume(returning: run(command)) }
-            switch command["cmd"] as? String {
-            case "call", "login", "sync", "publicGet", "download", "upload", "vault", "excuseWriter":
-                network.addOperation(work)
-            default:
-                local.async(execute: work)
-            }
+        let online: Bool
+        switch command["cmd"] as? String {
+        case "call", "login", "sync", "publicGet", "download", "upload", "vault", "excuseWriter": online = true
+        default: online = false
         }
+        let time = online ? BackgroundTime() : nil
+        let reply = await withCheckedContinuation { (continuation: CheckedContinuation<Any, Never>) in
+            let work: @Sendable () -> Void = { continuation.resume(returning: run(command)) }
+            if online { network.addOperation(work) } else { local.async(execute: work) }
+        }
+        time?.end()
+        return reply
+    }
+}
+
+// Lets a request finish after the app is left. iOS terminates an app that keeps the task past its expiration.
+@MainActor private final class BackgroundTime {
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        task = UIApplication.shared.beginBackgroundTask { [weak self] in self?.end() }
+    }
+
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
     }
 }
