@@ -45,9 +45,9 @@ screens = folder / 'screenshots'
 manifest = json.loads((screens / 'manifest.json').read_text())
 shots = {attachment['suggestedHumanReadableName'].split('_')[0]: attachment['exportedFileName']
          for test in manifest for attachment in test['attachments'] if not attachment['isAssociatedWithFailure']}
-previews = ['today', 'week', 'marks']
-for screen in previews:
-    shutil.copyfile(screens / Path(shots[screen]).name, folder / f'{screen}.png')
+previews = {'today': 'minimal-home', 'week': 'minimal-week'}  # the default look, not the Apple style the test signs in with
+for screen, shot in previews.items():
+    shutil.copyfile(screens / Path(shots[shot]).name, folder / f'{screen}.png')
 shutil.copyfile(ios / 'Generated/Icons.xcassets/mint.appiconset/icon.png', folder / 'icon.png')
 
 listing = {

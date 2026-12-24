@@ -19,14 +19,22 @@ What's different:
 
 ## iPhone
 
-[GitHub Actions](https://github.com/Kryspe/normaedand/actions/workflows/ios.yml) builds an unsigned IPA. On Linux, [xtool](https://github.com/xtool-org/xtool) signs and installs it over USB, with no Xcode or Mac:
+Needs iOS 17 or later. It isn't in the App Store, so you sign it with your own Apple account.
+
+**Mac or Windows:** set up [AltStore Classic](https://faq.altstore.io/) (not PAL), open **Browse → Sources → +** and add:
+
+```
+https://raw.githubusercontent.com/Kryspe/normaedand/main/altstore.json
+```
+
+**Linux:** download [baka.ipa](https://github.com/Kryspe/normaedand/releases/latest/download/baka.ipa). [xtool](https://github.com/xtool-org/xtool) signs and installs it over USB, with no Xcode or Mac:
 
 ```sh
 xtool auth login
-xtool install baka.ipa
+xtool install --usb baka.ipa
 ```
 
-With a free Apple account the signature lasts 7 days, then install again. Deleting the app deletes local notes. Enter your school password only in the app.
+With a free Apple account the signature lasts 7 days. Refresh it in AltStore, or install again over the app. Deleting the app deletes local notes. Enter your school password only in the app.
 
 ## Browser demo
 

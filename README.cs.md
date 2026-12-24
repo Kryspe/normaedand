@@ -19,14 +19,22 @@ V čem se liší:
 
 ## iPhone
 
-[GitHub Actions](https://github.com/Kryspe/normaedand/actions/workflows/ios.yml) sestaví nepodepsaný soubor IPA. Na Linuxu ho podepíše a přes USB nainstaluje [xtool](https://github.com/xtool-org/xtool), bez Xcode i Macu:
+Potřebujete iOS 17 nebo novější. Aplikace není v App Storu, podepisujete ji vlastním účtem Apple.
+
+**Mac nebo Windows:** nastavte [AltStore Classic](https://faq.altstore.io/) (ne PAL), otevřete **Browse → Sources → +** a vložte adresu:
+
+```
+https://raw.githubusercontent.com/Kryspe/normaedand/main/altstore.json
+```
+
+**Linux:** stáhněte si [baka.ipa](https://github.com/Kryspe/normaedand/releases/latest/download/baka.ipa). Podepíše ho a přes USB nainstaluje [xtool](https://github.com/xtool-org/xtool), bez Xcode i Macu:
 
 ```sh
 xtool auth login
-xtool install baka.ipa
+xtool install --usb baka.ipa
 ```
 
-S bezplatným účtem Apple platí podpis 7 dní, potom aplikaci nainstalujte znovu. Pokud ji smažete, přijdete o místní poznámky. Školní heslo zadávejte jen v aplikaci.
+S bezplatným účtem Apple platí podpis 7 dní. Obnovte ho v AltStore, nebo aplikaci nainstalujte znovu přes tu stávající. Pokud ji smažete, přijdete o místní poznámky. Školní heslo zadávejte jen v aplikaci.
 
 ## Ukázka v prohlížeči
 

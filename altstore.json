@@ -1,0 +1,37 @@
+{
+  "name": "Normædand",
+  "website": "https://github.com/Kryspe/normaedand",
+  "apps": [
+    {
+      "name": "Normædand",
+      "bundleIdentifier": "io.github.kryspe.normaedand",
+      "developerName": "Kryspe, based on Baka by tesy",
+      "localizedDescription": "An unofficial Bakaláři app for students and parents. Check your timetable, marks, homework and Komens messages. Requires a school account.",
+      "iconURL": "https://github.com/Kryspe/normaedand/releases/download/ios-0.47.0/icon.png",
+      "tintColor": "#5FE0C0",
+      "screenshots": [
+        "https://github.com/Kryspe/normaedand/releases/download/ios-0.47.0/today.png",
+        "https://github.com/Kryspe/normaedand/releases/download/ios-0.47.0/week.png"
+      ],
+      "versions": [
+        {
+          "version": "0.47.0",
+          "buildVersion": "48",
+          "date": "2026-12-24",
+          "downloadURL": "https://github.com/Kryspe/normaedand/releases/download/ios-0.47.0/baka.ipa",
+          "size": 6342172,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCalendarsFullAccessUsageDescription": "Keep exported lessons and homework up to date in the calendar you choose. Normædand only changes events it created.",
+          "NSCameraUsageDescription": "Take a photo to attach to your Komens message.",
+          "NSFaceIDUsageDescription": "Unlock Normædand and approve changes to AppLock."
+        }
+      }
+    }
+  ],
+  "news": []
+}
