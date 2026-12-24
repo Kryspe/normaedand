@@ -820,6 +820,29 @@ test('a waiting message deleted while another is sending is not sent', async () 
   assert.equal(waitingIn(settings).length, 0);
 });
 
+test('a message taken back for editing is not sent meanwhile, and waits again if the draft cannot be saved', async () => {
+  for (const ok of [true, false]) {
+    const { BK, settings, writes, navigator, connected } = app();
+    const rows = [], opened = [], save = BK.setSetting;
+    navigator.onLine = false;
+    await BK.komens.post(letter);
+    BK.ui.sheet = () => ({ close: noop });
+    BK.ui.row = o => { rows.push(o); return {}; };
+    BK.go = hash => opened.push(hash);
+    let saved;
+    BK.setSetting = (key, value) => { save(key, value); return key.startsWith('komens.draft') ? new Promise(done => { saved = done; }) : Promise.resolve(true); };
+    BK.komens.waitingRows();
+    rows[0].onClick();
+    rows.find(o => o.title === 'Upravit').onClick();
+    navigator.onLine = true;
+    await connected();
+    assert.equal(writes.length, 0);
+    saved({ ok });
+    await tick();
+    assert.deepEqual([opened.length, waitingIn(settings).length], ok ? [1, 0] : [0, 1]);
+  }
+});
+
 test('switching to another account and back during a send never overwrites the messages still waiting', async () => {
   for (const outcome of ['fails', 'arrives']) {
     const { BK, settings, navigator, connected } = app();

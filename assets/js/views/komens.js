@@ -2210,10 +2210,12 @@
               if (!still()) return;
               var query = { local: item.id }, drafts = Object.assign({}, BK.setting('komens.draft.' + owner.pid));
               drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true, doubt: item.problem === 'unknown' };
-              Promise.resolve(BK.setSetting('komens.draft.' + owner.pid, drafts)).then(function (r) {
-                if ((r !== true && !(r && r.ok)) || !still()) return;
-                putOutbox(owner, item.id, null);
-                BK.go('#/komens/nova?local=' + item.id);
+              var saved = BK.setSetting('komens.draft.' + owner.pid, drafts);
+              putOutbox(owner, item.id, null); // at once, or it could start sending while the draft is being saved
+              Promise.resolve(saved).then(function (r) {
+                if (!owner.owns()) return;
+                if (r === true || (r && r.ok)) BK.go('#/komens/nova?local=' + item.id);
+                else putOutbox(owner, item.id, item);
               });
             } },
             { icon: 'trash', label: 'Smazat', danger: true, run: function () { if (still()) putOutbox(owner, item.id, null); } }
