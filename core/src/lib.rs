@@ -355,6 +355,8 @@ impl Core {
     fn authed_send(&self, profile: &Profile, mut req: Request, path: &str) -> Sent {
         let mut token = match auth::access_token(self, profile) {
             Ok(t) => t,
+            // Nothing was sent yet, so a write may be repeated whatever went wrong here.
+            Err(auth::TokenError::Unavailable(e)) => return Sent::Unavailable(format!("network: unreachable: sign-in: {e}")),
             Err(e) => return e.into_sent(),
         };
         let retry = read_only(&req.method, path);
@@ -381,7 +383,8 @@ impl Core {
             req.headers.pop();
             token = match auth::renew(self, profile, &token, mode) {
                 Ok(t) => t,
-                Err(_) => return Sent::AuthRequired(resp.status),
+                Err(auth::TokenError::AuthRequired) => return Sent::AuthRequired(resp.status),
+                Err(e) => return e.into_sent(),
             };
         }
     }

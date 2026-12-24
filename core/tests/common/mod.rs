@@ -35,6 +35,7 @@ pub struct State {
     pub password_grants: usize,
     pub refresh_grants: usize,
     pub token_delay_ms: u64,
+    pub login_answer: Option<Result<Response, NetError>>,
 }
 
 /// in-memory stand-in for a bakalari server with single use refresh tokens
@@ -72,6 +73,7 @@ impl FakeServer {
                 password_grants: 0,
                 refresh_grants: 0,
                 token_delay_ms: 0,
+                login_answer: None,
             }),
             log: Mutex::new(Vec::new()),
         });
@@ -143,6 +145,9 @@ impl FakeServer {
                 let delay = self.state().token_delay_ms;
                 if delay > 0 {
                     std::thread::sleep(Duration::from_millis(delay));
+                }
+                if let Some(answer) = self.state().login_answer.clone() {
+                    return answer;
                 }
                 let form = parse_form(req.body.as_deref().unwrap_or(&[]));
                 let mut st = self.state();
