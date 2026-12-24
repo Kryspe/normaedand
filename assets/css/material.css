@@ -223,6 +223,7 @@ html[data-family="material"] #dock a::before {
   content: ''; position: absolute; z-index: -1; width: min(100%, 64px); height: 32px;
   border-radius: 32px; background: var(--secondary-soft);
 }
+html[data-ui="modern"][data-family="material"] #dock a[data-unread]::after { position: absolute; top: 13px; }
 html[data-family="material"] #dock a:active .ic { background: color-mix(in srgb, var(--text) 12%, var(--secondary-soft)); }
 @media (min-width: 600px) {
   html[data-family="material"]:not(.typing):has(.docked) { --dock-height: 0px; }
@@ -233,6 +234,7 @@ html[data-family="material"] #dock a:active .ic { background: color-mix(in srgb,
     flex-direction: column; padding: calc(var(--inset-top) + 12px) 4px calc(var(--inset-bottom) + 12px); gap: 4px;
   }
   html[data-ui="modern"][data-family="material"] #dock a { flex: none; min-height: 64px; padding: 6px 0; }
+  html[data-ui="modern"][data-family="material"] #dock a[data-unread]::after { top: 7px; }
 }
 @media (min-width: 840px) {
   html[data-ui="modern"][data-family="material"] { --gutter: 24px; }
