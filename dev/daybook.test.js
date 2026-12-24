@@ -10,7 +10,7 @@ const noop = () => {};
 function app(now = '2026-09-29T08:45:00', timers = {}) {
   const doc = { readyState: 'loading', addEventListener: noop, getElementById: () => null };
   const context = vm.createContext({ window: { addEventListener: noop }, document: doc, URLSearchParams, requestAnimationFrame: f => f(),
-    console, navigator: { onLine: false }, setInterval: noop, clearInterval: noop, clearTimeout: noop, ...timers,
+    console, navigator: { onLine: false }, setInterval: noop, clearInterval: noop, setTimeout: noop, clearTimeout: noop, ...timers,
     Date: class extends Date { constructor(...args) { super(...(args.length ? args : [now])); } }
   });
   function load(name) {
@@ -526,7 +526,7 @@ function renderDay(now, { classic = false, mods = [], hour = { Start: 535, Durat
   BK.uiStyle.current = () => classic ? 'classic' : 'modern';
   for (const id of mods) BK.settings['mod.' + id] = true;
   BK.profile.name = 'Private student';
-  const node = (tag, attrs, ...children) => ({ ...attrs, tag, children, hidden: false,
+  const node = (tag, attrs, ...children) => ({ ...attrs, tag, children, hidden: false, style: {},
     append(...items) { children.push(...items); }, appendChild(item) { children.push(item); }, contains: () => false,
     replaceChildren(...items) { children.splice(0, children.length, ...items); },
     set textContent(value) { children.length = 0; if (value) children.push(value); } });
@@ -548,12 +548,14 @@ function renderDay(now, { classic = false, mods = [], hour = { Start: 535, Durat
     { Date: '2026-09-30', DayDescription: 'Volno', DayType: 'Holiday' },
     { Date: '2026-10-01', Atoms: [{ HourId: 4, SubjectId: 'M' }] } ] });
   setup(BK);
+  const draw = BK.load;
+  BK.load = (...args) => ({ saved: Promise.resolve(draw(...args)) });
   let render;
   BK.route = (_, def) => { render = def.render; };
   load('views/home');
   const root = node('main');
   render(root);
-  return Object.assign(cls => find(root, cls), { again() { const el = node('main'); render(el); return cls => find(el, cls); } });
+  return Object.assign(cls => find(root, cls), { root, again() { const el = node('main'); render(el); return cls => find(el, cls); } });
 }
 
 test('the next lesson skips cancellations and preserves the original overlapping atom index', () => {
@@ -622,6 +624,23 @@ test('the next visit to Today starts with the timetable already drawn', () => {
   } });
   assert.ok(find('db-next'));
   assert.ok(find.again()('db-next'));
+});
+
+test('the first visit to Today stays hidden until the saved copies are drawn', async () => {
+  const reads = [];
+  const find = renderDay('2026-09-29T08:45:00', { setup(BK) {
+    const load = BK.load;
+    BK.load = (spec, render) => new Promise(done => reads.push(() => done(load(spec, render))));
+  } });
+  await new Promise(setImmediate);
+  assert.equal(find.root.style.visibility, 'hidden');
+  reads[0]();
+  await new Promise(setImmediate);
+  assert.equal(find.root.style.visibility, 'hidden');
+  reads.slice(1).forEach(read => read());
+  await new Promise(setImmediate);
+  assert.equal(find.root.style.visibility, '');
+  assert.ok(find('db-next'));
 });
 
 test('a task finished on Homework is gone from the first frame of Today', async () => {

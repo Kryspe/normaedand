@@ -1109,12 +1109,13 @@
         });
       }
 
+      var reads = [];
       var ttStarted = false;
       function startTimetable() {
         if (ttStarted || !BK.user.data || !BK.user.hasModule('Timetable') || BK.setting('home.today', true) === false) return;
         ttStarted = true;
         [BK.Q.timetableThisWeek(), BK.Q.timetableNextWeek()].forEach(function (spec, i) {
-          BK.load(spec, function (data) {
+          reads.push(BK.load(spec, function (data) {
             weeks[i] = data && typeof data === 'object' ? data : null;
             if (i === 0) weeksLoaded = true;
             drawStrip();
@@ -1132,7 +1133,7 @@
                 drawStrip();
               });
             }
-          });
+          }).saved);
         });
       }
 
@@ -1143,7 +1144,7 @@
         var ids = BK.dashboardModules().map(function (m) { return m.id; });
         function load(id, spec) {
           if (!ids.includes(id)) return;
-          BK.load(spec, function (d) {
+          reads.push(BK.load(spec, function (d) {
             data[id] = d && typeof d === 'object' ? d : null;
             delete data.failed[id];
             drawGrid();
@@ -1151,7 +1152,7 @@
             if (rendered || err.status === 403 || err.status === 404) return;
             data.failed[id] = true;
             drawGrid();
-          } });
+          } }).saved);
         }
         load('marks', BK.Q.marks);
         load('homework', BK.Q.homeworks());
@@ -1207,6 +1208,14 @@
       checkAlarm();
       pollSchool();
       if (mounts > 1 && BK.user.data) BK.updateBadges(true);
+      if (!kept.shown && reads.length) {
+        kept.shown = true;
+        // Reading the saved copies takes a few ms. Show the day once, not today, then another day, lessons and marks.
+        el.style.visibility = 'hidden';
+        Promise.race([Promise.all(reads), new Promise(function (done) { setTimeout(done, 300); })]).finally(function () {
+          el.style.visibility = '';
+        });
+      }
 
       var tick = setInterval(function () {
         if (document.hidden) return;

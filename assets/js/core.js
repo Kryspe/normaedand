@@ -844,18 +844,18 @@
       opts.el.appendChild(BK.ui.skeleton(opts.skeleton || 'list'));
     }
 
-    Promise.all(list.map(function (s) { return BK.api.peek(s.method, s.path, s.body); })).then(function (peeks) {
+    var saved = Promise.all(list.map(function (s) { return BK.api.peek(s.method, s.path, s.body); })).then(function (peeks) {
       if (!alive()) return;
       if (peeks.every(Boolean)) {
         var st = freshnessState(peeks);
         draw(peeks, { ts: st.ts, offline: false, fromCache: true, fresh: false });
         BK.events.emit('freshness', { key: key, ts: st.ts, loading: true });
       }
-      if (opts.cacheOnly) return;
-      return fetchAll(false);
+      if (!opts.cacheOnly) fetchAll(false);
     });
 
-    return { reload: reload };
+    // saved: the stored copy is drawn, or there is none
+    return { reload: reload, saved: saved };
   };
 
   var DAY_CS = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];

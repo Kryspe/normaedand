@@ -253,9 +253,9 @@
     });
   };
 
-  function startSession() {
+  function startSession(saved) {
     var session = BK.session;
-    return loadUser(false).then(function (loaded) {
+    return (saved || loadUser(false)).then(function (loaded) {
       if (loaded) return BK.updateBadges(false);
     }).then(function () {
       if (session !== BK.session || (navigator.onLine === false && BK.user.data)) return;
@@ -419,12 +419,18 @@
   });
 
   function boot() {
+    var saved;
     BK.ui.init();
     BK.loadSettings().then(function (s) {
       var theme = s.uiStyle === 'modern' ? BK.themes.forStyle('modern', s.theme) : s.theme;
       if (theme !== s.theme) BK.setSetting('theme', theme);
       BK.themes.apply(theme, { save: false });
       BK.setLanguage(s.language || 'en', { save: false, render: false });
+      // ask for the fonts now, otherwise the first page shows before its text
+      var css = getComputedStyle(document.documentElement);
+      ['400 1em ' + css.getPropertyValue('--font'), '500 1em ' + css.getPropertyValue('--font-mono'), '700 1em ' + css.getPropertyValue('--font-mono')].forEach(function (font) {
+        document.fonts.load(font, 'aě').catch(function () {});
+      });
       BK.native.insets().then(BK.onInsets, function () {});
       return Promise.all([BK.loadProfiles(), BK.native.launchRoute().catch(function () { return ''; })]);
     }).then(function (r) {
@@ -438,6 +444,10 @@
         });
       }, function () { return BK.home; });
     }).then(function (launch) {
+      // the saved user first, so the first frame already has the whole dock
+      saved = BK.profile && loadUser(false);
+      return Promise.resolve(saved).then(function () { return launch; }, function () { return launch; });
+    }).then(function (launch) {
       if (launch) location.replace(launch);
       else if (!location.hash || location.hash === '#' || location.hash === '#/') {
         var start = BK.setting('startScreen', BK.home);
@@ -445,7 +455,7 @@
       }
       BK.router.start();
       document.documentElement.classList.add('ready');
-      if (BK.profile) startSession();
+      if (BK.profile) startSession(saved);
       if (BK.ios) return BK.native.call('pageReady');
     }).catch(function (e) {
       console.error(e);
