@@ -26,7 +26,7 @@ function app(reply) {
   BK.ui = { button: o => Object.assign(button, o), section: s => s, list: rows => rows, row: o => o, card: s => s };
   BK.sanitize = { toText: s => s };
   BK.homeworkPending = () => ({});
-  BK.mods = { get: () => puts.at(-1)?.[1], put: (key, value) => puts.push([key, value]) };
+  BK.mods = { get: (key, fallback) => puts.at(-1)?.[1] ?? fallback, put: (key, value) => puts.push([key, value]) };
   BK.native.call = async (name, method, path) => {
     const key = path.split('?date=')[1] || path;
     if (name === 'peek') return saved[path] || null;
@@ -78,6 +78,27 @@ test('a failed item offers another try, which asks only for what is missing', as
   await button.onClick();
   assert.deepEqual(asked, ['/api/3/subjects', '/api/3/subjects/themes/2']);
   assert.equal(puts.length, 1);
+});
+
+test('what the school refuses is not shown as missing after a save, and one failure keeps the count honest', async () => {
+  let failing = false;
+  const { BK, open, page, button, puts } = app(path => path.endsWith('/themes/2') ? { ok: false, status: 404 } :
+    path.endsWith('/themes/3') && failing ? { ok: false, status: 500 } :
+    path.endsWith('/subjects') ? { ok: true, status: 200, body: '{"Subjects":[{"SubjectID":"1"},{"SubjectID":"2"},{"SubjectID":"3"}]}' } : null);
+  open();
+  failing = true;
+  await button.onClick();
+  await flush();
+  assert.equal(page().rows[0][3], 'Témata hodin: 1 z 3 předmětů · právě teď');
+  failing = false;
+  await button.onClick();
+  await flush();
+  assert.equal(page().rows[0][3], 'Témata hodin: 2 z 2 předmětů · právě teď');
+  puts.at(-1)[1].none.push('/api/3/timetable/permanent');
+  BK.api.peek = async () => null;
+  open();
+  await flush();
+  assert.deepEqual(page().rows[0].slice(0, 2), ['Rozvrh: Zatím nestaženo', 'Domácí úkoly: Zatím nestaženo']);
 });
 
 test('a save goes on after leaving, a second page shows it, an account switch ends it quietly', async () => {

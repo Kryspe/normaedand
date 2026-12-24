@@ -55,13 +55,18 @@
       mine.total = total;
       changed();
     });
+    var none = []; // what the school does not offer (403, 404)
+    if (!result.failed) await Promise.all(extra.map(async function (s) { if (!await saved(s)) none.push(s.path); }));
     if (session !== BK.session) return;
     Object.assign(mine, result, { running: false });
-    if (!result.failed) BK.mods.put('offlineSaved', Date.now());
+    if (!result.failed) BK.mods.put('offlineSaved', { ts: Date.now(), none: none });
     changed();
   }
 
-  async function savedRow(title, specs, count) {
+  async function savedRow(title, all, count) {
+    var none = BK.mods.get('offlineSaved', {}).none || [];
+    var specs = all.filter(function (s) { return !none.includes(s.path); });
+    if (all.length && !specs.length) return null;
     var found = (await Promise.all(specs.map(saved))).filter(function (r) { return r && r.ts; });
     var full = found.length > 0 && found.length === specs.length;
     var oldest = Math.min.apply(null, found.map(function (r) { return r.ts; }));
@@ -78,7 +83,7 @@
     if (user.hasModule('Homeworks')) rows.push(savedRow('Domácí úkoly', [Q.homeworks()]));
     if (user.hasModule('Absence')) rows.push(savedRow('Absence', [Q.absence]));
     if (user.hasModule('teaching')) rows.push(savedRow('Témata hodin', topics(await saved(Q.subjects)), '{n} z {m} předmětů'));
-    return Promise.all(rows);
+    return (await Promise.all(rows)).filter(Boolean);
   }
 
   async function waitingRows() {
@@ -94,8 +99,9 @@
       var hw = !BK.mod('privacy') && list.find(function (x) { return x && String(x.ID) === id; }) || {};
       var subject = hw.Subject || {};
       var own = (BK.setting('subjects') || {})[subject.Id] || {};
+      var text = hw.Content ? BK.sanitize.toText(hw.Content) : '';
       return ui.row({ icon: ticks[id] ? 'square-check' : 'square', title: own.nick || subject.Name || subject.Abbrev || t('Domácí úkol'),
-        meta: hw.Content ? BK.sanitize.toText(hw.Content).slice(0, 60) : null, href: '#/ukoly?id=' + u.enc(id) });
+        meta: text.length > 60 ? text.slice(0, 60).trim() + '…' : text, href: '#/ukoly?id=' + u.enc(id) });
     }));
   }
 
@@ -112,12 +118,13 @@
     function paint() {
       var mine = job && job.session === BK.session ? job : {};
       var offline = navigator.onLine === false;
-      var last = BK.mods.get('offlineSaved');
+      var last = BK.mods.get('offlineSaved', {}).ts;
       button.disabled = !!mine.running || offline;
       button.classList.toggle('busy', !!mine.running);
       label.textContent = mine.running ? mine.total ? mine.done + '/' + mine.total : t('Načítám') : t(mine.failed ? 'Zkusit znovu' : 'Uložit vše');
-      status.textContent = mine.running ? '' : offline ? t('K uložení je potřeba připojení.') :
-        mine.failed ? t('Uloženo {n} z {m}', { n: mine.done, m: mine.total }) : last ? t('Uloženo') + ' ' + u.fmtRel(last) : '';
+      // the space keeps the lists from jumping
+      status.textContent = mine.running ? '\u00a0' : offline ? t('K uložení je potřeba připojení.') :
+        mine.failed ? t('Uloženo {n} z {m}', { n: mine.done, m: mine.total }) : last ? t('Uloženo') + ' ' + u.fmtRel(last) : '\u00a0';
     }
 
     async function draw() {
