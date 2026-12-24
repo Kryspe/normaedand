@@ -310,6 +310,8 @@
     for (var selected of app.querySelectorAll('nav:not([hidden]) > [aria-current="page"]')) {
       for (var link of selected.parentElement.children) {
         if (link !== selected && (link.hash === path || link.hash === cur.hash)) {
+          // screens of the dock are siblings: the content fades, the header stays still
+          if (selected.closest('#dock')) return 'swap';
           return comesAfter(selected, link) ? 'forward' : 'back';
         }
       }

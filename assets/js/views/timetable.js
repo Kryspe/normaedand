@@ -1623,7 +1623,8 @@
         week.classList.add('cal');
         var mon = weekMonday();
         var selected = selectedDate();
-        var label = (model && weekRange(model)) || u.fmtDate(mon, false) + ' - ' + u.fmtDate(u.addDays(mon, 6), true);
+        // school days, so the label doesn't change when the lessons arrive
+        var label = (model && weekRange(model)) || weekRange({ days: [{ date: mon }, { date: u.addDays(mon, 4) }] });
         var picker = h('input', { type: 'date', class: 'tt-datein', tabindex: '-1', 'aria-label': t('Vyberte datum'), value: u.isoDate(selected) });
         picker.addEventListener('change', function () {
           if (picker.value) selectDate(u.parseDay(picker.value), true);
@@ -2097,13 +2098,15 @@
       return BK.api.peek(sp.method, sp.path, sp.body).then(function (p) {
         if (my !== gen) return;
         body.inert = false;
+        // as tall as the week it replaces, so the class picker below stays in place
+        var height = !p && body.querySelector('.tt-frame, .tt-skel') ? body.offsetHeight + 'px' : '';
         body.textContent = '';
         if (p) {
           apply(p, my);
           openLinked(false);
           BK.events.emit('freshness', { ts: p.ts, loading: true });
         } else {
-          body.appendChild(h('div', { class: 'tt-skel', 'aria-busy': 'true', 'aria-label': t('Načítám') },
+          body.appendChild(h('div', { class: 'tt-skel', style: { height: height }, 'aria-busy': 'true', 'aria-label': t('Načítám') },
             h('span', { class: 'skel line w60' }), h('span', { class: 'skel tt-skelgrid' })));
         }
         return fetchNow(my, false);
