@@ -242,6 +242,19 @@ test('a stale widget cannot open the same lesson under a different account', () 
   assert.deepEqual(opened, [['bob', target], target, target]);
 });
 
+test('the home screen shortcut opens the inbox like the Messages tab, the box list without the right or in classic', () => {
+  const { BK } = app();
+  const opened = [];
+  BK.go = route => opened.push(route);
+  BK.onRoute('#/komens');
+  BK.user.set({ EnabledModules: [{ Module: 'Komens', Rights: ['ShowReceivedMessages'] }] });
+  BK.onRoute('#/komens');
+  BK.onRoute('#/ukoly');
+  BK.uiStyle.current = () => 'classic';
+  BK.onRoute('#/komens');
+  assert.deepEqual(opened, ['#/komens', '#/komens/prijate', '#/ukoly', '#/komens']);
+});
+
 test('a fresh client opens Minimal Teal, while saved themes and switches survive loading preferences', async () => {
   const { BK } = app();
   BK.native.settings = async () => ({});
@@ -695,7 +708,7 @@ test('a room change names the new room only once and keeps real cancellations st
   ];
   const find = renderDay('2026-09-29T09:10:00', { atoms });
   assert.equal(find('db-subject').children[1].children[0], '107');
-  assert.equal(find('db-change').children[0], 'Room changed');
+  assert.equal(find('db-change').children[0], 'Room change');
   assert.equal(find('db-row off').children[1].children[0].children[0], 'Matematika');
 });
 

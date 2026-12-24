@@ -23,7 +23,7 @@
     "Skrytá známka": {"en": "Hidden mark", "uk": "Прихована оцінка", "vi": "Điểm đã ẩn"},
     "Ve škole": {"en": "At school", "uk": "У школі", "vi": "Ở trường"},
     "Mimo školu": {"en": "Away from school", "uk": "Поза школою", "vi": "Ngoài trường"},
-    "Změna učebny": {"en": "Room changed", "uk": "Кабінет змінено", "vi": "Đã đổi phòng học"},
+    "Změna učebny": {"en": "Room change", "uk": "Кабінет змінено", "vi": "Đã đổi phòng học"},
     "Bez běžné výuky": {"en": "No regular class", "uk": "Без звичайних уроків", "vi": "Không học theo lịch thường lệ"},
     "Skryto": {"en": "Hidden", "uk": "Приховано", "vi": "Đã ẩn"},
     "Dnešní výuka": {"en": "Today's teaching time", "uk": "Навчальний час сьогодні", "vi": "Thời gian học hôm nay"},
@@ -718,7 +718,7 @@
     if (visible.length || !noSchedule) grid.appendChild(h('div', { class: 'db-heading' }, h('h3', null, t('Novinky'))));
     visible.forEach(function (m) {
       var n = BK.badges[m.badge];
-      grid.appendChild(h('a', { class: 'db-update', href: m.route }, BK.ui.icon(m.icon, 22),
+      grid.appendChild(h('a', { class: 'db-update', href: m.id === 'komens' ? BK.messagesRoute() : m.route }, BK.ui.icon(m.icon, 22),
         h('span', null, t(m.id === 'marks' ? 'Známky' : m.label)),
         h('span', null, t(m.id === 'homework' ? '{n} otevřených' : m.id === 'komens' ? '{n} nepřečteno' : '{n} nových', { n: n })),
         BK.ui.icon('chevron-right', 17, 'chev')));
@@ -810,7 +810,7 @@
   function glance(row, mods, data) {
     function line(id, label, detail, value, over) {
       var m = mods.find(function (item) { return item.id === id; });
-      return m && h('a', { class: 'db-line' + (over ? ' over' : ''), href: m.route }, h('span', null, t(label)), h('small', null, detail || ''), h('b', null, value));
+      return m && h('a', { class: 'db-line' + (over ? ' over' : ''), href: id === 'komens' ? BK.messagesRoute() : m.route }, h('span', null, t(label)), h('small', null, detail || ''), h('b', null, value));
     }
     var worst = absenceHidden() ? null : worstAbsence(data.absence);
     row.replaceChildren.apply(row, [
@@ -850,7 +850,7 @@
     }), 'hw', 'home-edit');
     var failed = !data.homework && data.failed.homework;
     section('Nejbližší úkoly', 'homework', (failed ? [failedRow()] : []).concat(rows(tasks)),
-      failed ? null : h('a', { href: '#/ukoly' }, t('Celkem: {n}', { n: tasks.length })));
+      !failed && tasks.length > 3 ? h('a', { href: '#/ukoly' }, t('Celkem: {n}', { n: tasks.length })) : null);
   }
 
   BK.route('#/prehled', {

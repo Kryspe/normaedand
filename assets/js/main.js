@@ -411,7 +411,8 @@
     else BK.ui.toast(BK.t('Účet se nepodařilo přepnout.'));
   };
 
-  BK.onRoute = function (route) { BK.openRoute(route); };
+  // The home screen shortcut says '#/komens' and lands where the Messages tab does.
+  BK.onRoute = function (route) { BK.openRoute(route === '#/komens' ? BK.messagesRoute() : route); };
 
   window.addEventListener('online', function () {
     BK.events.emit('online');
