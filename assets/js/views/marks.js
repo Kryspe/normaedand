@@ -20,6 +20,11 @@
     "Zobrazit hodnoty podle data": { en: "Show values by date", uk: "Показати значення за датами", vi: "Xem giá trị theo ngày" },
     "Graf vyžaduje známky alespoň ze dvou dnů.": { en: "The chart needs marks on at least two dates.", uk: "Для графіка потрібні оцінки принаймні за два дні.", vi: "Cần điểm của ít nhất hai ngày để vẽ biểu đồ." },
     "Žádné číselné známky s kladnou váhou.": { en: "No numeric marks with positive weights.", uk: "Немає числових оцінок із додатною вагою.", vi: "Chưa có điểm số có trọng số dương." },
+    "Výhled na pololetí": { en: "Semester outlook", uk: "Прогноз на семестр", vi: "Dự báo học kỳ" },
+    "Odhad z dosavadních známek. O výsledné známce rozhoduje učitel.": { en: "Estimate from marks so far. The teacher decides the final grade.", uk: "Оцінка за наявними оцінками. Підсумкову оцінку ставить учитель.", vi: "Ước tính từ điểm hiện có. Giáo viên quyết định điểm cuối." },
+    "Ještě jedna 1 s váhou {w} a vyjde {g}": { en: "One more 1 with weight {w} makes it a {g}", uk: "Ще одна 1 з вагою {w}, і вийде {g}", vi: "Thêm một điểm 1 hệ số {w} sẽ thành {g}" },
+    "Ještě dvě 1 s váhou {w} a vyjde {g}": { en: "Two more 1s with weight {w} make it a {g}", uk: "Ще дві 1 з вагою {w}, і вийде {g}", vi: "Thêm hai điểm 1 hệ số {w} sẽ thành {g}" },
+    "Nezapočítané předměty: {n}": { en: "Subjects not included: {n}", uk: "Не враховано предметів: {n}", vi: "Môn chưa tính: {n}" },
     "Cílový průměr": { en: "Target average", uk: "Цільове середнє", vi: "Điểm trung bình mục tiêu" },
     "Můžete uložit až 128 cílů.": { en: "You can save up to 128 goals.", uk: "Можна зберегти до 128 цілей.", vi: "Bạn có thể lưu tối đa 128 mục tiêu." },
     "Cíl splněn": { en: "Goal met", uk: "Мети досягнуто", vi: "Đã đạt mục tiêu" },
@@ -250,7 +255,40 @@
     return weight ? { value: value, text: dec(value) + (points ? ' %' : ''), sum: sum, weight: weight } : null;
   }
 
+  function finalGrade(avg) {
+    return Math.min(5, Math.max(1, Math.floor(avg + 0.5 + 1e-9)));
+  }
+
+  function outlook(subjects) {
+    var rows = [];
+    subjects.forEach(function (s) {
+      if (s.hidden || s.pointsOnly || s.predict === false) return;
+      var top = 0;
+      var local = studyAverage(s.marks, false, function (m, before, after, part) { top = Math.max(top, part.weight); });
+      if (!local) return;
+      var school = decimal(s.avg);
+      // a different school average means other rules, so a local hint could be wrong
+      var differs = school !== null && Math.abs(school - local.value) > 0.01 + 1e-9;
+      var avg = differs && school >= 1 && school <= 5 ? school : local.value;
+      var row = { id: s.id, name: s.name, avg: avg, grade: finalGrade(avg), hint: null };
+      for (var n = 1; n <= 2 && !differs && !row.hint; n++) {
+        var next = finalGrade((local.sum + n * top) / (local.weight + n * top));
+        if (next < row.grade) row.hint = { count: n, weight: top, grade: next };
+      }
+      rows.push(row);
+    });
+    rows.sort(function (a, b) {
+      return (a.hint ? a.hint.count : 3) - (b.hint ? b.hint.count : 3) || b.avg - a.avg;
+    });
+    return {
+      rows: rows,
+      skipped: subjects.length - rows.length,
+      average: rows.length ? rows.reduce(function (sum, r) { return sum + r.grade; }, 0) / rows.length : null
+    };
+  }
+
   BK.gradeMath = {
+    outlook: outlook,
     numeric: numericGrade,
     weighted: function (marks) { return Array.isArray(marks) ? studyAverage(marks, false) : null; }
   };
@@ -1295,14 +1333,35 @@
 
       function openDetail(s, m) {
         markSheet(m, s, {
-          onPredict: canPredict && s.predict && !s.hidden ? function () {
-            state.predSubject = s.id;
-            entry.tab = tab = 'predictor';
-            tb.set(tab);
-            draw();
-            window.scrollTo(0, 0);
-          } : null
+          onPredict: canPredict && s.predict && !s.hidden ? function () { openPredictor(s.id); } : null
         });
+      }
+
+      function openPredictor(id) {
+        state.predSubject = id;
+        entry.tab = tab = 'predictor';
+        tb.set(tab);
+        draw();
+        window.scrollTo(0, 0);
+      }
+
+      function outlookSheet(view) {
+        var sheet = BK.ui.sheet({ title: 'Výhled na pololetí', cls: 'zn-outlook', content: [
+          h('p', { class: 'sheet-text' }, t('Odhad z dosavadních známek. O výsledné známce rozhoduje učitel.')),
+          h('div', { class: 'pick-list' }, view.rows.map(function (r) {
+            return BK.ui.row({
+              title: r.name,
+              meta: r.hint && t(r.hint.count === 1 ? 'Ještě jedna 1 s váhou {w} a vyjde {g}' : 'Ještě dvě 1 s váhou {w} a vyjde {g}',
+                { w: String(r.hint.weight).replace('.', ','), g: r.hint.grade }),
+              value: [dec(r.avg) + ' → ', h('b', { style: gradeStyle(r.grade) }, r.grade)],
+              onClick: function () {
+                sheet.close();
+                openPredictor(r.id);
+              }
+            });
+          })),
+          view.skipped ? h('p', { class: 'sheet-text' }, t('Nezapočítané předměty: {n}', { n: view.skipped })) : null
+        ] });
       }
 
       function markRow(s, m, dated) {
@@ -1461,6 +1520,10 @@
           body.appendChild(BK.ui.empty('mark-1', t('V tomto pololetí prozatím není zadaná žádná klasifikace.')));
           return;
         }
+        var view = canPredict && !BK.mod('privacy') && outlook(mod.subjects);
+        if (view && view.rows.length > 1) body.appendChild(BK.ui.list([BK.ui.row({
+          title: t('Výhled na pololetí'), value: dec(view.average, 1), onClick: function () { outlookSheet(view); }
+        })], { cls: 'list zn-outlook' }));
         var records = h('div', { class: 'zn-records' });
         body.appendChild(records);
         if (modern) records.appendChild(h('div', { class: 'zn-columns', 'aria-hidden': 'true' },

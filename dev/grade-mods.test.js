@@ -61,7 +61,8 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
         show(spec === BK.Q.marks ? marksData : attendance);
       }
     },
-    ui: { card: (children, o) => h('div', { class: o.cls, onClick: o.onClick }, children), icon: h, tag: h,
+    ui: { card: (children, o) => h('div', { class: o.cls, onClick: o.onClick }, children), icon: h, tag: h, list: (rows, o) => h('div', { class: o.cls }, rows),
+      row: o => h('button', { class: 'row', onclick: o.onClick }, o.title, o.meta, ' ', o.value),
       slider: () => ({ el: h() }), tabs(o) { output.tab = o.onChange; return { el: h(), set: noop }; }, setTabs: noop, toggle: () => ({ el: h() }), section: h,
       button(o) { output.buttons[o.label] = o.onClick; if (o.label === 'Podepsat známky') output.sign = o.onClick; return h(); },
       field(o) {
@@ -76,7 +77,7 @@ function render(marks, { mods = [], rights = ['ShowMarks'], pointsOnly = false, 
       },
       setActions: noop, text: s => h('span', null, s), empty: (_, msg) => h('p', null, msg), dialog: async () => true,
       async confirmWrite(o) { output.summary = o.summary; },
-      sheet(o) { output.title = o.title; output.detail = o.content.map(c => c?.text).join(''); return o; } }
+      sheet(o) { o.close = noop; output.title = o.title; output.detail = o.content.map(c => c?.text).join(''); return o; } }
   };
   const context = { window: { BK, scrollTo: noop }, setTimeout: noop, document: { createElementNS: (namespaceURI, tag) => h(tag, { namespaceURI }) } };
   vm.runInNewContext(view, context);
@@ -480,6 +481,52 @@ test('grade math works with mods off and returns unrounded numeric totals', () =
   assert.equal(result.weight, 3);
   assert.equal(result.sum, 4);
   assert.equal(math.weighted([{ MarkText: '1', Weight: 0 }]), null);
+});
+
+test('the outlook rounds halves up, hints only at what one or two marks can change and skips unusable subjects', () => {
+  const { math } = render([]);
+  const m = (MarkText, Weight = 1) => ({ MarkText, Weight });
+  const one = (marks, more) => math.outlook([{ marks, avg: '', ...more }]).rows[0];
+  const hint = row => row.hint && [row.hint.count, row.hint.weight, row.hint.grade];
+  assert.equal(one([m('1'), m('2')]).grade, 2);
+  assert.equal(one([m('2'), m('3')]).grade, 3);
+  assert.equal(one([m('1', 51), m('2', 49)]).grade, 1);
+  assert.equal(one([m('5')]).grade, 5);
+  assert.equal(hint(one([m('1'), m('1')])), null);
+  assert.deepEqual(hint(one([m('1'), m('2')])), [1, 1, 1]);
+  assert.deepEqual(hint(one([m('2')])), [2, 1, 1]);
+  assert.equal(hint(one([m('2'), m('2')])), null);
+  assert.deepEqual(hint(one([m('2', 2), m('3', 3)])), [1, 3, 2]);
+  assert.deepEqual(hint(one([m('5')])), [1, 1, 3]);
+  assert.equal(one([m('1'), m('2')], { avg: '1,51' }).hint.count, 1);
+  const school = one([m('1'), m('2')], { avg: '2,60' });
+  assert.deepEqual([school.avg, school.grade, school.hint], [2.6, 3, null]);
+  const view = math.outlook([
+    { id: 'ok', marks: [m('1')] }, { id: 'worst', marks: Array(10).fill(m('4')) },
+    { id: 'two', marks: [m('2')] }, { id: 'one', marks: [m('1'), m('2')] },
+    { marks: [m('2')], hidden: new Set() }, { marks: [m('2')], pointsOnly: true }, { marks: [m('2')], predict: false },
+    { marks: [m('N')] }, { marks: [] }
+  ]);
+  assert.equal(view.rows.map(r => r.id).join(), 'one,two,worst,ok');
+  assert.equal(view.skipped, 5);
+  assert.equal(view.average, 2.25);
+  assert.equal(math.outlook([]).average, null);
+});
+
+test('the outlook row needs prediction rights and two subjects, hides in screenshot mode and leads to the predictor', () => {
+  const subjects = ['M', 'F', 'X'].map((Id, i) => ({ Subject: { Id, Name: Id }, Marks: i < 2 ? [{ MarkText: '2', Weight: '0,5' }] : [] }));
+  const options = { subjects, rights: ['ShowMarks', 'PredictMarks'] };
+  for (const off of [{ rights: ['ShowMarks'] }, { mods: ['privacy'] }, { subjects: subjects.slice(1) }]) {
+    assert.doesNotMatch(render([], { ...options, ...off }).root.text, /Výhled/);
+  }
+  const r = render([], options);
+  assert.match(r.root.text, /Výhled na pololetí 2,0/);
+  r.find('row')[0].onclick();
+  assert.match(r.detail, /Ještě dvě 1 s váhou 0,5 a vyjde 1/);
+  assert.match(r.detail, /Nezapočítané předměty: 1/);
+  r.find('row')[2].onclick();
+  r.buttons['Přidat známku']();
+  assert.equal(r.prediction.payload[0].SubjectId, 'F');
 });
 
 test('grade lab applies half-up boundaries after weighting and matches only the right final', () => {
