@@ -289,7 +289,10 @@
       }
     } finally {
       flushing = false;
-      if (done && session === BK.session) BK.refresh();
+      if (done && session === BK.session) {
+        BK.refresh();
+        BK.api.fetch(BK.Q.homeworks()).then(BK.countHomework, function () {});
+      }
     }
   }
   BK.events.on('freshness', function (st) { if (st && st.ts && !st.loading && !st.error && !st.offline) flushPending(); });
@@ -583,7 +586,7 @@
           }
           setPending(pid, hw.ID);
           show();
-          if (loader) loader.reload(true);
+          if (loader) loader.reload(true).then(BK.countHomework);
         }).catch(function (e) {
           if (!active()) return;
           if (e && e.offline && !e.bridge) {
@@ -807,7 +810,15 @@
 
       function onNet() { setOffline(navigator.onLine === false); }
 
+      var day = u.isoDate();
+      function newDay() {
+        if (!loaded || day === u.isoDate()) return;
+        day = u.isoDate();
+        drawList();
+      }
+
       BK.events.on('freshness', onFresh);
+      BK.events.on('resume', newDay);
       window.addEventListener('online', onNet);
       window.addEventListener('offline', onNet);
 
@@ -839,6 +850,7 @@
 
       return function () {
         BK.events.off('freshness', onFresh);
+        BK.events.off('resume', newDay);
         window.removeEventListener('online', onNet);
         window.removeEventListener('offline', onNet);
         sheet = null;
