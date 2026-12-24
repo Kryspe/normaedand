@@ -566,8 +566,8 @@
   function flagEl(f) {
     if (f === 'privateNote') return h('span', { class: 'tt-flag f-note', role: 'img', 'aria-label': t('Soukromá poznámka'), title: t('Soukromá poznámka') }, ui.icon('pencil', 10));
     if (f === 'record') return h('span', { class: 'tt-flag f-record', title: t('Zápis v tříd. knize') }, ui.icon('check', 10));
-    if (f === 'homework') return h('span', { class: 'tt-flag f-homework', title: t('Úkol') }, 'U');
-    if (f === 'planned') return h('span', { class: 'tt-flag f-planned', title: t('Plánovaná klasifikace') }, 'K');
+    if (f === 'homework') return h('span', { class: 'tt-flag f-homework', title: t('Úkol') }, ui.icon('home', 10));
+    if (f === 'planned') return h('span', { class: 'tt-flag f-planned', title: t('Plánovaná klasifikace') }, ui.icon('clipboard-check', 10));
     if (f === 'assist') return h('span', { class: 'tt-flag f-assist', title: t('Asistence v hodině') }, ui.icon('users', 10));
     if (f === 'key') return h('span', { class: 'tt-flag f-key', title: t('Zamknout místnost') }, ui.icon('lock', 10));
     return null;
@@ -909,9 +909,13 @@
     var v = VARIANTS[variant] || VARIANTS.normal;
     var badge = opts.badge !== undefined ? opts.badge : v.badge;
     if (opts.ongoing) badge = document.documentElement.dataset.ui === 'modern' ? ui.icon('clock', 15) : '>';
+    var fitted = fitsWeek(); // that grid has no badges, the changed text is coloured instead
+    if (fitted) badge = '';
     return h('div', { class: 'tt-leg' },
       h('span', { class: 'tt-card mini v-' + variant + (opts.ongoing ? ' ongoing' : '') + (opts.struck ? ' struck' : '') + (opts.past ? ' past' : '') },
         h('span', { class: 'tt-subj' }, opts.subj || 'M'),
+        fitted && variant === 'roomChanged' ? h('span', { class: 'tt-room' }, '12') : null,
+        fitted && variant === 'substitution' ? h('span', { class: 'tt-tch' }, 'Nov') : null,
         badge ? h('span', { class: 'tt-badge' }, badge) : null),
       h('span', { class: 'tt-leglabel' }, t(text)));
   }
@@ -1622,7 +1626,7 @@
         var label = (model && weekRange(model)) || u.fmtDate(mon, false) + ' - ' + u.fmtDate(u.addDays(mon, 6), true);
         var picker = h('input', { type: 'date', class: 'tt-datein', tabindex: '-1', 'aria-label': t('Vyberte datum'), value: u.isoDate(selected) });
         picker.addEventListener('change', function () {
-          if (picker.value) selectDate(u.parseDay(picker.value));
+          if (picker.value) selectDate(u.parseDay(picker.value), true);
         });
         var cycle = model && model.cycleName;
         var pickBtn = h('button', { type: 'button', class: 'tt-calbtn',

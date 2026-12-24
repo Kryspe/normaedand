@@ -1221,4 +1221,5 @@ html.ios[data-ui="modern"] .tt-frame { container: week / inline-size; }
 [data-ui="modern"] .tt-leglabel { font-size: calc(17px * var(--fs)); color: var(--text); }
 [data-ui="modern"] .tt-leg .tt-card.mini { height: 32px; flex-direction: row; align-items: center; gap: 4px; }
 [data-ui="modern"] .tt-leg .tt-card.struck .tt-subj { color: inherit; }
+[data-ui="modern"] .tt-leg .tt-card :is(.tt-room, .tt-tch) { flex: none; margin: 0; font-size: 13px; }
 [data-ui="modern"] .tt-legsep { background: var(--fill-2); height: 6px; margin: 10px 0; }
