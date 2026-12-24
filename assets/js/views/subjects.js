@@ -755,7 +755,7 @@
       }, { el: themesBox, skeleton: 'list', error: function (err, rendered) {
         if (rendered) return err.bridge || BK.ui.toast(BK.ui.errorText(err));
         var unsaved = { message: t('Výuka tohoto předmětu tu ještě není uložená. Otevřete ji jednou s internetem a pak ji uvidíte i offline.') };
-        themesBox.replaceChildren(BK.ui.errorState(err.offline ? unsaved : err, function () { loader.reload(true); }));
+        themesBox.replaceChildren(BK.ui.errorState(err.offline && navigator.onLine === false ? unsaved : err, function () { loader.reload(true); }));
       } });
     }, { el: el, skeleton: 'list' });
   }
