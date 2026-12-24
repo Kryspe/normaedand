@@ -337,8 +337,8 @@
       if (session === BK.session) {
         if (changed) BK.refresh();
         var now = BK.homeworkPending();
-        if (!locked) retryLater(again || Object.keys(now).some(function (id) { return now[id] !== map[id]; }) ? 1 : 0);
-      }
+        retryLater(again || Object.keys(now).some(function (id) { return now[id] !== map[id]; }) ? 1 : 0);
+      } else flushPending();
     }
   }
   BK.events.on('freshness', function (st) {
@@ -735,6 +735,8 @@
             if (active()) setOffline(true);
             return;
           }
+          // the password sheet is answered by now, so the tick goes out or waits for the next sign-in
+          if (e && e.authRequired) return flushPending();
           if (clearPending(pid, hw.ID, value)) BK.events.emit('homework', { id: hw.ID, value: !value });
           var msg = ui.errorText(e);
           if (e && e.status === 403) {

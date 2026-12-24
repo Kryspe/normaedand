@@ -253,16 +253,23 @@ test('a refused tick goes back, whether sent by a tap or from the queue', async 
   assert.equal(a.toasts.length, 2);
 });
 
-test('a signed-out queue waits for the user without a timer', async () => {
-  const a = app();
-  a.BK.setSetting(PENDING, { S1: true });
-  a.BK.events.emit('online');
-  a.puts[0].reject({ status: 401, authRequired: true });
+test('a tick stays when the school asks to sign in again, whether sent by a tap or from the queue', async () => {
+  const signedOut = { status: 401, authRequired: true }, a = app();
+  a.open();
+  a.boxes.list[0].tick(true);
+  a.puts[0].reject(signedOut);
+  await flush();
+  // The sheet was answered: the tick is sent once more, without opening it again.
+  assert.equal(a.puts.length, 2);
+  assert.equal(a.puts[1].opts.auto, true);
+  a.puts[1].reject(signedOut);
   await flush();
   assert.deepEqual(a.pending, { S1: true });
-  assert.equal(a.timers.filter(x => x.fn).length, 0);
+  assert.equal(a.boxes.list[0].input.checked, true);
+  assert.equal(a.toasts.length, 0);
+  assert.equal(a.timers.filter(x => x.fn).length, 1);
   a.BK.events.emit('resume');
-  a.puts[1].reject({ offline: true });
+  a.puts[2].reject({ offline: true });
   await flush();
   assert.equal(a.timers.filter(x => x.fn).length, 1);
   a.BK.events.emit('pause');

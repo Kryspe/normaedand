@@ -820,6 +820,52 @@ test('a waiting message deleted while another is sending is not sent', async () 
   assert.equal(waitingIn(settings).length, 0);
 });
 
+test('a message taken back for editing is not sent meanwhile, and waits again if the draft cannot be saved', async () => {
+  for (const ok of [true, false]) {
+    const { BK, settings, writes, navigator, connected } = app();
+    const rows = [], opened = [], save = BK.setSetting;
+    navigator.onLine = false;
+    await BK.komens.post(letter);
+    BK.ui.sheet = () => ({ close: noop });
+    BK.ui.row = o => { rows.push(o); return {}; };
+    BK.go = hash => opened.push(hash);
+    let saved;
+    BK.setSetting = (key, value) => { save(key, value); return key.startsWith('komens.draft') ? new Promise(done => { saved = done; }) : Promise.resolve(true); };
+    BK.komens.waitingRows();
+    rows[0].onClick();
+    rows.find(o => o.title === 'Upravit').onClick();
+    navigator.onLine = true;
+    await connected();
+    assert.equal(writes.length, 0);
+    saved({ ok });
+    await tick();
+    assert.deepEqual([opened.length, waitingIn(settings).length, Object.keys(settings['komens.draft.a']).length], ok ? [1, 0, 1] : [0, 1, 0]);
+  }
+});
+
+test('a menu opened before a send that got no answer can no longer send or edit the message as if nothing happened', async () => {
+  for (const label of ['Odeslat teď', 'Upravit']) {
+    const { BK, settings, navigator, connected } = app();
+    const rows = [];
+    let posts = 0;
+    navigator.onLine = false;
+    await BK.komens.post(letter);
+    BK.ui.sheet = () => ({ close: noop });
+    BK.ui.row = o => { rows.push(o); return {}; };
+    BK.go = noop;
+    BK.komens.waitingRows();
+    rows[0].onClick();
+    navigator.onLine = true;
+    BK.api.post = async () => { posts++; throw network('timeout'); };
+    await connected();
+    rows.find(o => o.title === label).onClick();
+    await tick();
+    assert.equal(posts, 1);
+    assert.equal(waitingIn(settings)[0].problem, 'unknown');
+    assert.equal(settings['komens.draft.a'], undefined);
+  }
+});
+
 test('switching to another account and back during a send never overwrites the messages still waiting', async () => {
   for (const outcome of ['fails', 'arrives']) {
     const { BK, settings, navigator, connected } = app();
@@ -863,6 +909,34 @@ test('a message held back by a dead route is retried by one timer that pausing s
   navigator.onLine = false;
   await BK.komens.post(letter);
   assert.equal(timers.size, 0);
+});
+
+test('a message waiting behind a sign-in or behind the other account goes out without another visit', async () => {
+  const { BK, settings, timers, emit, navigator, connected } = app();
+  BK.updateBadges = noop;
+  navigator.onLine = false;
+  await BK.komens.post(letter);
+  navigator.onLine = true;
+  const sent = [];
+  let settle;
+  BK.api.post = (path, body, opts) => { sent.push(opts.pid); return new Promise((resolve, reject) => { settle = { resolve, reject }; }); };
+  await connected();
+  settle.reject(Object.assign(new Error('authRequired'), { status: 401, authRequired: true }));
+  await tick();
+  assert.equal(waitingIn(settings)[0].problem, undefined);
+  assert.equal(timers.size, 1);
+  const [again] = timers.values();
+  again();
+  await tick();
+  settings['komens.outbox.b'] = [{ id: 'b1', payload: letter, state: {} }];
+  BK.profile = BK.profiles[1];
+  BK.session++;
+  await connected();
+  assert.deepEqual(sent, ['a', 'a']);
+  settle.reject(new Error('profile_changed'));
+  await tick();
+  assert.deepEqual(sent, ['a', 'a', 'b']);
+  assert.equal(waitingIn(settings)[0].problem, 'unknown');
 });
 
 test('a doubtful message is cleared only by the same letter to the same people in Sent, and never resent', async () => {
@@ -988,19 +1062,22 @@ test('queued flags: a refusal or an unanswered confirmation ends, a lost connect
   assert.deepEqual(await after('confirm', network('timeout')), [1, undefined, 1]);
   assert.deepEqual(await after('read', network('timeout')), [1, 'read', 0]);
   assert.deepEqual(await after('confirm', network('unreachable: dns')), [1, 'confirm', 0]);
+  a.timers.clear();
   assert.deepEqual(await after('confirm', signedOut), [1, 'confirm', 0]);
+  assert.equal(a.timers.size, 1);
   a.settings.komensFlagsa = { 5: 'read', 6: 'confirm' };
-  a.settings.komensFlagsb = { 5: 'confirm' };
+  a.settings.komensFlagsb = { 7: 'confirm' };
   a.puts.length = 0;
   let finish;
-  a.BK.api.put = (path, body, opts) => { a.puts.push(opts.pid); return new Promise(done => { finish = done; }); };
+  a.BK.api.put = (path, body, opts) => { a.puts.push([opts.pid, path.split('/').at(-2)]); return new Promise(done => { finish = done; }); };
   await a.connected();
   a.BK.profile = a.BK.profiles[1];
   a.BK.session++;
   finish({});
   await tick();
-  assert.deepEqual(a.puts, ['a']);
-  assert.deepEqual(a.settings.komensFlagsb, { 5: 'confirm' });
+  // The rest of a's flags stay behind; b's own flag no longer waits for another event.
+  assert.deepEqual(a.puts, [['a', '5'], ['b', '7']]);
+  assert.deepEqual(a.settings.komensFlagsb, { 7: 'confirm' });
 });
 
 test('unfinished messages are listed and lead back to the form that wrote them', async () => {
@@ -1058,6 +1135,52 @@ test('a message cut off while sending says it may have arrived; one sent after l
     BK.ui.row = o => { rows.push(o); return {}; };
     await render('#/komens');
     assert.ok(rows.some(o => o.title === 'Trip' && /Možná už dorazila/.test(o.meta)));
+  }
+});
+
+test('a message that may have arrived keeps saying so when it is edited or refused later', async () => {
+  const { BK, settings, render, controls, type, click, context } = composeApp();
+  settings['mod.undoSend'] = false;
+  BK.go = noop;
+  const drafts = () => Object.values(settings['komens.draft.a'] || {});
+  const rows = [];
+  async function choose(...labels) {
+    BK.ui.sheet = () => ({ close: noop });
+    BK.ui.row = o => { rows.push(o); return {}; };
+    for (const label of labels) {
+      rows.length = 0;
+      BK.komens.waitingRows();
+      rows[0].onClick();
+      rows.find(o => o.title === label).onClick();
+      await tick();
+    }
+  }
+  const errors = [network('timeout'), Object.assign(new Error('authRequired'), { status: 401, authRequired: true })];
+  BK.api.post = async () => { throw errors.shift(); };
+  BK.ui.confirmWrite = o => o.run().catch(() => null);
+  await render('#/komens/nova');
+  controls.get('Titulek').onInput('Trip');
+  type('body');
+  for (const left of [1, 0]) {
+    click('Odeslat');
+    await tick();
+    assert.equal(errors.length, left);
+    assert.equal(drafts()[0].doubt, true);
+  }
+  // Sent again offline it only waits, but the first attempt may still have arrived.
+  context.navigator.onLine = false;
+  click('Odeslat');
+  await tick();
+  assert.deepEqual([drafts().length, waitingIn(settings)[0].problem], [0, undefined]);
+  await choose('Upravit');
+  assert.equal(drafts()[0].doubt, true);
+  for (const [problem, doubt, ...labels] of [['unknown', true, 'Upravit'], [undefined, false, 'Upravit'],
+    ['unknown', true, 'Odeslat znovu', 'Upravit'], ['refused', false, 'Odeslat znovu', 'Upravit']]) {
+    settings['komens.draft.a'] = {};
+    settings['komens.outbox.a'] = [{ id: 'o1', problem, payload: letter, state: {} }];
+    await choose(...labels);
+    assert.equal(waitingIn(settings).length, 0);
+    assert.equal(drafts()[0].doubt, doubt);
   }
 });
 
