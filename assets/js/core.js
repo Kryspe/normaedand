@@ -850,10 +850,13 @@
     });
   }
 
+  // Ukrainian and Vietnamese dates get much longer with a written month
+  function monthStyle() { return lang() === 'en' ? 'short' : 'numeric'; }
+
   function fmtDate(v, withYear) {
     var d = parseDay(v);
     if (!d) return '';
-    if (lang() !== 'cs') return intl(d, withYear === false ? { day: 'numeric', month: 'numeric' } : { day: 'numeric', month: 'numeric', year: 'numeric' });
+    if (lang() !== 'cs') return intl(d, withYear === false ? { day: 'numeric', month: monthStyle() } : { day: 'numeric', month: monthStyle(), year: 'numeric' });
     var s = d.getDate() + '. ' + (d.getMonth() + 1) + '.';
     return withYear === false ? s : s + ' ' + d.getFullYear();
   }
@@ -861,7 +864,7 @@
   function fmtDay(v) {
     var d = parseDay(v);
     if (!d) return '';
-    if (lang() !== 'cs') return intl(d, { weekday: 'short', day: 'numeric', month: 'numeric' });
+    if (lang() !== 'cs') return intl(d, { weekday: 'short', day: 'numeric', month: monthStyle() });
     return DAY_CS[d.getDay()] + ' ' + d.getDate() + '. ' + (d.getMonth() + 1) + '.';
   }
 
@@ -899,6 +902,7 @@
   function fmtDateTime(v) {
     var d = parseInstant(v);
     if (!d) return '';
+    if (lang() !== 'cs') return fmtDate(d) + ' ' + fmtTime(d);
     return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() + ' | ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
