@@ -78,7 +78,6 @@
     dockModules().forEach(function (m) {
       var glyph = apple && glyphs[m.id] || (m.id === 'marks' ? 'clipboard-check' : m.icon);
       var label = m.id === 'timetable' ? 'Týden' : m.label;
-      if (m.id === 'marks') label = 'Známky';
       if (m.id === 'classbook') label = 'Třída';
       links.push([dockRoute(m), label, glyph]);
     });
@@ -137,7 +136,7 @@
         var rest = mods.filter(function (m) { return !study.includes(m.id); });
         function rows(list) {
           return ui.list(list.map(function (m) {
-            return ui.row({ href: m.route, title: t(m.id === 'marks' ? 'Známky' : m.label), icon: m.icon, badge: BK.badges[m.badge] });
+            return ui.row({ href: m.route, title: t(m.label), icon: m.icon, badge: BK.badges[m.badge] });
           }));
         }
         function group(label, list) { if (list.length) el.append(ui.section(label), rows(list)); }

@@ -156,18 +156,6 @@
     return h('div', { class: 'mk-note' + (cls ? ' ' + cls : '') }, BK.ui.icon(iconName, 20), h('span', null, text));
   }
 
-  function hasUser(el) {
-    if (BK.user.data) return true;
-    el.appendChild(BK.ui.skeleton('list'));
-    var token = BK.router.token();
-    var on = function () {
-      BK.events.off('user', on);
-      if (BK.router.token() === token) BK.router.refresh();
-    };
-    BK.events.on('user', on);
-    return false;
-  }
-
   function noAccess(el) {
     el.appendChild(BK.ui.empty('lock', t('Nemáte oprávnění k provedení této akce')));
   }
@@ -1371,7 +1359,7 @@
     nav: 'marking',
     cls: 'marking',
     render: function (el, params, query) {
-      if (!hasUser(el)) return;
+      if (!BK.user.data) return BK.ui.waitForUser(el);
       if (!BK.user.hasModule('Marking')) {
         noAccess(el);
         return;

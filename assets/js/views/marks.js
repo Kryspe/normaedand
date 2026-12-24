@@ -89,7 +89,6 @@
     "Podepsáno {date}": { en: "Signed {date}", uk: "Підписано {date}", vi: "Đã ký {date}" },
     "Jen nepodepsané známky": { en: "Unsigned marks only", uk: "Лише непідписані оцінки", vi: "Chỉ điểm chưa ký" },
     "Nepodepsané známky": { en: "Unsigned marks", uk: "Непідписані оцінки", vi: "Điểm chưa ký" },
-    "Offline": { en: "Offline", uk: "Офлайн", vi: "Ngoại tuyến" },
     "Nové známky": { en: "New marks", uk: "Нові оцінки", vi: "Điểm mới" },
     "Známky bez spoilerů": { en: "Grade spoilers", uk: "Оцінки без спойлерів", vi: "Ẩn điểm mới" },
     "Odhalit známku": { en: "Reveal mark", uk: "Показати оцінку", vi: "Hiện điểm" },

@@ -335,7 +335,6 @@ html[data-ui="modern"] .home-grid .list { margin: 12px 0 0; background: var(--bg
 .db-finish .db-lesson::before { content: none; }
 .db-row.off b { text-decoration: line-through; color: var(--label-2); }
 .db-heading { min-height: 36px; margin: 18px 0 2px; }
-.db-heading a:active, .db-rest > summary:active { opacity: .6; }
 .db-heading h3 { font-size: calc(22px * var(--fs)); font-weight: 680; letter-spacing: -.022em; }
 .db-update { display: grid; grid-template-columns: auto minmax(0, 1fr) fit-content(44%) auto; align-items: center; min-height: 54px; column-gap: 10px; padding-block: 9px; color: var(--text); overflow-wrap: anywhere; }
 button.db-update { width: 100%; }

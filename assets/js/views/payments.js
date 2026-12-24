@@ -133,16 +133,7 @@
   function page(family, rights, fn) {
     return function (el, params, query) {
       refreshAction();
-      if (!BK.user.data) {
-        el.appendChild(BK.ui.skeleton('lines'));
-        var token = BK.router.token();
-        var on = function () {
-          BK.events.off('user', on);
-          if (token === BK.router.token()) BK.router.refresh();
-        };
-        BK.events.on('user', on);
-        return function () { BK.events.off('user', on); };
-      }
+      if (!BK.user.data) return BK.ui.waitForUser(el);
       if (!access(el, family, rights)) return;
       return fn(el, params || {}, query || {});
     };
