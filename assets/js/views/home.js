@@ -61,6 +61,12 @@
   var mounts = 0;
   // What Today last showed, so the next visit starts with the finished screen.
   var kept = {};
+  // A delivered tick is dropped once the new homework list is saved; keep that list, not the one with the finished task.
+  BK.events.on('setting', function (s) {
+    var data = kept.data, q = BK.Q.homeworks();
+    if (!data || !data.homework || !s || !String(s.key).startsWith('homework.pending.')) return;
+    BK.api.peek(q.method, q.path, q.body).then(function (saved) { if (saved && saved.data) data.homework = saved.data; });
+  });
 
   function byId(list) {
     var o = {};

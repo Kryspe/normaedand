@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const day = v => v instanceof Date ? new Date(v.getFullYear(), v.getMonth(), v.getDate()) : v ? new Date(String(v).slice(0, 10) + 'T00:00:00') : null;
 const BK = {
-  I18N_DICT: {}, route() {}, t: k => k, util: { h() {}, parseDay: day, today: () => day('2026-12-22') },
+  I18N_DICT: {}, route() {}, events: { on() {} }, t: k => k, util: { h() {}, parseDay: day, today: () => day('2026-12-22') },
   gradeHidden: (sid, m) => m.Id === 'secret', markLabel: m => m.MarkText, markSubject: s => s.Name,
   absenceThreshold: (d, s) => s.limit ?? d.limit ?? 0
 };

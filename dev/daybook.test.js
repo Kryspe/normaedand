@@ -7,7 +7,6 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const noop = () => {};
-const BK_REGULAR = 'Stálý rozvrh. Změny a volné dny nejsou známé.';
 function app(now = '2026-09-29T08:45:00', timers = {}) {
   const doc = { readyState: 'loading', addEventListener: noop, getElementById: () => null };
   const context = vm.createContext({ window: { addEventListener: noop }, document: doc, URLSearchParams, requestAnimationFrame: f => f(),
@@ -529,6 +528,7 @@ function renderDay(now, { classic = false, mods = [], hour = { Start: 535, Durat
   BK.profile.name = 'Private student';
   const node = (tag, attrs, ...children) => ({ ...attrs, tag, children, hidden: false,
     append(...items) { children.push(...items); }, appendChild(item) { children.push(item); }, contains: () => false,
+    replaceChildren(...items) { children.splice(0, children.length, ...items); },
     set textContent(value) { children.length = 0; if (value) children.push(value); } });
   const find = (el, cls) => el && (el.class === cls ? el : el.children?.flat().map(x => find(x, cls)).find(Boolean));
   BK.util.h = node;
@@ -592,8 +592,10 @@ test('a jump to the next school day says how far away it is', () => {
 
 test('without a saved week Today draws the regular one, but only for a single cycle and no answer', async () => {
   const permanent = { Hours: [{ Id: 4, Start: 535, Duration: 45 }], Subjects: [{ Id: 'M', Name: 'Matematika' }], Days: [{ DayOfWeek: 2, Atoms: [{ HourId: 4, SubjectId: 'M' }] }] };
+  let t;
   const open = async (data, err) => {
     const find = renderDay('2026-09-29T08:45:00', { setup(BK) {
+      t = BK.t;
       BK.api.peek = async (method, path) => path === BK.Q.permanent.path && data ? { data } : null;
       BK.load = (spec, render, opts) => opts.error(err, false);
     } });
@@ -601,7 +603,7 @@ test('without a saved week Today draws the regular one, but only for a single cy
     return find;
   };
   const regular = await open(permanent, { offline: true });
-  assert.equal(regular('db-note').children[0], BK_REGULAR);
+  assert.equal(regular('db-note').children[0], t('Stálý rozvrh. Změny a volné dny nejsou známé.'));
   assert.match(regular('db-next').href, /2026-09-29/);
   const cycles = await open({ ...permanent, Cycles: [{ Id: 1 }, { Id: 2 }] }, { offline: true });
   assert.equal(cycles('db-next'), undefined);
@@ -620,6 +622,25 @@ test('the next visit to Today starts with the timetable already drawn', () => {
   } });
   assert.ok(find('db-next'));
   assert.ok(find.again()('db-next'));
+});
+
+test('a task finished on Homework is gone from the first frame of Today', async () => {
+  let app;
+  const list = Finished => ({ Homeworks: [{ ID: 'h', DateEnd: '2026-09-30', Finished, Subject: { Name: 'Matematika' } }] });
+  const find = renderDay('2026-09-29T08:45:00', { setup(BK) {
+    app = BK;
+    let calls = 0;
+    BK.themes.family = () => 'daybook';
+    BK.dashboardModules = () => [{ id: 'homework' }];
+    BK.updateBadges = noop;
+    BK.komens = { waiting: () => 0 };
+    BK.load = (spec, render) => { if (++calls <= 3) render(spec.path === BK.Q.homeworks().path ? list(false) : {}); };
+    BK.api.peek = async (method, path) => path === BK.Q.homeworks().path ? { data: list(true) } : null;
+  } });
+  assert.ok(find('db-recent'));
+  app.events.emit('setting', { key: 'homework.pending.alice' });
+  await new Promise(setImmediate);
+  assert.equal(find.again()('db-recent'), undefined);
 });
 
 test('home shows lesson progress in either layout and hides the link in safe mode', () => {
