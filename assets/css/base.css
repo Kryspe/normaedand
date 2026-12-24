@@ -663,6 +663,11 @@ body:has(.hw-offline) .fresh.off { display: none; }
 
 .skel-wrap { display: flex; flex-direction: column; gap: 16px; }
 
+/* saved data usually arrives first, so a skeleton waits before it shows */
+.skel-wrap, .tt-skel, .hd-skel { animation: skel-wait .16s .15s ease-out backwards; }
+
+@keyframes skel-wait { from { opacity: 0; } }
+
 .skel-card { display: flex; flex-direction: column; gap: 10px; }
 
 .skel {

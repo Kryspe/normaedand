@@ -171,7 +171,7 @@
   }
 
   function weekStartOffset() {
-    var ws = BK.setting('timetable.weekStart', 'monday');
+    var ws = BK.setting('timetable.weekStart', 'saturday');
     return ws === 'saturday' ? 2 : ws === 'sunday' ? 1 : 0;
   }
 
@@ -566,8 +566,8 @@
   function flagEl(f) {
     if (f === 'privateNote') return h('span', { class: 'tt-flag f-note', role: 'img', 'aria-label': t('Soukromá poznámka'), title: t('Soukromá poznámka') }, ui.icon('pencil', 10));
     if (f === 'record') return h('span', { class: 'tt-flag f-record', title: t('Zápis v tříd. knize') }, ui.icon('check', 10));
-    if (f === 'homework') return h('span', { class: 'tt-flag f-homework', title: t('Úkol') }, 'U');
-    if (f === 'planned') return h('span', { class: 'tt-flag f-planned', title: t('Plánovaná klasifikace') }, 'K');
+    if (f === 'homework') return h('span', { class: 'tt-flag f-homework', title: t('Úkol') }, ui.icon('home', 10));
+    if (f === 'planned') return h('span', { class: 'tt-flag f-planned', title: t('Plánovaná klasifikace') }, ui.icon('clipboard-check', 10));
     if (f === 'assist') return h('span', { class: 'tt-flag f-assist', title: t('Asistence v hodině') }, ui.icon('users', 10));
     if (f === 'key') return h('span', { class: 'tt-flag f-key', title: t('Zamknout místnost') }, ui.icon('lock', 10));
     return null;
@@ -909,9 +909,13 @@
     var v = VARIANTS[variant] || VARIANTS.normal;
     var badge = opts.badge !== undefined ? opts.badge : v.badge;
     if (opts.ongoing) badge = document.documentElement.dataset.ui === 'modern' ? ui.icon('clock', 15) : '>';
+    var fitted = fitsWeek(); // that grid has no badges, the changed text is coloured instead
+    if (fitted) badge = '';
     return h('div', { class: 'tt-leg' },
       h('span', { class: 'tt-card mini v-' + variant + (opts.ongoing ? ' ongoing' : '') + (opts.struck ? ' struck' : '') + (opts.past ? ' past' : '') },
         h('span', { class: 'tt-subj' }, opts.subj || 'M'),
+        fitted && variant === 'roomChanged' ? h('span', { class: 'tt-room' }, '12') : null,
+        fitted && variant === 'substitution' ? h('span', { class: 'tt-tch' }, 'Nov') : null,
         badge ? h('span', { class: 'tt-badge' }, badge) : null),
       h('span', { class: 'tt-leglabel' }, t(text)));
   }
@@ -967,6 +971,35 @@
 
   function showUpcoming(l) {
     BK.go('#/mods/nextBySubject?subject=' + u.enc(l.subjectId));
+  }
+
+  function canAddTask(l, ctx) {
+    return BK.ownTasks && !ctx.perm && !ctx.cls && l.kind === 'teach' && !BK.user.isTeacher() &&
+      !(BK.profile && BK.profile.oneTime) && !BK.mod('privacy');
+  }
+
+  // The subject's first lesson after the given day, today at the earliest, from saved weeks only; '' when there is none.
+  function nextLesson(sid, after) {
+    var today = u.isoDate();
+    var monday = u.mondayOf(u.parseDay(after > today ? after : today));
+    return Promise.all([0, 7, 14].map(function (n) {
+      var q = BK.Q.timetable(u.addDays(monday, n));
+      return BK.api.peek(q.method, q.path, q.body);
+    })).then(function (weeks) {
+      var dates = [];
+      weeks.forEach(function (r) {
+        ((r && r.data && r.data.Days) || []).forEach(function (d) {
+          var iso = u.isoDate(u.parseDay(d.Date));
+          if (iso <= after || iso < today || FREE_DAYS[d.DayType]) return;
+          if ((d.Atoms || []).some(function (a) {
+            var change = a.Change || {};
+            return !STRUCK[CHANGE_VARIANT[change.ChangeType]] && !/^Released/.test(a.LessonRelease) &&
+              String((change.ChangeSubject && change.ChangeSubject.Id) || a.SubjectId) === String(sid);
+          })) dates.push(iso);
+        });
+      });
+      return dates.sort()[0] || '';
+    });
   }
 
   function customizeSubject(l, redraw) {
@@ -1158,7 +1191,21 @@
         var rn = decode(l.room.Name);
         roomText = ra && rn && ra !== rn ? ra + ' - ' + rn : (ra || rn);
       }
+      if (a.PlannedClasification && !BK.mod('privacy')) {
+        var weight = a.PlannedClasification.Weight;
+        body.push(detailBlock('Plánovaná klasifikace', [
+          h('p', { class: 'tt-dtext' }, [decode(a.PlannedClasification.Description) || t('Plánovaná klasifikace'),
+            weight != null && weight !== '' ? t('Váha: {w}', { w: weight }) : ''].filter(Boolean).join(' · ')),
+          BK.user.hasModule('Marks') ? ui.button({ label: 'Všechny známky', kind: 'tertiary', size: 's', icon: 'chevron-right', onClick: function () { s.close(); BK.go('#/znamky'); } }) : null
+        ], 'violet'));
+      }
       var teacherName = lessonTeacher(l);
+      if (teacherName && l.teacher && a.TeacherId && (ctx.cls || !BK.user.isTeacher()) && BK.komens && BK.komens.canWrite()) {
+        teacherName = h('button', { type: 'button', class: 'tt-write', title: t('Napsat zprávu'), onclick: function () {
+          s.close();
+          BK.komens.quickMessage({ code: a.TeacherId, name: decode(l.teacher.Name || l.teacher.Abbrev) });
+        } }, h('span', null, teacherName), ui.icon('send', 18));
+      }
       var rows = [
         kvRow('Místnost', roomText),
         kvRow('Skupina', l.groupNames.join(', ')),
@@ -1179,12 +1226,6 @@
           return h('div', { class: 'tt-arow' }, ui.icon('user', 18), h('span', null, x.name || t('Asistent')),
             ui.tag(x.present ? 'Přítomen' : 'Nepřítomen', x.present ? '--ok' : '--text-3'));
         }))));
-      }
-      if (a.PlannedClasification && !BK.mod('privacy')) {
-        body.push(detailBlock('Plánovaná klasifikace', [
-          h('p', { class: 'tt-dtext' }, decode(a.PlannedClasification.Description) || t('Plánovaná klasifikace')),
-          BK.user.hasModule('Marks') ? ui.button({ label: 'Přejít na klasifikaci', kind: 'tertiary', size: 's', icon: 'chevron-right', onClick: function () { s.close(); BK.go('#/znamky'); } }) : null
-        ], 'violet'));
       }
       var hwIds = (a.HomeworkIds || []).slice();
       var hws = [];
@@ -1224,6 +1265,15 @@
           actions.push(ui.button({ label: 'Další termíny', kind: 'tertiary', icon: 'calendar', onClick: function () {
             s.close();
             showUpcoming(l);
+          } }));
+        }
+        if (canAddTask(l, ctx)) {
+          actions.push(ui.button({ label: 'Přidat úkol nebo písemku', kind: 'tertiary', size: 's', icon: 'plus', onClick: function () {
+            nextLesson(l.subjectId, l.day.iso).then(function (date) {
+              if (s.closed) return;
+              s.close();
+              BK.ownTasks.edit({ sid: l.subjectId, subject: decode(l.subject.Name || l.subject.Abbrev), date: date, kind: 'hw' });
+            });
           } }));
         }
         actions.push(ui.button({ label: 'Přezdívka a barva', kind: 'tertiary', size: 's', icon: 'palette', onClick: function () {
@@ -1286,7 +1336,7 @@
     });
     var ws = ui.select({
       label: 'Zobrazit rozvrh na další týden od:',
-      value: BK.setting('timetable.weekStart', 'monday'),
+      value: BK.setting('timetable.weekStart', 'saturday'),
       options: WEEK_STARTS,
       onChange: function (v) { BK.setSetting('timetable.weekStart', v); onChange('weekStart'); }
     });
@@ -1439,12 +1489,18 @@
       el.appendChild(bar);
     }
 
-    var tabs = ui.tabs({ items: TABS, value: state.tab, swipe: el, onChange: function (id) {
+    var tabs = ui.tabs({ items: TABS, value: state.tab, panel: el, onChange: function (id) {
       state.tab = id;
       state.day = state.highlight = null;
       load();
     } });
     ui.setTabs(tabs.el);
+    ui.swipe(el, function (dir) {
+      // A week that fits the screen turns like a page. Elsewhere the grid scrolls sideways and a swipe beside it changes the tab.
+      if (fitsWeek() && state.tab !== 'perm') return selectDate(u.addDays(selectedDate(), dir * 7));
+      var tab = tabs.el.children[TABS.findIndex(function (x) { return x.id === state.tab; }) + dir];
+      if (tab) tab.click();
+    });
 
     function setActions() {
       ui.setActions([
@@ -1536,7 +1592,12 @@
       return u.fmtDate(a, false) + ' - ' + u.fmtDate(b, true);
     }
 
-    function selectDate(date) {
+    function selectedDate() {
+      var date = state.day ? u.parseDay(state.day) : u.today();
+      return u.sameDay(u.mondayOf(date), weekMonday()) ? date : weekMonday();
+    }
+
+    function selectDate(date, mark) {
       var mon = u.mondayOf(date);
       var previous = weekMonday();
       var sameWeek = u.sameDay(mon, previous);
@@ -1546,7 +1607,8 @@
       tabs.set(state.tab);
       state.calMonday = mon;
       state.calDefault = false;
-      state.day = state.highlight = u.isoDate(date);
+      state.day = u.isoDate(date);
+      state.highlight = mark ? state.day : null;
       if (window.scrollY) window.scrollTo(0, 0);
       if (state.day !== query.date) pendingHour = null;
       if (sameWeek && last.model) draw(last.model, motion);
@@ -1560,12 +1622,11 @@
       if (state.tab === 'cal' || (modern && state.tab !== 'perm')) {
         week.classList.add('cal');
         var mon = weekMonday();
-        var selected = state.day ? u.parseDay(state.day) : u.today();
-        if (!u.sameDay(u.mondayOf(selected), mon)) selected = mon;
+        var selected = selectedDate();
         var label = (model && weekRange(model)) || u.fmtDate(mon, false) + ' - ' + u.fmtDate(u.addDays(mon, 6), true);
         var picker = h('input', { type: 'date', class: 'tt-datein', tabindex: '-1', 'aria-label': t('Vyberte datum'), value: u.isoDate(selected) });
         picker.addEventListener('change', function () {
-          if (picker.value) selectDate(u.parseDay(picker.value));
+          if (picker.value) selectDate(u.parseDay(picker.value), true);
         });
         var cycle = model && model.cycleName;
         var pickBtn = h('button', { type: 'button', class: 'tt-calbtn',
@@ -1763,6 +1824,7 @@
       last.model = model;
       if (state.view === 'day') state.day = pickDay(model);
       drawWeek(model);
+      var regular = last.data.regular ? h('p', { class: 'tt-regular' }, t('Stálý rozvrh. Změny a volné dny nejsou známé.')) : null;
       var keep = body.querySelector('.tt-scroll');
       var oldStrip = body.querySelector('.tt-strip');
       var stripLeft = oldStrip && oldStrip.scrollLeft;
@@ -1803,6 +1865,7 @@
           if (model.days[i]) selectDay(model.days[i].iso);
           else if (modern && !perm) selectDate(u.addDays(model.days[dir > 0 ? 0 : model.days.length - 1].date, dir * 7));
         });
+        if (regular) body.appendChild(regular);
         body.appendChild(dayWrap);
         var active = strip.querySelector('.on');
         if (oldStrip && !motion) strip.scrollLeft = stripLeft;
@@ -1814,6 +1877,7 @@
         }
         return;
       }
+      if (regular) body.appendChild(regular);
       if (clock && !perm) body.appendChild(clock);
       var fitted = fitsWeek();
       var grid = renderGrid(model, { perm: perm, modern: modern, fit: fitted, lessonClick: lessonClick, onDay: modern ? function (iso) {
@@ -1831,7 +1895,7 @@
       var size = fitted ? 1 : zoom; // a saved zoom would push the fitted week off screen
       grid.style.setProperty('--z', size.toFixed(3));
       if (size > 1.3 || window.innerWidth >= 600) grid.classList.add('roomy');
-      var scroll = h('div', { class: 'tt-scroll no-swipe' + (BK.ios ? ' no-ptr' : '') }, grid);
+      var scroll = h('div', { class: 'tt-scroll' + (fitted && !perm ? '' : ' no-swipe') + (BK.ios ? ' no-ptr' : '') }, grid);
       body.appendChild(h('div', { class: 'tt-frame' + motion }, scroll));
       if (!fitted) attachZoom(scroll, grid);
       fit();
@@ -1951,9 +2015,24 @@
       var had = !!last.data;
       BK.events.emit('freshness', { error: err, loading: false, stale: had });
       if (had) {
-        if (!err.bridge && !err.authRequired) ui.toast(ui.errorText(err));
+        if (!err.bridge && !(err.offline && last.data.regular) && !err.authRequired) ui.toast(ui.errorText(err));
         return;
       }
+      if (err.offline && !state.cls && state.tab !== 'perm') {
+        var q = BK.Q.permanent;
+        return BK.api.peek(q.method, q.path, q.body).then(function (p) {
+          if (my !== gen) return;
+          last.data = p && BK.regularWeek(p.data, weekMonday());
+          if (!last.data) return showError(err, p && ((p.data || {}).Cycles || []).length > 1);
+          draw(null, cur.motion);
+          cur.motion = '';
+          openLinked(true);
+        });
+      }
+      showError(err);
+    }
+
+    function showError(err, permanent) {
       body.textContent = '';
       if (state.cls && err && (err.status === 404 || err.status === 400)) {
         body.appendChild(h('div', { class: 'tt-missing' },
@@ -1967,7 +2046,9 @@
           } })));
         return;
       }
-      body.appendChild(err && err.offline && navigator.onLine === false ? ui.offlineState(function () { load(); }) : ui.errorState(err, function () { load(); }));
+      var box = err && err.offline && navigator.onLine === false ? ui.offlineState(function () { load(); }) : ui.errorState(err, function () { load(); });
+      if (permanent) box.appendChild(ui.button({ label: 'Otevřít stálý rozvrh', kind: 'tertiary', onClick: function () { BK.go('#/rozvrh?tab=perm'); } }));
+      body.appendChild(box);
     }
 
     function apply(r, my) {
@@ -2011,16 +2092,19 @@
       last.data = null;
       last.model = null;
       drawWeek(null);
-      body.textContent = '';
-      body.appendChild(h('div', { class: 'tt-skel', 'aria-busy': 'true', 'aria-label': t('Načítám') },
-        h('span', { class: 'skel line w60' }), h('span', { class: 'skel tt-skelgrid' })));
+      body.inert = true; // the old week stays visible until the saved copy is read, but its lessons are gone
       var sp = cur.spec;
       return BK.api.peek(sp.method, sp.path, sp.body).then(function (p) {
         if (my !== gen) return;
+        body.inert = false;
+        body.textContent = '';
         if (p) {
           apply(p, my);
           openLinked(false);
           BK.events.emit('freshness', { ts: p.ts, loading: true });
+        } else {
+          body.appendChild(h('div', { class: 'tt-skel', 'aria-busy': 'true', 'aria-label': t('Načítám') },
+            h('span', { class: 'skel line w60' }), h('span', { class: 'skel tt-skelgrid' })));
         }
         return fetchNow(my, false);
       });

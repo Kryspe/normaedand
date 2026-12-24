@@ -146,6 +146,23 @@ test('a custom-only gallery can import without reintroducing a built-in style', 
   assert.ok(t.listPresets().every(p => p.custom));
 });
 
+test('the old Monday week start is dropped once for every account, other choices and a later Monday stay', () => {
+  const week = id => ({ timetable: { weekStart: id } });
+  const a = app({ 'timetable.weekStart': 'monday', 'personal.pid': 'a',
+    personal: { a: week('monday'), b: week('monday'), c: week('sunday') } });
+  const { BK } = a;
+  const start = () => { BK.user = {}; BK.router.current = () => null; BK.events.emit('user', null); };
+  start();
+  assert.equal(BK.settings['timetable.weekStart'], 'saturday');
+  assert.equal(BK.settings.personal.a.timetable.weekStart, 'saturday');
+  assert.equal(BK.settings.personal.b.timetable.weekStart, undefined);
+  assert.equal(BK.settings.personal.c.timetable.weekStart, 'sunday');
+  BK.setSetting('timetable.weekStart', 'monday');
+  start();
+  assert.equal(BK.settings['timetable.weekStart'], 'monday');
+  assert.equal(BK.settings.personal.a.timetable.weekStart, 'monday');
+});
+
 test('font selection requires decoder success, survives safe mode and removal restores the stock face', async () => {
   const a = app();
   a.open('fontSwitcher');

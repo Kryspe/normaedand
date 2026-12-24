@@ -133,6 +133,8 @@
 .tt-countdown:empty { display: none; }
 .tt-dayhead .tt-countdown { padding: 0; font-size: calc(14px * var(--fs)); }
 
+.tt-regular { margin: 0 var(--gutter) 6px; font-size: calc(14px * var(--fs)); line-height: 1.35; color: var(--text-2); }
+
 .tt-skel { display: flex; flex-direction: column; gap: 12px; padding: 0 var(--gutter); }
 .tt-skelgrid { display: block; height: max(380px, calc(100dvh - 260px - var(--inset-bottom))); border-radius: var(--radius-m); }
 
@@ -343,6 +345,8 @@
 .tt-tch .teacher-alias { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-tch .teacher-photo { width: 1.15em; height: 1.15em; margin-inline-end: .2em; }
 .tt-kv .teacher-photo { width: 2em; height: 2em; }
+.tt-write { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-block: -12px; padding: 0; text-align: inherit; color: var(--accent); font: inherit; }
+.tt-write .ic { flex: none; }
 .tt-card.colored :is(.tt-top, .tt-bot) { color: var(--text); }
 
 .tt-subj {
@@ -678,7 +682,7 @@
 
 .tt-kv { margin-bottom: 4px; }
 .tt-kv .kv { flex-wrap: wrap; gap: 4px 12px; }
-.tt-kv .kv .k { width: auto; flex: 0 1 calc(96px * var(--fs)); }
+.tt-kv .kv .k { width: auto; flex: 0 1 calc(104px * var(--fs)); }
 .tt-kv .kv .v { flex: 1 1 calc(148px * var(--fs)); }
 .tt-kv .tt-wide .k { flex-basis: 100%; }
 .tt-kv .tt-wide .v { white-space: pre-wrap; }
@@ -1217,4 +1221,5 @@ html.ios[data-ui="modern"] .tt-frame { container: week / inline-size; }
 [data-ui="modern"] .tt-leglabel { font-size: calc(17px * var(--fs)); color: var(--text); }
 [data-ui="modern"] .tt-leg .tt-card.mini { height: 32px; flex-direction: row; align-items: center; gap: 4px; }
 [data-ui="modern"] .tt-leg .tt-card.struck .tt-subj { color: inherit; }
+[data-ui="modern"] .tt-leg .tt-card :is(.tt-room, .tt-tch) { flex: none; margin: 0; font-size: 13px; }
 [data-ui="modern"] .tt-legsep { background: var(--fill-2); height: 6px; margin: 10px 0; }

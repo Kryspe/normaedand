@@ -402,7 +402,7 @@ html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .tt-grid .tt-card.v-normal:not(.colored, .ongoing) { background: var(--surface); color: var(--text); }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) :is(.tt-grid, .tt-leg) .tt-card.ongoing { background: var(--ongoing-soft); color: var(--ongoing); box-shadow: inset 0 0 0 2px var(--ongoing); }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .tt-dh.today .tt-dd, html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .tt-sday.today.on .tt-sdd { background: var(--accent); color: var(--accent-text); }
-html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) :is(.tt-dh, .tt-sday).today :is(.tt-dn, .tt-sdn) { color: var(--accent); }
+html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) :is(.tt-dh, .tt-sday).today :is(.tt-dn, .tt-sdn, .tt-sdd) { color: var(--accent); }
 
 /* The blue editions group messages and grades on a solid surface. */
 html[data-ui="modern"]:is([data-family="steel"], [data-family="baka"]) .zn-records, html[data-ui="modern"]:is([data-family="steel"], [data-family="baka"]) .k-cards:has(.k-card) { margin-inline: var(--gutter); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); }
@@ -626,7 +626,7 @@ html[data-ui="modern"][data-family="daybook"] .db-update { border: 0; min-height
 /* Minimal week: the class picker and legend sit under the grid, which gets the space. */
 html[data-ui="modern"][data-family="daybook"] .view > .tt-week { padding-block: 2px; }
 .tt-foot { margin-top: 4px; }
-.tt-grid.tt-fit { --lead: calc(40px * max(1, var(--fs))); grid-template-columns: var(--lead) repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; width: 100%; min-width: 0; }
+.tt-grid.tt-fit { --lead: calc(40px * min(1.2, max(1, var(--fs)))); grid-template-columns: var(--lead) repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; width: 100%; min-width: 0; }
 .tt-fit .tt-track, .tt-fit.flexi .tt-track { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--n), var(--col)); min-height: 0; border: 0; padding: 0; }
 .tt-fit.flexi .tt-track { grid-template-rows: calc(var(--col) * var(--n)); }
 .tt-scroll:has(> .tt-fit) { max-height: none; overflow: visible; touch-action: auto; }
@@ -634,6 +634,10 @@ html[data-ui="modern"][data-family="daybook"] .view > .tt-week { padding-block: 
 html[data-ui="modern"][data-family="daybook"] .tt-frame:has(.tt-fit) { border: 0; margin-inline: 8px; }
 html[data-ui="modern"] .tt-fit :is(.tt-corner, .tt-dh, .tt-headtrack) { position: static; min-height: 0; border: 0; background: none; }
 html[data-ui="modern"] .tt-fit .tt-dh { flex-direction: row; gap: 4px; padding: 4px 0 8px; }
+@media (min-height: 701px) { /* smaller iPhones need the height for the last lesson */
+  html[data-ui="modern"] .tt-fit .tt-dh { padding: 13px 0; }
+  .tt-week.cal + .tt-body > .tt-frame:first-child:has(.tt-fit) { margin-top: -14px; } /* the taller header uses the gap above it, not the rows */
+}
 html[data-ui="modern"] .tt-fit :is(.tt-dn, .tt-dd) { min-width: 0; min-height: 0; padding: 0; background: none; font-size: min(14px * var(--fs), 3.9vw); white-space: nowrap; }
 html[data-ui="modern"] .tt-fit .tt-dd { font-weight: 650; }
 html[data-ui="modern"] .tt-fit .tt-dh.today :is(.tt-dn, .tt-dd) { color: var(--accent); background: none; }
@@ -645,11 +649,14 @@ html[data-ui="modern"] .tt-fit .tt-cell.stack { flex-direction: row; gap: 2px; }
 html[data-ui="modern"] .tt-fit .tt-cell.empty { background: none; }
 html[data-ui="modern"] .tt-fit .tt-card { flex: 1 1 0; min-height: 0; height: 100%; gap: 0; padding: 4px 5px; border-radius: 5px; overflow: hidden; }
 html[data-ui="modern"] .tt-fit .tt-card.v-normal:not(.colored, .ongoing) { background: var(--surface-2); }
-html[data-ui="modern"] .tt-fit .tt-card :is(.tt-subj, .tt-top .tt-room) { font-size: clamp(11px, 27cqw, 15px * var(--fs)); line-height: 1.15; white-space: nowrap; }
-html[data-ui="modern"] .tt-fit .tt-card :is(.tt-top, .tt-mid, .tt-bot) { flex-wrap: nowrap; gap: 2px; font-size: clamp(9.5px, 21cqw, 11.5px * var(--fs)); line-height: 1.2; }
+html[data-ui="modern"] .tt-fit .tt-card :is(.tt-subj, .tt-top .tt-room) { font-size: clamp(11px, 34cqw, 15px * var(--fs)); line-height: 1.15; white-space: nowrap; }
+html[data-ui="modern"] .tt-fit .tt-card .tt-subj:is(.fit5, .fit6) { font-size: clamp(11px, 27cqw, 15px * var(--fs)); }
+html[data-ui="modern"] .tt-fit .tt-card :is(.tt-top, .tt-mid, .tt-bot) { flex-wrap: nowrap; gap: 2px; font-size: clamp(9.5px, 26cqw, 11.5px * var(--fs)); line-height: 1.2; }
 html[data-ui="modern"] .tt-fit .tt-card :is(.tt-room, .tt-tch) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-ui="modern"] .tt-fit .tt-card .tt-tch { color: var(--text-3); }
 html[data-ui="modern"] .tt-fit .tt-card.ongoing .tt-tch { color: inherit; }
+html[data-ui="modern"] :is(.tt-fit, .tt-leg) .tt-card.v-roomChanged .tt-room, html[data-ui="modern"] :is(.tt-fit, .tt-leg) .tt-card.v-substitution .tt-tch { color: var(--change); font-weight: 700; }
+html[data-ui="modern"] :is(.tt-fit.tight, .tt-fit .stack) .tt-card.v-substitution .tt-subj { color: var(--change); } /* no room for the teacher there */
 .tt-fit .tt-grp, .tt-fit.tight .tt-ht + .tt-ht, .tt-fit.tight .tt-tch, .tt-fit .tt-cell.stack .tt-tch, .tt-fit .tt-badge, .tt-fit .f-record { display: none; }
 html[data-ui="modern"] .tt-fit .tt-cell.stack .tt-card { padding-inline: 2px; }
 .tt-fit .tt-flags { position: absolute; right: 3px; bottom: 3px; }

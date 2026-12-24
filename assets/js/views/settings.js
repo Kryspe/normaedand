@@ -514,8 +514,8 @@
 
   function weekOf(id) {
     var v = stored(id, 'timetable', 'weekStart');
-    if (v === undefined && id === pid()) v = BK.setting(WEEK_KEY, 'monday');
-    return valid(WEEK_START, v, 'monday');
+    if (v === undefined && id === pid()) v = BK.setting(WEEK_KEY, 'saturday');
+    return valid(WEEK_START, v, 'saturday');
   }
 
   function inModule(m, path) {
@@ -561,9 +561,23 @@
     return list.filter(wired);
   }
 
+  // Monday used to be the default and was saved for every account, so a saved Monday is not a choice. Runs once.
+  function forgetOldWeekStart() {
+    if (BK.setting('personal.weekDefault', null) === 'saturday') return;
+    var all = clone(obj('personal'));
+    Object.keys(all).forEach(function (id) {
+      var saved = all[id] && all[id].timetable;
+      if (saved && saved.weekStart === 'monday') delete saved.weekStart;
+    });
+    BK.setSetting('personal', all);
+    if (BK.setting(WEEK_KEY, null) === 'monday') BK.setSetting(WEEK_KEY, 'saturday');
+    BK.setSetting('personal.weekDefault', 'saturday');
+  }
+
   function syncPersonal(data) {
     var cur = pid();
     if (!cur || BK.profile.oneTime) return;
+    forgetOldWeekStart();
     var last = BK.setting('personal.pid', null);
     if (last !== cur) {
       var alive = (BK.profiles || []).some(function (p) { return p.id === last; });
@@ -592,7 +606,7 @@
           if (m.mode !== 'mirror' || stored(cur, m.id, 'tab') !== undefined) return;
           if (BK.setting(m.key, null) !== m.def) BK.setSetting(m.key, m.def);
         });
-        if (stored(cur, 'timetable', 'weekStart') === undefined && BK.setting(WEEK_KEY, null) !== 'monday') BK.setSetting(WEEK_KEY, 'monday');
+        if (stored(cur, 'timetable', 'weekStart') === undefined && BK.setting(WEEK_KEY, null) !== 'saturday') BK.setSetting(WEEK_KEY, 'saturday');
       }
       BK.setSetting('personal.pid', cur);
     }
