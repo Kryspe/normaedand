@@ -338,7 +338,7 @@
         if (changed) BK.refresh();
         var now = BK.homeworkPending();
         if (!locked) retryLater(again || Object.keys(now).some(function (id) { return now[id] !== map[id]; }) ? 1 : 0);
-      }
+      } else flushPending(); // the account opened meanwhile had to wait
     }
   }
   BK.events.on('freshness', function (st) {

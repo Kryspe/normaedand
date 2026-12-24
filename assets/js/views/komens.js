@@ -1572,7 +1572,8 @@
       }
     } finally {
       flushingFlags = false;
-      if (sent && owner.owns()) syncUnreadBadges();
+      if (!owner.owns()) flushFlags(); // the account opened meanwhile had to wait
+      else if (sent) syncUnreadBadges();
     }
   }
 
@@ -2074,6 +2075,7 @@
         syncUnreadBadges();
       }
       if (tried) BK.events.emit('setting', { key: outboxKey(owner.pid) });
+      if (!owner.owns()) flushOutbox(); // the account opened meanwhile had to wait
     }
   }
 

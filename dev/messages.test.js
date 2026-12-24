@@ -843,6 +843,26 @@ test('switching to another account and back during a send never overwrites the m
   }
 });
 
+test('the queue of the next account goes out as soon as a hanging request of the previous one ends', async () => {
+  const { BK, settings, navigator, connected } = app();
+  BK.updateBadges = noop;
+  navigator.onLine = false;
+  await BK.komens.post(letter);
+  settings['komens.outbox.b'] = [{ ...waitingIn(settings)[0], id: 'other' }];
+  navigator.onLine = true;
+  const pids = [];
+  let end;
+  BK.api.post = (path, body, opts) => { pids.push(opts.pid); return new Promise((done, fail) => { end = fail; }); };
+  await connected();
+  BK.profile = BK.profiles[1];
+  BK.session++;
+  await connected();
+  assert.deepEqual(pids, ['a']);
+  end(new Error('profile_changed'));
+  await tick();
+  assert.deepEqual(pids, ['a', 'b']);
+});
+
 test('a message held back by a dead route is retried by one timer that pausing stops; doubtful ones never are', async () => {
   const { BK, settings, timers, emit, navigator } = app();
   const run = () => { const [fn] = timers.values(); timers.clear(); fn(); return tick(); };
@@ -997,9 +1017,11 @@ test('queued flags: a refusal or an unanswered confirmation ends, a lost connect
   await a.connected();
   a.BK.profile = a.BK.profiles[1];
   a.BK.session++;
+  await a.connected();
+  assert.deepEqual(a.puts, ['a']);
   finish({});
   await tick();
-  assert.deepEqual(a.puts, ['a']);
+  assert.deepEqual(a.puts, ['a', 'b'], 'the other account sends only its own confirmation');
   assert.deepEqual(a.settings.komensFlagsb, { 5: 'confirm' });
 });
 
