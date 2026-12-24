@@ -78,7 +78,7 @@
     'Zámek aplikace': ['App lock', 'Блокування застосунку', 'Khóa ứng dụng'],
     'Vyžádá ověření při každém otevření.': ['Asks every time you open the app.', 'Запитує під час кожного відкриття.', 'Yêu cầu mỗi khi mở ứng dụng.'],
     'Vychází z aplikace Baka od tesy.': ['Based on Baka by tesy.', 'На основі застосунку Baka від tesy.', 'Dựa trên ứng dụng Baka của tesy.'],
-    'Licence a grafika': ['Licenses and artwork', 'Ліцензії та ілюстрації', 'Giấy phép và hình ảnh'],
+    'Licence a grafika': ['Licences and artwork', 'Ліцензії та ілюстрації', 'Giấy phép và hình ảnh'],
     'Kód obsahuje barvy motivu a vlastní CSS.': ['The code contains the theme colours and custom CSS.', 'Код містить кольори теми та власний CSS.', 'Mã chứa màu chủ đề và CSS tùy chỉnh.'],
     'Bannery od Bakalářů': ['Banners from Bakaláři', 'Банери від Bakaláři', 'Biểu ngữ từ Bakaláři'],
     'Pozadí': ['Background', 'Тло', 'Nền'],

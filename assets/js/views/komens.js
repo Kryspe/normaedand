@@ -887,7 +887,7 @@
     ], folderPanel);
     mailMod('muteSenders', 'MuteSenders', 'Ztlumení odesílatelé', 'bell', true, [
       'Vypněte upozornění od vybraných odesílatelů. Zprávy zůstanou v Komens.',
-      'Silence notifications from selected senders. Their messages stay in Komens.',
+      'Silence notifications from selected senders. Their messages still arrive.',
       'Вимкніть сповіщення від вибраних відправників. Повідомлення залишаться в Komens.',
       'Tắt thông báo từ người gửi đã chọn. Tin nhắn vẫn ở trong Komens.'
     ], mutePanel);

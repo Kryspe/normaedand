@@ -13,7 +13,7 @@
       'Theo mặc định, Normædand dùng mẫu trên điện thoại để soạn nháp. Bạn có thể dùng cả 7 ngôn ngữ mà không cần AI.'
     ],
     'Odeslání přes Komens není dostupné. Návrh můžete připravit v telefonu bez odeslání.': [
-      'Sending through Komens is unavailable. You can still draft a note on this device.',
+      'Sending is not available for your account. You can still draft a note on this device.',
       'Надсилання через Komens недоступне. Ви можете підготувати чернетку на цьому пристрої.',
       'Không thể gửi qua Komens. Bạn vẫn có thể soạn bản nháp trên thiết bị này.'
     ],
@@ -415,7 +415,7 @@
 
   BK.mods.add('excuseWriter', 'komens', 'Návrhy omluvenek', [
     'Připravte omluvenku za sebe nebo své dítě. Odeslání přes Komens závisí na oprávnění od školy.',
-    'Draft an absence note for yourself or your child. Your school decides who can send it through Komens.',
+    'Draft an absence note for yourself or your child. Your school decides who can send it from the app.',
     'Підготуйте пояснювальну за себе чи свою дитину. Школа визначає, хто може надсилати її через Komens.',
     'Soạn giấy xin phép nghỉ học cho bạn hoặc con bạn. Nhà trường quyết định ai được gửi qua Komens.'
   ], render);

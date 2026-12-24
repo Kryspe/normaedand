@@ -160,7 +160,7 @@
     "Leden": {"en": "January", "uk": "Січень", "vi": "Tháng 1"},
     "Legenda": {"en": "Legend", "uk": "Легенда", "vi": "Chú giải"},
     "Legenda rozvrhu": {"en": "Timetable legend", "uk": "Легенда розкладу", "vi": "Chú giải thời khóa biểu"},
-    "Licence": {"en": "Licenses", "uk": "Ліцензії", "vi": "Giấy phép"},
+    "Licence": {"en": "Licences", "uk": "Ліцензії", "vi": "Giấy phép"},
     "Linka bezpečí: Velké trápení nebo jen menší pokec? Jsme tu pro tebe. Ozvi se nám": {"en": "Helpline: Big worries or just a small chat? We are here for you. Reach out to us.", "uk": "Helpline: Big worries or just a small chat? We are here for you. Reach out to us.", "vi": "Helpline: Big worries or just a small chat? We are here for you. Reach out to us."},
     "Listopad": {"en": "November", "uk": "Листопад", "vi": "Tháng 11"},
     "Login a heslo použijte stejné jako pro dosavadní internetovou verzi Bakalářů.": {"en": "Use your Bakaláři web login and password.", "uk": "Введіть логін і пароль від сайту Bakaláři.", "vi": "Dùng tên và mật khẩu đăng nhập trang web Bakaláři."},
