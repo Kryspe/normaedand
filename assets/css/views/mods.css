@@ -262,7 +262,8 @@ html[data-ui="modern"] .mods .mod-content .select-val {
   line-height: 1.3;
 }
 html[data-ui="modern"] .mods .mod-content :is(.mod-filters, .mod-actions, .list) > .select { border-radius: 0; }
-html[data-ui="modern"] .mods .mod-content .mod-actions > .btn {
+/* the class is doubled to win over the filled button colours in daybook.css */
+html[data-ui="modern"] .mods .mod-content .mod-actions > .btn.btn {
   position: relative;
   text-align: start;
   justify-content: flex-start;

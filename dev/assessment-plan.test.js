@@ -141,6 +141,22 @@ test('local edits recalculate shares, undo independently, and never store homewo
   assert.deepEqual(r.requests, ['hw', 'week', 'next', 'marks']);
 });
 
+test('own homework keeps its kind and subject when edited here, and finished items leave the plan', async () => {
+  const hw = { key: 'own:1', kind: 'hw', title: 'Read', sid: 'Z', subject: 'Art', date: '2026-10-02', weight: null, done: false };
+  const r = render({ entries: [hw, { ...hw, key: 'own:2', title: 'Finished', done: true }, { key: 'own:3', title: 'Old test', sid: '', date: '2026-10-04' }] });
+  await tick();
+  assert.match(r.row('Read').meta, /^Art/);
+  assert.doesNotMatch(r.root.text, /Finished/);
+  assert.match(r.root.text, /Old test/);
+  r.row('Read').onClick();
+  r.fields['Váha'].type('2');
+  r.buttons['Uložit']();
+  await tick();
+  const saved = JSON.parse(JSON.stringify(r.writes.at(-1).value));
+  assert.deepEqual(saved.find(x => x.key === 'own:1'), { ...hw, weight: 2 });
+  assert.equal(saved.find(x => x.key === 'own:2').done, true);
+});
+
 test('mismatched student data is excluded and privacy immediately clears the planner and rejects open edits', async () => {
   const r = render({ role: 'parent', hw: [homework('Mine', 'M', '2026-10-02', 3), homework('Unrelated', 'M', '2026-10-02', 2, { StudentId: 'two' })],
     marks: { StudentId: 'two', Subjects: [subject('M', [{ MarkText: '5', Weight: 1 }])] } });

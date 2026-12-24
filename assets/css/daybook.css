@@ -582,6 +582,7 @@ html[data-ui="modern"][data-family="baka"] .k-cards:has(.k-card) { border: 1px s
 .db-rest > summary::after { content: "+"; margin-left: auto; font-family: var(--font-mono); color: var(--accent); }
 .db-rest[open] > summary::after { content: "–"; }
 .db-rest > summary::-webkit-details-marker { display: none; }
+:is(.db-heading a, .db-rest > summary):active { opacity: .6; }
 .db-recent small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--fs)); color: var(--text-3); }
 .db-recent .db-update > span:first-of-type { min-width: 0; }
 .db-grade { min-width: 22px; text-align: center; font-size: calc(18px * var(--fs)); color: var(--accent); }

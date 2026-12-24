@@ -24,7 +24,8 @@ function app({ settings = enabled, android = true, role = 'student', guest = fal
     '2026-03-30': week(day('2026-03-30', { ...atom, Start: 500, Duration: 30, PlannedClasification: null })),
     homework: { Homeworks: [hw, hw] }
   };
-  const plan = [{ key: 'own:1', date: '2026-03-28', title: 'My test' }, { key: 'test:2', title: 'Not mine', date: '2026-03-28' }];
+  const plan = [{ key: 'own:1', date: '2026-03-28', title: 'My test' }, { key: 'own:2', kind: 'hw', date: '2026-03-28', title: 'Finished', done: true },
+    { key: 'test:2', title: 'Not mine', date: '2026-03-28' }];
   let draw, cleanup, token = 1, fileReady;
   const download = new Promise(resolve => { fileReady = resolve; });
   function h(tag, props, ...children) {

@@ -21,7 +21,12 @@
     'Dříve': ['Before', 'Раніше', 'Trước'],
     'Nyní': ['Now', 'Зараз', 'Hiện tại'],
     'Termín odevzdání': ['Due date', 'Термін здачі', 'Hạn nộp'],
-    'Bez zadání': ['No description', 'Без опису', 'Không có mô tả']
+    'Bez zadání': ['No description', 'Без опису', 'Không có mô tả'],
+    'Zbývá dní: {n}': ['{n} days left', 'Залишилось днів: {n}', 'Còn {n} ngày'],
+    'Moje': ['Mine', 'Моє', 'Của tôi'],
+    'Co je potřeba udělat': ['What needs doing', 'Що треба зробити', 'Việc cần làm'],
+    'Zůstane jen v tomto telefonu. Bez upozornění.': ['Stays on this phone. No reminder.', 'Лише на цьому телефоні. Без нагадування.', 'Chỉ lưu trên điện thoại này. Không nhắc nhở.'],
+    'Smazat položku?': ['Delete this item?', 'Видалити запис?', 'Xóa mục này?']
   };
   Object.keys(labels).forEach(function (key) {
     var a = labels[key];
@@ -61,11 +66,7 @@
     return end ? dayDiff(u.today(), end) : null;
   }
 
-  function dayWord(n) {
-    if (n === 1) return t('Den');
-    if (n >= 2 && n <= 4) return t('Dnů');
-    return t('Dní');
-  }
+  function dayText(d) { return u.fmtDay(d) + (d.getFullYear() === u.today().getFullYear() ? '' : ' ' + d.getFullYear()); }
 
   function tone(hw, tab, n) {
     if (tab === 'closed' || n === null) return '';
@@ -80,7 +81,8 @@
     if (tab === 'closed') return '';
     if (tab === 'after' || n < 0) return t('Po termínu');
     if (n === 0) return t('Dnes');
-    return n + ' ' + dayWord(n);
+    if (n === 1) return t('Zítra');
+    return t('Zbývá dní: {n}', { n: n });
   }
 
   function progress(hw) {
@@ -96,7 +98,7 @@
     var s = hw.Subject || {};
     var map = BK.setting('subjects', {}) || {};
     var m = map[s.Id] || {};
-    return { id: s.Id || '', name: m.nick || s.Name || s.Abbrev || t('Předmět'), color: m.color || null };
+    return { id: u.trim(s.Id), name: m.nick || s.Name || s.Abbrev || t('Předmět'), color: m.color || null };
   }
 
   function canLog() {
@@ -255,7 +257,7 @@
 
   function deniedMap() { return BK.setting('homework.toggleDenied', {}) || {}; }
 
-  // Ticks made offline. Setting a tick twice is harmless, so any network error is simply retried.
+  // Ticks the saved list does not know yet. Setting a tick twice is harmless, so any network error is simply retried.
   function pendingKey(pid) { return 'homework.pending.' + pid; }
   BK.homeworkPending = function () { return (BK.profile && BK.setting(pendingKey(BK.profile.id))) || {}; };
   function setPending(pid, id, value) {
@@ -264,40 +266,192 @@
     else map[id] = value;
     return BK.setSetting(pendingKey(pid), map);
   }
-  function putDone(pid, id, value, auto) {
-    return BK.api.put('/api/3/homeworks/' + u.enc(id) + '/student-done/' + (value ? 'true' : 'false'), '', { pid: pid, auto: auto });
+  // A newer tick may be waiting by the time an older one is answered.
+  function clearPending(pid, id, value) {
+    if (BK.homeworkPending()[id] !== value) return false;
+    setPending(pid, id);
+    return true;
   }
-  var flushing = false;
+  // What the school was told since the start: null while a request runs, then the delivered value.
+  var told = Object.create(null);
+  function tick(pid, id) { return pid + '/' + id; }
+  function putDone(pid, id, value, auto) {
+    told[tick(pid, id)] = null;
+    return BK.api.put('/api/3/homeworks/' + u.enc(id) + '/student-done/' + (value ? 'true' : 'false'), '', { pid: pid, auto: auto }).then(function (r) {
+      if (r && r.data === false) throw Object.assign(new Error(t(FAIL)), { refused: true, body: r.body });
+      told[tick(pid, id)] = value;
+    }).catch(function (e) {
+      delete told[tick(pid, id)];
+      throw e;
+    });
+  }
+  // Delivered ticks stay saved until the list that contains them has arrived and is drawn, or they would flash back as unfinished.
+  function confirmTicks(pid, sent, redraw) {
+    var session = BK.session;
+    return BK.api.fetch(BK.Q.homeworks()).then(function (r) {
+      if (session !== BK.session || r.offline || r.fromCache) return;
+      return Promise.resolve(redraw() && BK.refresh()).then(function () {
+        if (session !== BK.session) return;
+        Object.keys(sent).forEach(function (id) {
+          if (told[tick(pid, id)] === sent[id] && clearPending(pid, id, sent[id])) delete told[tick(pid, id)];
+        });
+      });
+    }).catch(function () {});
+  }
+  var retry = null;
+  function retryLater(ms) {
+    clearTimeout(retry);
+    retry = navigator.onLine !== false && !document.hidden && Object.keys(BK.homeworkPending()).length ? setTimeout(flushPending, ms || 60000) : null;
+  }
+  var flushing = false, again = false;
   async function flushPending() {
-    if (flushing || !BK.profile || navigator.onLine === false) return;
-    var pid = BK.profile.id, session = BK.session, map = BK.homeworkPending(), done = false;
+    clearTimeout(retry);
+    retry = null;
+    if (!BK.profile || navigator.onLine === false) return;
+    // the running request may be hanging on the connection that was just replaced
+    if (flushing) { again = true; return; }
+    var pid = BK.profile.id, session = BK.session, map = BK.homeworkPending(), sent = {}, changed = false, locked = false;
     flushing = true;
+    again = false;
     try {
       for (var id of Object.keys(map)) {
-        var failed = false;
+        if (told[tick(pid, id)] === null) continue;
         try {
-          var r = await putDone(pid, id, map[id], true);
-          failed = !!r && r.data === false;
+          if (told[tick(pid, id)] !== map[id]) await putDone(pid, id, map[id], true);
+          if (session !== BK.session) return;
+          sent[id] = map[id];
         } catch (e) {
-          if (session !== BK.session || !e || !(e.status >= 400 && e.status < 500) || e.authRequired) return;
-          failed = true;
+          if (session !== BK.session) return;
+          locked = !!e.authRequired;
+          // one homework the server fails on must not hold up the others
+          if (!locked && e.status >= 500) continue;
+          if (locked || !(e.refused || e.status >= 400)) break;
+          BK.ui.toast(t(FAIL));
+          changed = true;
+          if (clearPending(pid, id, map[id])) BK.events.emit('homework', { id: id, value: !map[id] });
         }
-        if (session !== BK.session) return;
-        if (failed) ui.toast(t(FAIL));
-        if (BK.homeworkPending()[id] === map[id]) await setPending(pid, id);
-        done = true;
       }
+      if (Object.keys(sent).length) await confirmTicks(pid, sent, function () { return true; });
     } finally {
       flushing = false;
-      if (done && session === BK.session) {
-        BK.refresh();
-        BK.api.fetch(BK.Q.homeworks()).then(BK.countHomework, function () {});
+      if (session === BK.session) {
+        if (changed) BK.refresh();
+        var now = BK.homeworkPending();
+        if (!locked) retryLater(again || Object.keys(now).some(function (id) { return now[id] !== map[id]; }) ? 1 : 0);
       }
     }
   }
-  BK.events.on('freshness', function (st) { if (st && st.ts && !st.loading && !st.error && !st.offline) flushPending(); });
+  BK.events.on('freshness', function (st) {
+    if (!st || st.loading) return;
+    if (st.ts && !st.error && !st.offline) flushPending();
+    else if (!retry && !(st.error && st.error.authRequired)) retryLater();
+  });
   BK.events.on('resume', flushPending);
   BK.events.on('online', flushPending);
+  BK.events.on('pause', function () {
+    clearTimeout(retry);
+    retry = null;
+  });
+
+  // Own homework and tests share the assessment planner's list, which also holds its edits of school items.
+  var OWN = 'assessmentPlan';
+  function ownAllowed() { return !!(BK.mods && BK.profile && !BK.profile.oneTime && !BK.mod('privacy')); }
+  function ownRows() {
+    var rows = BK.mods.get(OWN, []);
+    return Array.isArray(rows) ? rows : [];
+  }
+  BK.ownTasks = {
+    list: function () {
+      if (!ownAllowed()) return [];
+      return ownRows().filter(function (x) { return x && /^own:./.test(x.key); }).map(function (x) {
+        return { key: x.key, kind: x.kind === 'hw' ? 'hw' : 'test', title: u.trim(x.title), sid: x.sid || '', subject: x.subject || '',
+          date: x.date || '', weight: x.weight == null ? null : x.weight, done: x.done === true };
+      });
+    },
+    save: function (record) {
+      if (!ownAllowed()) return Promise.resolve(false);
+      var rows = ownRows(), old = rows.find(function (x) { return x && x.key === record.key; });
+      var next = Object.assign({ weight: null, done: false }, old, record);
+      return BK.mods.put(OWN, old ? rows.map(function (x) { return x === old ? next : x; }) : rows.concat(next));
+    },
+    remove: function (key) {
+      if (!ownAllowed()) return Promise.resolve(false);
+      return BK.mods.put(OWN, ownRows().filter(function (x) { return !x || x.key !== key; }));
+    },
+    edit: editOwn
+  };
+
+  function removeOwn(key) {
+    var session = BK.session;
+    return BK.ui.dialog({ title: 'Smazat položku?', actions: [{ label: 'Zrušit' }, { label: 'Smazat', kind: 'danger', value: true }] })
+      .then(function (ok) { return !!ok && session === BK.session && BK.ownTasks.remove(key); });
+  }
+
+  function editOwn(from) {
+    if (!ownAllowed()) return;
+    from = from || {};
+    var ui = BK.ui, session = BK.session, today = u.isoDate(), saving = false;
+    var key = from.key || 'own:' + Date.now();
+    var options = [{ value: '', label: 'Bez předmětu' }];
+    function addSubject(id, name) {
+      if (!u.trim(id)) return;
+      var item = options.find(function (x) { return u.trim(x.value) === u.trim(id); });
+      if (!item) options.push(item = { value: id, literal: true });
+      if (!item.name) Object.assign(item, { name: name || '', label: subjectOf({ Subject: { Id: id, Name: name } }).name });
+    }
+    addSubject(from.sid, from.subject);
+    // Only what is saved already: own tasks never ask the school for anything.
+    Promise.all([BK.Q.subjects, BK.Q.timetableThisWeek()].map(function (s) { return BK.api.peek(s.method, s.path, s.body); })).then(function (saved) {
+      saved.forEach(function (r) {
+        var list = r && r.data && r.data.Subjects;
+        if (Array.isArray(list)) list.forEach(function (x) { if (x) addSubject(x.SubjectID || x.Id, x.SubjectName || x.Name || x.SubjectAbbrev || x.Abbrev); });
+      });
+      options.sort(function (a, b) { return !a.value ? -1 : !b.value ? 1 : a.label.localeCompare(b.label, 'cs'); });
+      subject.value(subject.value());
+    });
+    var kind = ui.segmented({ items: [{ id: 'hw', label: 'Domácí úkol' }, { id: 'test', label: 'Písemka' }], value: from.kind === 'test' ? 'test' : 'hw' });
+    var text = ui.field({ label: 'Co je potřeba udělat', value: from.title || '', maxlength: 160, counter: false, onEnter: save });
+    var subject = ui.select({ label: 'Předmět', value: from.sid || '', options: options });
+    var due = ui.dateField({ label: 'Datum', value: from.date, min: from.key && from.date < today ? from.date : today });
+    function save() {
+      if (saving || sheet.closed || session !== BK.session) return;
+      var title = text.value().trim(), date = due.value();
+      if (!title) { text.setError(t('Zadejte název práce.')); text.focus(); return; }
+      if (!date || (date < u.isoDate() && !(from.key && date === from.date))) {
+        due.setError(t('Vyberte dnešní nebo pozdější datum.'));
+        due.focus();
+        return;
+      }
+      var record = { key: key, kind: kind.value(), title: title, sid: subject.value(), date: date,
+        subject: options.find(function (x) { return x.value === subject.value(); }).name || '' };
+      if (record.kind === 'test') record.done = false;
+      saving = true;
+      BK.ownTasks.save(record).then(function (ok) {
+        saving = false;
+        if (!ok || session !== BK.session) return;
+        sheet.close();
+        ui.toast(t('Uloženo'));
+      });
+    }
+    var sheet = ui.sheet({
+      title: from.key ? 'Upravit' : 'Přidat úkol nebo písemku',
+      cls: 'hw-sheet',
+      content: [kind.el, text.el, subject.el, due.el, h('p', { class: 'hw-own-note' }, t('Zůstane jen v tomto telefonu. Bez upozornění.'))],
+      actions: [
+        ui.button({ label: 'Uložit', size: 'l', block: true, onClick: save }),
+        from.key ? ui.button({ label: 'Smazat', kind: 'tertiary', onClick: function () {
+          removeOwn(from.key).then(function (ok) { if (ok) sheet.close(); });
+        } }) : null
+      ].filter(Boolean)
+    });
+    if (!from.key) text.focus();
+  }
+
+  function ownItems() {
+    return BK.ownTasks.list().filter(function (x) { return x.kind === 'hw'; }).map(function (x) {
+      return { ID: x.key, own: x, Content: x.title, Subject: { Id: x.sid, Name: x.subject || t('Domácí úkol') }, DateEnd: x.date, Finished: x.done, Attachments: [] };
+    });
+  }
 
   function canToggle() {
     if (BK.user.isTeacher() || lastState.denied) return false;
@@ -368,10 +522,12 @@
       var state = lastState;
       var entry = BK.router.current ? BK.router.current().state : {};
       entry.tab = state.tab = entry.tab || state.tab;
-      var inflight = Object.create(null);
       function active() { return !dead && state.session === BK.session && BK.profile && BK.profile.id === pid; }
+      var school = [];
       var items = [];
       var loaded = false;
+      var failed = null;
+      var quiet = false;
       var boxes = Object.create(null);
       var sheet = null;
       var offline = navigator.onLine === false;
@@ -405,6 +561,9 @@
           { icon: 'search', label: 'Vyhledat', active: state.search, onClick: toggleSearch },
           { icon: 'filter', label: 'Filtr', badge: !!state.subject, active: !!state.subject, onClick: openFilter }
         ];
+        if (ownAllowed() && !BK.user.isTeacher()) {
+          actions.unshift({ icon: 'plus', label: 'Přidat úkol nebo písemku', onClick: function () { if (active()) BK.ownTasks.edit(); } });
+        }
         if (canLog()) actions.push({ icon: 'history', label: HISTORY, onClick: function () {
           if (active() && canLog()) BK.go('#/mods/' + LOGGER);
         } });
@@ -431,9 +590,9 @@
         var out = [];
         var map = BK.setting('subjects', {}) || {};
         (catalog || []).forEach(function (x) {
-          var id = x.SubjectID;
+          var id = u.trim(x.SubjectID);
           if (!id || seen[id]) return;
-          var m = map[id] || {};
+          var m = map[x.SubjectID] || {};
           seen[id] = { id: id, name: m.nick || x.SubjectName || x.SubjectAbbrev || t('Předmět'), n: 0 };
           out.push(seen[id]);
         });
@@ -528,14 +687,13 @@
         return items.filter(function (x) { return String(x.ID) === String(id); })[0] || null;
       }
 
-      function syncBoxes(id, value) {
-        boxesOf(id).forEach(function (cb) { cb.input.checked = value; });
-      }
-
-      function setBusy(id, on) {
+      function show(id, value) {
+        var hw = byId(id);
+        if (hw) hw.Finished = value;
         boxesOf(id).forEach(function (cb) {
-          cb.input.disabled = on;
-          cb.el.classList.toggle('busy', on);
+          cb.input.checked = value;
+          var row = cb.el.closest('.hw-card');
+          if (row) row.classList.toggle('finished', value);
         });
       }
 
@@ -553,74 +711,59 @@
         sheet.cb = null;
       }
 
-      function toggle(old, value) {
+      function toggle(hw, value) {
         if (!active()) return;
-        var hw = byId(old.ID) || old;
-        if (inflight[hw.ID] !== undefined || !canToggle()) {
-          syncBoxes(hw.ID, !!hw.Finished);
+        if (!hw.own && !canToggle()) return show(hw.ID, !value);
+        show(hw.ID, value);
+        if (value) BK.native.haptic('tick').catch(function () {});
+        if (hw.own) {
+          quiet = true;
+          BK.ownTasks.save({ key: hw.ID, done: value });
+          quiet = false;
           return;
         }
-        function show() {
-          (byId(hw.ID) || hw).Finished = value;
-          syncBoxes(hw.ID, value);
-          boxesOf(hw.ID).forEach(function (cb) {
-            var row = cb.el.closest('.hw-card');
-            if (row) row.classList.toggle('finished', value);
-          });
-        }
-        function later() {
-          setPending(pid, hw.ID, value);
-          show();
-        }
-        if (offline) return later();
-        inflight[hw.ID] = value;
-        syncBoxes(hw.ID, value);
-        setBusy(hw.ID, true);
-        if (value) BK.native.haptic('tick').catch(function () {});
-        putDone(pid, hw.ID, value).then(function (r) {
-          if (!active()) return;
-          if (r && r.data === false) {
-            var err = new Error(t(FAIL));
-            err.body = r.body;
-            throw err;
-          }
-          setPending(pid, hw.ID);
-          show();
-          if (loader) loader.reload(true).then(BK.countHomework);
-        }).catch(function (e) {
-          if (!active()) return;
+        setPending(pid, hw.ID, value);
+        if (offline || told[tick(pid, hw.ID)] === null) return retryLater();
+        var sent = {};
+        sent[hw.ID] = value;
+        putDone(pid, hw.ID, value).then(function () {
+          if (state.session !== BK.session) return;
+          return confirmTicks(pid, sent, function () { return !active(); });
+        }, function (e) {
+          if (state.session !== BK.session) return;
           if (e && e.offline && !e.bridge) {
-            setOffline(true);
-            return later();
+            if (active()) setOffline(true);
+            return;
           }
-          syncBoxes(hw.ID, !!(byId(hw.ID) || hw).Finished);
+          if (clearPending(pid, hw.ID, value)) BK.events.emit('homework', { id: hw.ID, value: !value });
           var msg = ui.errorText(e);
           if (e && e.status === 403) {
             markDenied(pid);
-            dropSheetToggle();
-            drawList();
+            if (active()) {
+              dropSheetToggle();
+              drawList();
+            }
             msg = serverText(e) || msg;
           }
           ui.toast(msg && msg !== t(FAIL) ? t(FAIL) + ': ' + msg : t(FAIL), { ms: 5000 });
         }).then(function () {
-          delete inflight[hw.ID];
-          if (active()) setBusy(hw.ID, false);
+          if (state.session !== BK.session) return;
+          var now = BK.homeworkPending()[hw.ID];
+          if (now !== undefined && now !== value) flushPending();
+          else retryLater();
         });
       }
 
       function doneBox(hw, label) {
-        var pending = inflight[hw.ID];
         var cb = ui.checkbox({
           label: label,
-          checked: pending === undefined ? !!hw.Finished : pending,
+          checked: !!hw.Finished,
           cls: 'hw-cb',
           onChange: function (v) { toggle(hw, v); }
         });
         cb.el.setAttribute('title', t('Hotovo'));
         if (!label) cb.input.setAttribute('aria-label', t('Hotovo') + ': ' + subjectOf(hw).name);
         cb.el.addEventListener('click', function (e) { e.stopPropagation(); });
-        if (pending !== undefined) cb.el.classList.add('busy');
-        cb.input.disabled = pending !== undefined;
         return cb;
       }
 
@@ -647,9 +790,9 @@
         var end = e && u.parseDay(e);
         return h('div', { class: 'hw-dates' },
           start ? h('span', { class: 'hw-date' }, ui.icon('calendar', 18),
-            h('span', null, t('Začátek') + ': ', h('time', { datetime: u.isoDate(start) }, u.fmtDate(start)))) : null,
+            h('span', null, t('Začátek') + ': ', h('time', { datetime: u.isoDate(start) }, dayText(start)))) : null,
           end ? h('span', { class: 'hw-date hw-end' + (tn ? ' t-' + tn : '') }, ui.icon('clock', 18),
-            h('span', null, t('Konec') + ': ', h('time', { datetime: u.isoDate(end) }, u.fmtDate(end, !start || start.getFullYear() !== end.getFullYear())))) : null);
+            h('span', null, t('Konec') + ': ', h('time', { datetime: u.isoDate(end) }, dayText(end)))) : null);
       }
 
       function subjectHeading(subj, content) {
@@ -667,14 +810,15 @@
         var left = leftText(tab, n);
         var atts = Array.isArray(hw.Attachments) ? hw.Attachments : [];
         var title = subjectHeading(subj, h('button', { type: 'button', class: 'hw-open', onclick: function () { openDetail(hw); } }, subj.name));
-        var box = canToggle() ? listBox(hw) : null;
+        var box = hw.own || canToggle() ? listBox(hw) : null;
         var date = modern && u.parseDay(endOf(hw) || startOf(hw));
         var foot = h('div', { class: 'hw-foot' },
-          date ? h('time', { datetime: u.isoDate(date) }, endOf(hw) ? '' : t('Začátek') + ': ', u.fmtDate(date)) : null,
+          date ? h('time', { datetime: u.isoDate(date) }, endOf(hw) ? '' : t('Začátek') + ': ', dayText(date)) : null,
           left ? h('span', { class: 'hw-left' + (tn ? ' t-' + tn : '') }, left) : null,
           !(modern && box) ? h('span', { class: 'hw-flag hw-finished' }, ui.icon('circle-check', 16), h('span', null, t('Hotovo'))) : null,
+          hw.own ? h('span', { class: 'hw-flag' }, t('Moje')) : null,
           hw.Notice ? h('span', { class: 'hw-flag' }, ui.icon('info-circle', 16), h('span', null, t('Poznámka'))) : null);
-        var text = h('div', { class: 'hw-text' }, ui.text(hw.Content || ''));
+        var text = h('div', { class: 'hw-text' }, hw.own ? hw.Content : ui.text(hw.Content || ''));
         var meta = foot.firstChild ? foot : null;
         var files = atts.length ? h('div', { class: 'hw-atts' }, atts.map(attachChip)) : null;
         return h('article', {
@@ -710,11 +854,12 @@
         listEl.textContent = '';
         var now = Date.now();
         var rows = visible(now);
-        if (!rows.length) {
+        if (!rows.length && !failed) {
           listEl.appendChild(h('div', { class: 'state', role: 'status' }, h('p', null, t(state.subject || u.trim(state.query) ? 'Žádný úkol neodpovídá filtru' : 'Žádné položky'))));
           return;
         }
         rows.forEach(function (hw) { listEl.appendChild(card(hw, now)); });
+        if (failed) listEl.appendChild(ui.errorState(failed, function () { loader.reload(true); }));
       }
 
       function kv(k, v) {
@@ -735,14 +880,14 @@
         var tabLabel = TABS.filter(function (x) { return x.id === tab; })[0].label;
         return h('div', { class: 'hw-detail' },
           h('div', { class: 'hw-d-head' },
-            subjectHeading(subj, subj.name),
-            h('span', { class: 'hw-d-state' + (tn ? ' t-' + tn : '') }, t(tabLabel) + (left ? ' | ' + left : ''))),
-          h('div', { class: 'hw-d-text' }, ui.text(hw.Content || '')),
+            hw.own && !hw.own.subject ? null : subjectHeading(subj, subj.name),
+            h('span', { class: 'hw-d-state' + (tn ? ' t-' + tn : '') }, t(tabLabel) + (left && left !== t(tabLabel) ? ' | ' + left : ''))),
+          h('div', { class: 'hw-d-text' }, hw.own ? hw.Content : ui.text(hw.Content || '')),
           hw.Notice ? h('div', { class: 'hw-note' }, h('div', { class: 'hw-note-k' }, ui.icon('info-circle', 16), h('span', null, t('Poznámka'))), ui.text(hw.Notice)) : null,
           bar(hw, tab),
           h('div', { class: 'kv-list hw-kv' },
-            kv('Začátek', s ? u.fmtDay(s) + ' ' + s.getFullYear() : ''),
-            kv('Konec', e ? u.fmtDay(e) + ' ' + e.getFullYear() : ''),
+            kv('Začátek', s ? dayText(s) : ''),
+            kv('Konec', e ? dayText(e) : ''),
             kv('Hodina', hw.Hour ? t('{n}. hodina', { n: hw.Hour }) : ''),
             kv('Vyučující', hw.Teacher && hw.Teacher.Name),
             kv('Skupina', groupText(hw))),
@@ -751,15 +896,21 @@
 
       function openDetail(hw) {
         var mine = { hw: hw, content: detailContent(hw), cb: null, done: null };
-        if (canToggle()) {
+        if (hw.own || canToggle()) {
           mine.cb = doneBox(hw, 'Hotovo');
           mine.done = h('div', { class: 'hw-d-done' }, mine.cb.el);
         }
         sheet = mine;
-        ui.sheet({
+        var s = ui.sheet({
           title: 'Domácí úkol',
           cls: 'hw-sheet',
           content: [mine.content, mine.done],
+          actions: hw.own && [
+            ui.button({ label: 'Upravit', kind: 'secondary', block: true, onClick: function () { s.close(); BK.ownTasks.edit(hw.own); } }),
+            ui.button({ label: 'Smazat', kind: 'tertiary', onClick: function () {
+              removeOwn(hw.ID).then(function (ok) { if (ok) s.close(); });
+            } })
+          ],
           onClose: function () { if (sheet === mine) sheet = null; }
         });
       }
@@ -772,7 +923,7 @@
         sheet.content.replaceWith(content);
         sheet.content = content;
         sheet.hw = fresh;
-        if (sheet.cb && inflight[fresh.ID] === undefined) sheet.cb.input.checked = !!fresh.Finished;
+        if (sheet.cb) sheet.cb.input.checked = !!fresh.Finished;
       }
 
       function focusItem() {
@@ -817,7 +968,19 @@
         drawList();
       }
 
+      function onOwn(e) {
+        if (quiet || !loaded || !active() || !['pluginData.' + OWN, 'mod.privacy', 'mod.safeMode'].includes(e.key)) return;
+        items = school.concat(ownItems());
+        setActions();
+        drawList();
+        rebindSheet();
+      }
+
+      function onRefused(e) { show(e.id, e.value); }
+
       BK.events.on('freshness', onFresh);
+      BK.events.on('setting', onOwn);
+      BK.events.on('homework', onRefused);
       BK.events.on('resume', newDay);
       window.addEventListener('online', onNet);
       window.addEventListener('offline', onNet);
@@ -830,9 +993,11 @@
       var date = query && query.id && query.date && BK.mod('catchUp') && !BK.mod('privacy') &&
         BK.user.hasRight('Homeworks', 'ShowHomeworks') && u.parseDay(query.date);
       loader = BK.load(BK.Q.homeworks(date && u.isoDate(date) === query.date ? date : undefined), function (data) {
-        items = data && Array.isArray(data.Homeworks) ? data.Homeworks.filter(function (x) { return x && x.ID; }) : [];
+        failed = null;
+        school = data && Array.isArray(data.Homeworks) ? data.Homeworks.filter(function (x) { return x && x.ID; }) : [];
         var waiting = BK.homeworkPending();
-        items.forEach(function (x) { if (waiting[x.ID] !== undefined) x.Finished = waiting[x.ID]; });
+        school.forEach(function (x) { if (waiting[x.ID] !== undefined) x.Finished = waiting[x.ID]; });
+        items = school.concat(ownItems());
         if (state.subject && !subjects().some(function (x) { return x.id === state.subject; })) {
           state.subject = null;
           setActions();
@@ -845,11 +1010,25 @@
         focusItem();
       }, {
         el: listEl,
-        skeleton: 'list'
+        skeleton: 'list',
+        error: function (err, rendered) {
+          if (rendered) {
+            if (!err.bridge && !err.authRequired) ui.toast(ui.errorText(err));
+            return;
+          }
+          // Own homework does not depend on the school.
+          failed = err;
+          loaded = true;
+          items = ownItems();
+          drawList();
+          focusItem();
+        }
       });
 
       return function () {
         BK.events.off('freshness', onFresh);
+        BK.events.off('setting', onOwn);
+        BK.events.off('homework', onRefused);
         BK.events.off('resume', newDay);
         window.removeEventListener('online', onNet);
         window.removeEventListener('offline', onNet);

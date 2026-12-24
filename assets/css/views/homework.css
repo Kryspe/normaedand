@@ -12,7 +12,6 @@
 .hw-open { width: 100%; text-align: start; min-height: 48px; }
 @media (prefers-reduced-motion: no-preference) {
   .hw-card.hl { animation: hw-hl 1.6s ease; }
-  .hw-cb.busy .cb-box { animation: hw-pulse .9s ease-in-out 4; }
   .hw-cb .cb-box .ic { transition: transform .16s var(--ease), opacity .12s; }
   .hw-cb .cb-input:not(:checked) + .cb-box .ic { opacity: 0; transform: scale(.75); }
   .hw-card :is(.hw-open, .hw-text) { transition: color .18s; }
@@ -38,10 +37,6 @@
 .hw-cb { min-height: 48px; min-width: 48px; margin-inline-end: -8px; justify-content: center; flex: none; }
 
 .hw-cb .cb-box { width: 24px; height: 24px; }
-
-.hw-cb .cb-input:disabled + .cb-box { opacity: .7; }
-
-@keyframes hw-pulse { 50% { opacity: .35; } }
 
 .hw-text {
   font-size: calc(15px * var(--fs));
@@ -274,6 +269,8 @@
 
 .hw-file-dl { color: var(--text-2); display: inline-flex; }
 
+.hw-own-note { font-size: calc(13px * var(--fs)); line-height: calc(18px * var(--fs)); color: var(--text-2); }
+
 .hw-d-done { padding-top: 4px; border-top: 1px solid var(--border-soft, var(--border)); }
 
 .hw-d-done .hw-cb { margin: 0; padding: 8px 0; width: 100%; justify-content: flex-start; }
@@ -293,6 +290,8 @@
 .homework .hw-offline svg { flex: none; color: var(--warn); }
 
 html[data-ui="modern"] body:has(.view.homework) { --bg: var(--paper); }
+/* three buttons leave room for this short title, so it stays on their row */
+html[data-ui="modern"] body:has(.view.homework) .bar-row:not(:has(> .actions > :nth-child(4))) .bar-text { flex: 1 1 120px; order: 0; }
 html[data-ui="modern"] .homework .hw-list { gap: 0; }
 html[data-ui="modern"] .homework .hw-offline {
   background: none;
@@ -322,7 +321,7 @@ html[data-ui="modern"] .hw-copy { position: relative; flex: 1; min-width: 0; pad
 html[data-ui="modern"] .hw-card + .hw-card .hw-copy::before {
   content: "";
   position: absolute;
-  inset: 0 calc(-1 * var(--gutter)) auto 0;
+  inset: 0 0 auto 0;
   height: 1px;
   background: var(--separator);
   transform: scaleY(.5);
