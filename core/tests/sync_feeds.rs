@@ -495,6 +495,34 @@ fn one_system_notification_after_eight_failures() {
 }
 
 #[test]
+fn one_broken_endpoint_does_not_stop_the_other_feeds() {
+    for warm in [false, true] {
+        let (server, core, _dir) = ready("feeds-500", MON);
+        if warm {
+            assert_eq!(sync(&core, "2026-10-05T07:00:00")["ok"], true);
+        }
+        server.route("GET /api/3/timetable/actual?date=2026-10-05", 500, "{}");
+        let before = server.count("GET", "/api/3/marks");
+        let out = sync(&core, "2026-10-05T08:00:00");
+        assert_eq!(server.count("GET", "/api/3/marks") - before, 1, "warm={warm}");
+        assert_eq!(out["ok"], false);
+        assert!(out["error"].as_str().unwrap().contains("server error 500"), "{out}");
+        assert_eq!(out["notifications"], json!([]), "the missing week is not a change: {out}");
+    }
+}
+
+#[test]
+fn a_login_outage_does_not_say_the_sign_in_expired() {
+    let (server, core, _dir) = ready("feeds-login-down", MON);
+    sync(&core, "2026-10-05T07:00:00");
+    server.expire_access();
+    server.state().login_answer = Some(Ok(baka_core::http::Response::new(503, "text/html", "busy")));
+    let out = sync(&core, "2026-10-05T08:00:00");
+    assert_eq!(out["ok"], false);
+    assert_eq!(out["notifications"], json!([]), "{out}");
+}
+
+#[test]
 fn counter_restarts_after_success() {
     let (server, core, _dir) = ready("feeds-reset", MON);
     sync(&core, "2026-10-05T07:00:00");

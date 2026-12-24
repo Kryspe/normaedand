@@ -517,6 +517,7 @@ struct Fetcher<'a> {
     core: &'a Core,
     profile: &'a Profile,
     down: Option<String>,
+    failed: Option<String>,
     auth: bool,
 }
 
@@ -542,7 +543,12 @@ impl Fetcher<'_> {
         if !r.offline && (400..500).contains(&r.status) {
             return Got::Missing;
         }
-        self.down = Some(if r.error.is_empty() { "offline".into() } else { r.error });
+        // A plain 500 is one broken endpoint. Anything else means the server is gone, so stop asking.
+        if r.error == "server error 500" {
+            self.failed = Some(r.error);
+        } else {
+            self.down = Some(if r.error.is_empty() { "offline".into() } else { r.error });
+        }
         Got::Skipped
     }
 }
@@ -578,7 +584,7 @@ fn sync_profile(cx: &Cx, p: &Profile) -> (Vec<Value>, Option<String>) {
     }
     snap.auth_notified = false;
 
-    let mut f = Fetcher { core: cx.core, profile: p, down: None, auth: false };
+    let mut f = Fetcher { core: cx.core, profile: p, down: None, failed: None, auth: false };
     let user = cx.core.cache_read(&p.id, "GET", canon::USER, "")
         .and_then(|hit| serde_json::from_str::<Value>(&hit.body).ok()).unwrap_or_default();
     let modules = canon::module_keys(&user);
@@ -751,7 +757,7 @@ fn sync_profile(cx: &Cx, p: &Profile) -> (Vec<Value>, Option<String>) {
     let error = if f.auth {
         auth_note(&mut snap, &mut out);
         Some("authRequired".to_string())
-    } else if let Some(e) = f.down {
+    } else if let Some(e) = f.down.or(f.failed) {
         snap.failures = snap.failures.saturating_add(1);
         if snap.failures >= FAIL_LIMIT && !snap.fail_notified {
             let text = cx.t("sys.failText");

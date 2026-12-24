@@ -472,6 +472,7 @@ impl Core {
                     ts: hit.ts,
                     from_cache: true,
                     offline: true,
+                    error,
                     ..Default::default()
                 };
             }
