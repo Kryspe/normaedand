@@ -2097,6 +2097,7 @@
       return BK.api.peek(sp.method, sp.path, sp.body).then(function (p) {
         if (my !== gen) return;
         body.inert = false;
+        if (cur.body !== null) return; // a refresh was faster than the saved copy
         body.textContent = '';
         if (p) {
           apply(p, my);
