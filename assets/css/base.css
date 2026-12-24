@@ -967,8 +967,8 @@ input[type=search] { appearance: none; }
   color: var(--text);
   border-radius: var(--radius-sheet, var(--radius-l)) var(--radius-sheet, var(--radius-l)) 0 0;
   padding-bottom: var(--inset-bottom);
-  padding-left: var(--inset-left);
-  padding-right: var(--inset-right);
+  padding-left: max(0px, var(--inset-left) - max(0px, (100vw - 620px) / 2));
+  padding-right: max(0px, var(--inset-right) - max(0px, (100vw - 620px) / 2));
   animation: sheet-in .26s var(--ease-sheet);
   will-change: transform;
 }
@@ -1352,6 +1352,9 @@ html:is(.reduce-motion, [data-motion="off"]) *::after {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+  /* a still spinner looks stuck */
+  html:not([data-motion="off"]) :is(.ptr.busy .ptr-spin, .busy .spin, .appbar.loading .refresh-btn .ic, .k-spin, .lg-spin, .wm-spin, .st-busy .row-icon .ic) { animation: busy-fade 1.2s ease-in-out infinite !important; }
+  @keyframes busy-fade { 50% { opacity: .35; } }
 }
 
 body[data-shell="none"] .view { padding-top: var(--inset-top); }

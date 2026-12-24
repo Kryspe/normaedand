@@ -320,13 +320,16 @@
 
   function subjectCard(g) {
     var nb = nameBlock(g);
-    var head = h('div', { class: 'subj-head' }, nb.el, g.abbrev ? h('span', { class: 'subj-abbr' }, g.abbrev) : null);
     var modern = BK.uiStyle.current() === 'modern';
+    var lessons = BK.user.hasModule('teaching') ? '#/vyuka?id=' + U.enc(g.id) : null;
+    var linked = modern && lessons;
+    var head = h(linked ? 'a' : 'div', { class: 'subj-head', href: linked || null }, nb.el, g.abbrev ? h('span', { class: 'subj-abbr' }, g.abbrev) : null,
+      linked ? BK.ui.icon('chevron-right', 20, 'chev') : null);
     var body = modern ? [] : [head];
     if (!g.teachers.length) body.push(h('div', { class: 'subj-none' }, t('Bez učitele')));
     g.teachers.forEach(function (r) { body.push(teacherBlock(r)); });
-    if (BK.user.hasModule('teaching')) {
-      body.push(h('button', { type: 'button', class: 'subj-link', onclick: function () { BK.go('#/vyuka?id=' + U.enc(g.id)); } },
+    if (lessons && !modern) {
+      body.push(h('button', { type: 'button', class: 'subj-link', onclick: function () { BK.go(lessons); } },
         BK.ui.icon('book', 20), h('span', null, t('Výuka')), BK.ui.icon('chevron-right', 20, 'chev')));
     }
     var c = BK.ui.card(body, { flush: true, cls: 'subj-card' });
@@ -729,10 +732,9 @@
         value: sel.id,
         options: groups.map(function (g) {
           var c = custom(g.id);
-          return { value: g.id, label: (c && trim(c.nick)) || g.name, meta: g.abbrev || undefined };
+          return { value: g.id, label: (c && trim(c.nick)) || g.name, literal: true, meta: g.abbrev || undefined };
         }),
         onChange: function (id) {
-          BK.setSetting('subjects.teachingLast', id);
           BK.go('#/vyuka?id=' + U.enc(id), true);
         }
       });
@@ -746,10 +748,15 @@
         return;
       }
       loadedFor = sel.id;
-      BK.load(BK.Q.subjectThemes(sel.id), function (td) {
+      var loader = BK.load(BK.Q.subjectThemes(sel.id), function (td) {
         lastThemes = td;
+        BK.setSetting('subjects.teachingLast', sel.id);
         renderThemes(themesBox, td, q);
-      }, { el: themesBox, skeleton: 'list' });
+      }, { el: themesBox, skeleton: 'list', error: function (err, rendered) {
+        if (rendered) return err.bridge || BK.ui.toast(BK.ui.errorText(err));
+        var unsaved = { message: t('Výuka tohoto předmětu tu ještě není uložená. Otevřete ji jednou s internetem a pak ji uvidíte i offline.') };
+        themesBox.replaceChildren(BK.ui.errorState(err.offline && navigator.onLine === false ? unsaved : err, function () { loader.reload(true); }));
+      } });
     }, { el: el, skeleton: 'list' });
   }
 

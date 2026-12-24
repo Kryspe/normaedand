@@ -150,7 +150,7 @@
       role: label ? 'img' : null, 'aria-label': label || null, 'aria-hidden': label ? null : 'true' }, letter);
   }
 
-  function changeRow(c, modern) {
+  function changeRow(c, modern, names) {
     var lk = look(c);
     var li = c.ChangeLessonInfo;
     var subj = subjectOf(c);
@@ -174,9 +174,8 @@
         h('div', { class: 'sub-time' }, times.map(function (time) { return h('span', null, time); })),
         h('div', { class: 'sub-main' },
           h('div', { class: 'sub-title' },
-            lk.badge ? badge(lk.badge[0], lk.tone, lk.dashed) : null,
-            label ? h('span', null, label) : null,
-            subj ? h('span', { class: 'sub-subj' }, subj) : null),
+            subj ? h('span', { class: 'sub-subj' }, names[subj] || subj) : null,
+            label ? h('span', { class: 'sub-type' }, label) : null),
           desc ? h('div', { class: 'sub-desc' }, desc) : null,
           h('div', { class: 'sub-meta' },
             hours && range ? h('span', null, hours) : null,
@@ -389,9 +388,10 @@
       var alive = true;
       var wantCycles = false;
 
-      BK.ui.setActions([{ icon: 'info-circle', label: 'Legenda', onClick: legendSheet }]);
+      var names = {};
 
       var modern = document.documentElement.dataset.ui === 'modern';
+      if (!modern) BK.ui.setActions([{ icon: 'info-circle', label: 'Legenda', onClick: legendSheet }]);
       var custom = h('div', { class: 'sub-custom' });
       var selected = h('span', { class: 'select-val' }, t(period(state.period).label));
       var picker = h('button', { type: 'button', class: modern ? 'sub-period-picker' : 'select', 'aria-haspopup': 'dialog', onclick: openPicker },
@@ -520,7 +520,7 @@
               return a.i - b.i;
             });
             var isToday = k === today;
-            var rows = items.map(function (x) { return changeRow(x.c, modern); });
+            var rows = items.map(function (x) { return changeRow(x.c, modern, names); });
             frag.appendChild(h('section', { class: 'sub-day' + (isToday ? ' today' : ''), dataset: { day: k } },
               h('h3', { class: 'sub-day-head' },
                 isToday ? h('span', { class: 'sub-today' }, t('Dnes')) : null,
@@ -571,6 +571,18 @@
             }
           }, function () {});
         });
+      }
+
+      // The change itself has only the abbreviation. One shared by two subjects stays short.
+      function peekNames() {
+        var q = BK.Q.subjects;
+        Promise.resolve(BK.api.peek(q.method, q.path, q.body)).then(function (r) {
+          ((r && r.data && r.data.Subjects) || []).forEach(function (s) {
+            var abbrev = clean(s.SubjectAbbrev), name = clean(s.SubjectName);
+            if (abbrev && name) names[abbrev] = names[abbrev] && names[abbrev] !== name ? abbrev : name;
+          });
+          draw();
+        }, function () {});
       }
 
       function peekSubCycles() {
@@ -660,6 +672,7 @@
 
       renderCustom();
       peekSubCycles();
+      if (modern) peekNames();
       load();
 
       return function () {

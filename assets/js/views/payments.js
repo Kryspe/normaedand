@@ -1090,7 +1090,8 @@
   }
 
   function paymentDetail(el, params) {
-    BK.load(G(BASE + 'regularpayments/detail/' + u.enc(params.id)), function (d) {
+    var token = BK.router.token();
+    function draw(d) {
       d = d || {};
       el.textContent = '';
       var partial = d.Status === 'PartiallyPaid';
@@ -1104,11 +1105,20 @@
       ], { cls: 'pay-detail' }));
       var p = { title: d.Title, account: d.BankAccount, vs: d.VariableSymbol, ss: d.SpecificSymbol, amount: d.Amount, message: d.Message };
       var rows = [kvCopy('Bankovní účet', d.BankAccount), kvCopy('Variabilní symbol', d.VariableSymbol), kvCopy('Specifický symbol', d.SpecificSymbol),
-        !paid ? kvCopy('Částka', num(d.Amount).toFixed(2).replace('.', ',')) : null, kvCopy('Zpráva pro příjemce', d.Message)].filter(Boolean);
+        !paid && !u.empty(d.BankAccount) ? kvCopy('Částka', num(d.Amount).toFixed(2).replace('.', ',')) : null, kvCopy('Zpráva pro příjemce', d.Message)].filter(Boolean);
       if (rows.length) el.appendChild(BK.ui.card([h('h3', { class: 'pay-card-h' }, t('Platební údaje')), h('div', { class: 'kv-list' }, rows)]));
       var qr = !paid && !u.empty(d.BankAccount) && num(d.Amount) > 0 ? qrCard(p) : null;
       if (qr) el.appendChild(qr);
-    }, { el: el, skeleton: 'lines' });
+    }
+    var loader = BK.load(G(BASE + 'regularpayments/detail/' + u.enc(params.id)), draw, { el: el, skeleton: 'lines', error: function (err, rendered) {
+      if (rendered) return err.bridge || BK.ui.toast(BK.ui.errorText(err));
+      peekData(BK.Q.regularPayments(1)).then(function (r) {
+        if (token !== BK.router.token()) return;
+        var saved = err.offline && ((r && r.data && r.data.Payments) || []).find(function (p) { return String(p.PaymentId) === params.id; });
+        if (saved) draw(saved);
+        else el.replaceChildren(BK.ui.errorState(err, function () { loader.reload(true); }));
+      });
+    } });
   }
 
   function depositPage(el) {

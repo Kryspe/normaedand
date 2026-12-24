@@ -61,7 +61,7 @@ html.ios .lg-lang { margin-inline-start: auto; }
 
 .lg-school { display: flex; flex-direction: column; gap: 8px; }
 
-.lg-school.err .field-input { box-shadow: inset 0 0 0 1px var(--danger); }
+.lg-school.err .field { border-color: var(--danger); }
 
 .lg-search .field::before {
   content: "";
@@ -315,7 +315,7 @@ html[data-ui="modern"] .lg-fields .field-wrap + .field-wrap { position: relative
 html[data-ui="modern"] .lg-fields .field-wrap + .field-wrap::before { content: ''; position: absolute; inset: 0 0 auto 16px; background: var(--border); height: 1px; transform: scaleY(.5); }
 html[data-ui="modern"] .lg-fields .field { border: none; background: transparent; }
 html[data-ui="modern"] .lg-fields .field-input, html[data-ui="modern"] .lg-fields .field-label { padding-inline-start: 16px; }
-html[data-ui="modern"] .lg-fields .field-help { padding-bottom: 8px; }
+html[data-ui="modern"] .lg-fields .field-help { padding: 0 16px 8px; }
 html[data-ui="modern"] .lg-forgot { margin-top: -12px; }
 html[data-ui="modern"] .lg-av-row { padding-block: 12px; border-radius: var(--radius-m); background: var(--surface); }
 html[data-ui="modern"] .lg-av-title { font-size: calc(17px * var(--fs)); }

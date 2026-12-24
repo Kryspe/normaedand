@@ -73,7 +73,7 @@ test('only complete fresh annual snapshots can change history; a missing task is
   assert.equal(state.changes.length, 3);
   assert.doesNotMatch(JSON.stringify(state), /Private name/);
   a.open('homeworkLogger');
-  assert.match(a.root.text, /Back on the list.*Missing from the full list.*Before.*06\/10\/2026.*Before.*Read page 3.*10\/10\/2026 18:00 \+02:00.*After/);
+  assert.match(a.root.text, /Back on the list.*Missing from the full list.*Before.*6 Oct 2026.*Before.*Read page 3.*10 Oct 2026 18:00 \+02:00.*After/);
   assert.doesNotMatch(a.root.text, /deleted/i);
 });
 

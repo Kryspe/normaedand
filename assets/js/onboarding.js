@@ -84,12 +84,14 @@
     var app = document.getElementById('app');
     var wasInert = app && app.inert;
     var prevBack = BK.onBack;
+    // only the default look is always dark, the others follow the phone
+    function themeFor(style) { return BK.themes.forFamily(style, style === BK.themes.family() ? null : 'baka-auto'); }
     function finish(style) {
       if (finished) return;
       finished = true;
       previews.disconnect();
       BK.setSetting('ui.chosen', true);
-      BK.themes.apply(BK.themes.forFamily(style));
+      BK.themes.apply(themeFor(style));
       go.disabled = true;
       wrap.classList.add('leaving');
       BK.onBack = prevBack;
@@ -115,7 +117,7 @@
         });
       } });
       return h('label', { class: 'ob-opt' + (s.id === picked ? ' on' : ''), 'data-id': s.id },
-        preview(s.id), h('span', { class: 'ob-opt-text' }, input, s.label));
+        preview(s.id, BK.themes.resolve(themeFor(s.id))), h('span', { class: 'ob-opt-text' }, input, s.label));
     });
     var wrap = h('div', { class: 'ob', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ob-title' },
       h('div', { class: 'ob-body' },
@@ -170,7 +172,6 @@
     apply(current());
     var fresh = !(BK.profiles && BK.profiles.length) && BK.setting('ui.chosen', false) !== true;
     if (fresh && !document.querySelector('.ob')) {
-      BK.themes.apply('baka-auto', { save: false });
       guide();
     }
     return start.apply(this, arguments);

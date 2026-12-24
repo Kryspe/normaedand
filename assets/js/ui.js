@@ -710,10 +710,11 @@
 
   function sheet(opts) {
     opts = opts || {};
+    var title = opts.literal ? opts.title : t(opts.title);
     var body = h('div', { class: 'sheet-body' });
-    var head = opts.title ? h('div', { class: 'sheet-head' }, h('h2', null, t(opts.title)), opts.headAction || null) : null;
+    var head = opts.title ? h('div', { class: 'sheet-head' }, h('h2', null, title), opts.headAction || null) : null;
     var panel = h('div', { class: 'sheet' + (opts.cls ? ' ' + opts.cls : ''), role: 'dialog', 'aria-modal': 'true',
-      'aria-label': opts.title ? t(opts.title) : null },
+      'aria-label': title || null },
       h('div', { class: 'grab' }), head, body);
     if (opts.content) append(body, opts.content);
     var foot = null;

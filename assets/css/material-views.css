@@ -295,7 +295,7 @@ html[data-ui="modern"][data-family="material"] .em-alarm { background: var(--can
 html[data-ui="modern"][data-family="material"] :is(
   .db-heading h3, .school-profile .row-title, .st .st-profile .row-title, .lg-brand,
   .tt-calbtn, .tt-dayhead, .zn-dcap, .zn-sum-t, .k-detail .k-dtitle,
-  .sub-day-head, .subj-name, .cb-date-label > span, .cb-dh-subject, .hw-d-head .hw-subj,
+  .sub-day-head, .cb-date-label > span, .cb-dh-subject, .hw-d-head .hw-subj,
   .marking .mk-atom-big, .gdpr .gdpr-rtitle, .pay-card-h, .pay-h2, .pay-month h3
 ) {
   font-size: calc(22px * var(--fs)); line-height: 1.27; letter-spacing: normal; font-weight: 400;
@@ -306,7 +306,7 @@ html[data-ui="modern"][data-family="material"] :is(
   .abs-sname-t, .abs-dn strong, .abs-mname, .abs-ddate, .abs-legend-head, .abs-calc > strong, .abs-msg-name, .abs-form-when,
   .k-dhead .k-dname, .k-card.k-concept .k-subj, .k-quick .k-qhead,
   .st .st-check-title, .st .st-card-title, .st .acc-name, .st .ed-name, .lg-picked-name, .lg-av-title,
-  .ev-title, .ev-dwd, .hw-card .hw-subj, .hw-d-sec h3, .hw-note-k, .sub-title, .subj-tname,
+  .ev-title, .ev-dwd, .hw-card .hw-subj, .hw-d-sec h3, .hw-note-k, .sub-title, .subj-name, .subj-tname,
   .mk-colinfo-title, .gdpr .gdpr-title, .pay-v, .pay-who, .pay-amt, .campaign .cp-caption
 ) {
   font-size: calc(16px * var(--fs)); line-height: 1.5; font-weight: 500;
@@ -319,7 +319,7 @@ html[data-ui="modern"][data-family="material"] :is(
   :is(.k-envelope, .k-note-fields, .k-provider-fields) .select .select-label,
   .lg-options summary, .lg-note, .mods .mod-edit, .mods .mod-content .select-label, .mods .mod-content .select-val,
   .st .mod-disclosure > summary, .st .mod-statistics details > summary, .modules .wm-row .row-title,
-  .sub-period-picker, .sub-desc, .sub-context, .sub-diff, .sub-legend-row, .subj-v, .teach-theme,
+  .sub-period-picker, .sub-desc, .sub-context, .sub-diff, .subj-v, .teach-theme,
   .hw-text, .hw-d-text, .hw-file-name, .ev-card.open .ev-desc .bk-html, .cb-cal-day, .cb-tags-label, .cb-tagitem, .cb-dname,
   .gdpr .gdpr-body, .gdpr .gdpr-intro, .pay-entry .row-title, .pay-search-input, .pay-lead, .pay-instr, .pay-sub-title
 ) {

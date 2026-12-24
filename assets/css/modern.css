@@ -391,7 +391,6 @@ html.ios .ob-opt-text { max-width: 100%; }
 @media (max-width: 379px) {
   html[data-ui="modern"] .bar-row { gap: 6px; }
   html[data-ui="modern"] .appbar.home .grow { display: grid; gap: 0; }
-  html[data-ui="modern"] .appbar:not(.day-large,.day-root) .bar-row:has(> .actions > :nth-child(2)) .bar-text { order: 2; flex-basis: 100%; }
   html[data-ui="modern"] #dock { left: calc(var(--inset-left) + 6px); right: calc(var(--inset-right) + 6px); }
   html[data-ui="modern"] :is(.card.list, .pick-list, .sheet-body) > .row { padding-inline: 12px; gap: 10px; }
   html[data-ui="modern"] .db-more .list .row + .row::before { left: 52px; }
