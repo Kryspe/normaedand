@@ -308,6 +308,8 @@
     "Odvolat": {"en": "Revoke", "uk": "Відкликати", "vi": "Thu hồi"},
     "Odvoláno": {"en": "Revoked", "uk": "Було відкликано", "vi": "Đã thu hồi"},
     "Offline, data z {time}": {"en": "Offline, data from {time}", "uk": "Офлайн, дані від {time}", "vi": "Ngoại tuyến, dữ liệu lúc {time}"},
+    "Odhlášeno, data z {time}": {"en": "Signed out, data from {time}", "uk": "Вхід не виконано, дані від {time}", "vi": "Đã đăng xuất, dữ liệu lúc {time}"},
+    "Data z {time}": {"en": "Data from {time}", "uk": "Дані від {time}", "vi": "Dữ liệu lúc {time}"},
     "Ok": {"en": "Ok", "uk": "OK", "vi": "Ok"},
     "Omlouvání absence se nezdařilo": {"en": "Failed to apologize for the absence", "uk": "Не вдалося вибачити пропуск", "vi": "Xin phép không thành công"},
     "Omlouvání absence...": {"en": "Excusing absence...", "uk": "Вибачення пропуску...", "vi": "Đang nêu lý do vắng mặt..."},

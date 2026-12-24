@@ -233,6 +233,11 @@ html:not([data-ui="modern"]) .bar-tabs > .select { margin: 4px var(--gutter) 8px
 
 .fresh.down .fdot { background: var(--danger); }
 
+/* Homework has its own offline line, with what happens to the ticks */
+body:has(.hw-offline) .fresh.off { display: none; }
+
+#fresh-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 .view {
   flex: 1 0 auto;
   padding-bottom: calc(24px + var(--inset-bottom));

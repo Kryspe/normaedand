@@ -1950,7 +1950,7 @@
       var had = !!last.data;
       BK.events.emit('freshness', { error: err, loading: false, stale: had });
       if (had) {
-        if (!err.bridge) ui.toast(ui.errorText(err));
+        if (!err.bridge && !err.authRequired) ui.toast(ui.errorText(err));
         return;
       }
       body.textContent = '';
@@ -1966,7 +1966,7 @@
           } })));
         return;
       }
-      body.appendChild(err && err.offline ? ui.offlineState(function () { load(); }) : ui.errorState(err, function () { load(); }));
+      body.appendChild(err && err.offline && navigator.onLine === false ? ui.offlineState(function () { load(); }) : ui.errorState(err, function () { load(); }));
     }
 
     function apply(r, my) {

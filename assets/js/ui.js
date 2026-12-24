@@ -130,11 +130,12 @@
 
   BK.icon = icon;
 
-  var app, stage, bar, fresh, view, layer;
+  var app, stage, bar, fresh, status, view, layer;
   var overlays = [];
   var titleEl, subEl, actionsEl, tabsSlot, leadBtn;
   var tabSizer, tabMenu, restoreSizer;
-  var freshState = null;
+  var freshStates = {};
+  var freshKind = '';
   var freshTimer = null;
 
   function avatar(name, size, ring) {
@@ -177,7 +178,11 @@
     bar.className = 'appbar';
     fresh.className = 'fresh';
     fresh.hidden = true;
-    fresh.addEventListener('click', function () { BK.refresh(); });
+    status = document.getElementById('fresh-status');
+    fresh.addEventListener('click', function () {
+      if (freshKind !== 'auth') return askRefresh();
+      BK.login.relogin().then(function (ok) { if (ok) BK.refresh(); });
+    });
     view.className = 'view';
     window.addEventListener('scroll', function () {
       bar.classList.toggle('scrolled', window.scrollY > 2);
@@ -247,12 +252,19 @@
       });
     }
     BK.events.on('freshness', setFreshness);
-    var lastHash = '';
+    var lastPage = '';
     BK.events.on('route', function (cur) {
-      if (cur && cur.hash === lastHash) return;
-      lastHash = cur ? cur.hash : '';
-      freshState = null;
+      var page = BK.session + (cur ? cur.hash : '');
+      if (page === lastPage) return;
+      lastPage = page;
+      freshStates = {};
       renderFresh();
+    });
+    window.addEventListener('online', renderFresh);
+    window.addEventListener('offline', function () {
+      // a weak signal flaps, don't move the page for every drop
+      clearTimeout(freshTimer);
+      freshTimer = setTimeout(renderFresh, 2000);
     });
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.isComposing) return;
@@ -328,7 +340,7 @@
     } else if (shell === 'home') {
       bar.hidden = false;
       bar.classList.add('home');
-      var refresh = iconButton('refresh', 'Obnovit data', function () { BK.refresh(); }, 'refresh-btn');
+      var refresh = iconButton('refresh', 'Obnovit data', askRefresh, 'refresh-btn');
       var who = h('button', { class: 'icon-btn avatar-btn', type: 'button', 'aria-label': t('Účty'), onclick: profileSheet },
         profileAvatar(BK.profile, apple ? 36 : family === 'material' ? 32 : 28, true));
       var search = BK.mod('quickSwitcher') ? iconButton('search', 'Hledat v aplikaci', BK.quickSwitcher) : null;
@@ -437,21 +449,35 @@
     }
   }
 
+  function askRefresh() {
+    BK.allowRelogin();
+    return BK.refresh();
+  }
+
+  // One state per request, so the last answer can't hide an older offline one.
   function setFreshness(st) {
     if (!st) return;
+    var key = st.key || '';
+    var old = freshStates[key];
+    bar.classList.toggle('loading', !!st.loading);
     if (st.loading) {
-      bar.classList.add('loading');
-      if (st.ts) freshState = Object.assign({}, freshState || {}, { ts: st.ts });
-    } else {
-      bar.classList.remove('loading');
-      if (st.error) {
-        if (st.stale && freshState) {
-          freshState.offline = true;
-          freshState.serverDown = !st.error.bridge && navigator.onLine !== false;
-        } else freshState = null;
-      } else freshState = st;
+      freshStates[key] = Object.assign({}, old, { loading: true, since: old && old.loading ? old.since : Date.now() });
+      if (st.ts) freshStates[key].ts = st.ts;
+    } else if (!st.error) freshStates[key] = st;
+    else {
+      var saved = old || oldest(Object.values(freshStates));
+      // an error without a request of its own marks the oldest one, whose next answer clears it
+      if (saved && !old) key = Object.keys(freshStates).find(function (k) { return freshStates[k] === saved; });
+      if (st.stale && saved) {
+        freshStates[key] = { ts: saved.ts, offline: true, auth: st.error.authRequired,
+          serverDown: !st.error.bridge && navigator.onLine !== false };
+      } else if (old) delete freshStates[key];
     }
     renderFresh();
+  }
+
+  function oldest(states) {
+    return states.reduce(function (a, b) { return b.ts && (!a || b.ts < a.ts) ? b : a; }, null);
   }
 
   function stamp(ts) {
@@ -463,24 +489,37 @@
   function renderFresh() {
     clearTimeout(freshTimer);
     if (!fresh) return;
-    var st = freshState;
-    if (!st || !st.ts || !st.offline) {
-      fresh.hidden = true;
-      return;
+    var states = Object.values(freshStates);
+    var saved = states.filter(function (s) { return s.ts && s.offline; });
+    var old = states.filter(function (s) { return s.ts && s.loading && Date.now() - s.ts > 3600000; });
+    var slow = old.filter(function (s) { return Date.now() - s.since >= 3000; });
+    var st, kind = '', text = '';
+    if (navigator.onLine === false && document.body.dataset.shell !== 'none') {
+      st = oldest(states);
+      kind = 'off';
+      text = st ? 'Offline, data z {time}' : 'Offline';
+    } else if ((st = oldest(saved.filter(function (s) { return s.auth; })))) {
+      kind = 'auth';
+      text = 'Odhlášeno, data z {time}';
+    } else if ((st = oldest(saved))) {
+      kind = st.serverDown ? 'down' : 'off';
+      text = st.serverDown ? 'Bakaláři nejsou dostupné, data z {time}' : 'Offline, data z {time}';
+    } else if ((st = oldest(slow))) {
+      kind = 'slow';
+      text = 'Data z {time}';
     }
-    fresh.hidden = false;
-    fresh.textContent = '';
-    fresh.className = 'fresh';
-    var text;
-    if (st.serverDown) {
-      fresh.classList.add('down');
-      text = t('Bakaláři nejsou dostupné, data z {time}', { time: stamp(st.ts) });
-    } else {
-      fresh.classList.add('off');
-      text = t('Offline, data z {time}', { time: stamp(st.ts) });
+    text = t(text, { time: st ? stamp(st.ts) : '' });
+    // a new page starts empty, so good news needs an answer first
+    if (kind !== freshKind && (kind || states.some(function (s) { return !s.loading; }))) {
+      status.textContent = kind === 'slow' ? '' : text || (/off|down/.test(freshKind) ? t('Připojení obnoveno') : '');
+      freshKind = kind;
     }
-    fresh.append(h('span', { class: 'fdot' }), h('span', null, text));
-    freshTimer = setTimeout(renderFresh, 60000);
+    fresh.hidden = !kind;
+    if (kind) {
+      fresh.className = 'fresh ' + (kind === 'auth' ? 'down' : kind);
+      fresh.replaceChildren(h('span', { class: 'fdot' }), h('span', null, text));
+      freshTimer = setTimeout(renderFresh, 60000);
+    } else if (old.length) freshTimer = setTimeout(renderFresh, 3000);
   }
 
   function push(entry) {
@@ -547,8 +586,8 @@
   }
 
   var touchControls = 'input, textarea, select, [contenteditable=true]';
-  // Lesson rows fill the swipeable day list; their tap action isn't a separate control.
-  if (BK.ios) touchControls += ', label, button:not(.tt-drow), a[href], [role=button], [role=slider]';
+  // Lessons and the rows on Today fill the swipeable page; their tap action isn't a separate control.
+  if (BK.ios) touchControls += ', label, button:not(.tt-drow, .tt-card, .view.home *), a[href]:not(.view.home *), [role=button], [role=slider]';
 
   function canTrack(e) {
     // Leave the leading edge to UIKit even when WebKit also delivers touchend.
@@ -772,7 +811,7 @@
     if (err.status === 403) return t('Nemáte oprávnění k provedení této akce');
     if (err.status === 404) return t('Položka nenalezena.');
     if (err.status === 426) return t('Škola nemá nainstalovanou aktuální verzi systému. Prosím, obraťte se na školu.');
-    if (err.offline) return navigator.onLine === false ? t('Ztráta připojení!') : t('Nepodařilo se kontaktovat školní server. Zkontrolujte svoje připojení k internetu.');
+    if (err.offline && !err.status) return navigator.onLine === false ? t('Ztráta připojení!') : t('Nepodařilo se kontaktovat školní server. Zkontrolujte svoje připojení k internetu.');
     if (err.status >= 500 && err.status < 600 && !serverMessage(err.body)) return t('Došlo k vnitřní chybě serveru. Zkuste to prosím později.');
     var msg = serverMessage(err.body);
     if (msg) return msg;
@@ -1003,7 +1042,10 @@
       if (!end || end.identifier !== first.identifier) return;
       var dx = end.clientX - first.clientX;
       var dy = end.clientY - first.clientY;
-      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) fn(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+        if (e.cancelable) e.preventDefault(); // no click on the row under the finger
+        fn(dx < 0 ? 1 : -1);
+      }
     });
   }
 
@@ -1056,7 +1098,23 @@
 
   function errorState(err, retry) {
     return h('div', { class: 'state error' }, h('p', { class: 'state-title' }, t('Načítání se nezdařilo')), h('p', { class: 'state-sub' }, errorText(err)),
-      retry ? button({ label: 'Obnovit data', kind: 'secondary', onClick: retry }) : null);
+      retry ? button({ label: 'Obnovit data', kind: 'secondary', onClick: function () { BK.allowRelogin(); retry(); } }) : null);
+  }
+
+  // For pages that can't draw without the account data. Redraws the page once it arrives; returns the cleanup.
+  function waitForUser(el) {
+    function onUser(data) { if (data) BK.router.refresh(); }
+    function onError(st) {
+      if (st.error && !BK.user.data) el.replaceChildren(errorState(st.error, BK.reloadHome));
+    }
+    el.appendChild(skeleton('list'));
+    onError(BK.user);
+    BK.events.on('user', onUser);
+    BK.events.on('freshness', onError);
+    return function () {
+      BK.events.off('user', onUser);
+      BK.events.off('freshness', onError);
+    };
   }
 
   function offlineState(retry) {
@@ -1395,7 +1453,7 @@
       busy = true;
       ind.classList.replace('armed', 'busy');
       ind.style.transform = 'translateY(64px)';
-      BK.refresh().then(finish, finish);
+      askRefresh().then(finish, finish);
       function finish() {
         busy = false;
         reset();
@@ -1428,6 +1486,7 @@
     empty: empty,
     errorState: errorState,
     errorText: errorText,
+    waitForUser: waitForUser,
     offlineState: offlineState,
     skeleton: skeleton,
     field: field,
