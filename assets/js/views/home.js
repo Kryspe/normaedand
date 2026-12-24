@@ -9,6 +9,9 @@
     "Rychlý přehled": {"en": "At a glance", "uk": "Коротко", "vi": "Tổng quan nhanh"},
     "Poslední známky": {"en": "Latest marks", "uk": "Останні оцінки", "vi": "Điểm gần đây"},
     "Nejbližší úkoly": {"en": "Homework due", "uk": "Найближчі завдання", "vi": "Bài tập sắp đến hạn"},
+    "Nejbližší písemky": {"en": "Upcoming tests", "uk": "Найближчі контрольні", "vi": "Bài kiểm tra sắp tới"},
+    "Konec vyučování": {"en": "End of school", "uk": "Кінець занять", "vi": "Tan học"},
+    "Otevřít stálý rozvrh": {"en": "Open permanent timetable", "uk": "Відкрити постійний розклад", "vi": "Mở thời khóa biểu cố định"},
     "Upravit přehled": {"en": "Edit overview", "uk": "Змінити огляд", "vi": "Sửa tổng quan"},
     "Komens": {"en": "Messages"},
     "Zamknout pomocí Face ID?": {"en": "Lock with Face ID?", "uk": "Блокувати через Face ID?", "vi": "Khóa bằng Face ID?"},
@@ -54,7 +57,10 @@
     Removed: ['O', '--change', 'cancelled', 'Odpadá']
   };
   var RELEASED = ['U', '--released', 'released', 'Uvolněn'];
+  var REGULAR = 'Stálý rozvrh. Změny a volné dny nejsou známé.';
   var mounts = 0;
+  // What Today last showed, so the next visit starts with the finished screen.
+  var kept = {};
 
   function byId(list) {
     var o = {};
@@ -154,6 +160,40 @@
     return /^Released/.test(l.atom.LessonRelease) || !!(l.variant && l.variant[2] === 'cancelled');
   }
 
+  // The description of a planned test, null when there is none.
+  function plannedTest(l) {
+    var p = l.atom.PlannedClasification; // the server's spelling
+    return p && typeof p === 'object' && !l.notice && !isOff(l) && !BK.mod('privacy') ? BK.sanitize.toText(p.Description || '') : null;
+  }
+
+  function testLine(l) {
+    var text = plannedTest(l);
+    if (text === null) return '';
+    return /^(písem|test|kontroln)/i.test(text) ? text : t('Písemka') + (text ? ': ' + text : '');
+  }
+
+  function upcomingTests(weeks, now) {
+    var today = u.parseDay(now);
+    var minute = now.getHours() * 60 + now.getMinutes();
+    var seen = new Set();
+    var out = [];
+    weeks.forEach(function (tt) {
+      (tt && Array.isArray(tt.Days) ? tt.Days : []).forEach(function (day) {
+        var date = u.parseDay(day.Date);
+        if (!date || date < today || FREE_DAYS.indexOf(day.DayType) >= 0) return;
+        lessons(tt, day).forEach(function (l) {
+          var text = plannedTest(l);
+          if (text === null || (u.sameDay(date, today) && l.stop <= minute)) return;
+          var key = [u.isoDate(date), l.subjectId, text].join('\n');
+          if (seen.has(key)) return; // a double lesson
+          seen.add(key);
+          out.push({ date: date, lesson: l, title: l.title, text: text });
+        });
+      });
+    });
+    return out.sort(function (a, b) { return a.date - b.date || a.lesson.start - b.lesson.start; });
+  }
+
   function scheduleRows(list) {
     var rows = [];
     list.forEach(function (l) {
@@ -173,6 +213,11 @@
     return l.instructor !== false && BK.teacherLabel && BK.teacherLabel(l.atom.TeacherId, l.instructor);
   }
 
+  // A substitute's name, unless the school already wrote it into the description.
+  function substitute(l) {
+    return l.change && l.change.ChangeType === 'Substitution' && l.instructor && !l.description.includes(l.instructor) && l.instructor;
+  }
+
   function lessonRow(l, opts) {
     var v = l.variant;
     var state = opts.ongoing ? 'ongoing' : v ? v[2] : 'normal';
@@ -185,7 +230,8 @@
     var room = BK.mod('roomFirst') && l.room ? l.room + ' · ' : '';
     var changedRoom = l.change && l.change.ChangeType === 'RoomChanged';
     var meta = changedRoom ? [!room && l.room && t('Místnost') + ' ' + l.room, l.description].filter(Boolean).join(' · ') : l.description || l.meta;
-    var instructor = teacherLabel(l) || (!changedRoom && !l.description && l.instructor);
+    var instructor = teacherLabel(l) || substitute(l) || (!changedRoom && !l.description && l.instructor);
+    var test = testLine(l);
     var attrs = { class: 'hd-row ' + state, href: lessonLink(opts.date, l) };
     if (v && !opts.ongoing) attrs.style = { '--c': 'var(' + v[1] + ')' };
     return h('a', attrs,
@@ -193,7 +239,8 @@
       h('span', { class: 'hd-time' }, h('span', null, l.begin), h('span', null, l.end)),
       h('span', { class: 'hd-text' },
         h('span', { class: 'hd-subj' + (l.subject ? '' : ' plain') }, room + l.title),
-        meta || instructor ? h('span', { class: 'hd-meta' + (l.change ? ' ch' : '') }, meta, meta && instructor ? ' | ' : '', instructor) : null),
+        meta || instructor ? h('span', { class: 'hd-meta' + (l.change ? ' ch' : '') }, meta, meta && instructor ? ' | ' : '', instructor) : null,
+        test ? h('span', { class: 'hd-meta hd-test' }, test) : null),
       trail.length ? h('span', { class: 'hd-trail' }, trail) : null);
   }
 
@@ -214,7 +261,7 @@
 
   function pickRows(list, anchors) {
     var pick = anchors.filter(Boolean);
-    list.forEach(function (l) { if (pick.length < 3 && l.variant && pick.indexOf(l) < 0) pick.push(l); });
+    list.forEach(function (l) { if (pick.length < 3 && (l.variant || testLine(l)) && pick.indexOf(l) < 0) pick.push(l); });
     var extra = list.filter(function (l) { return l.change && pick.indexOf(l) < 0; }).length;
     return { rows: pick.slice().sort(function (a, b) { return a.start - b.start; }), extra: extra };
   }
@@ -226,6 +273,7 @@
     var out = [];
     var ahead = false;
     var cur = findDay(weeks, today);
+    var regular = cur && cur.tt.regular;
     if (cur && FREE_DAYS.indexOf(cur.day.DayType) >= 0) {
       out.push(h('div', { class: 'hd-banner' }, cur.day.DayDescription || t('Volno')));
       ahead = true;
@@ -258,6 +306,7 @@
         var d = u.addDays(today, i);
         var x = findDay(weeks, d);
         if (!teachingDay(x)) continue;
+        regular = regular || x.tt.regular;
         var ls = scheduleRows(lessons(x.tt, x.day));
         var first = ls.filter(function (l) { return !isOff(l); })[0] || null;
         out.push(h('div', { class: 'hd-day' }, dayLabel(d)));
@@ -265,6 +314,7 @@
         break;
       }
     }
+    if (regular) out.unshift(h('p', { class: 'hd-note' }, t(REGULAR)));
     return out;
   }
 
@@ -273,7 +323,17 @@
     return '#/rozvrh?date=' + u.isoDate(date) + '&hour=' + (hour == null ? '' : encodeURIComponent(hour)) + '&atom=' + lesson.index;
   }
 
-  function daybook(strip, weeks, loaded, selected, classicDaybook, pick, motion) {
+  function retry() {
+    BK.allowRelogin();
+    BK.refresh();
+  }
+
+  function missingActions(permanent) {
+    return h('div', { class: 'home-missing' }, BK.ui.button({ label: 'Obnovit data', kind: 'secondary', onClick: retry }),
+      permanent ? BK.ui.button({ label: 'Otevřít stálý rozvrh', kind: 'secondary', onClick: function () { BK.go('#/rozvrh?tab=perm'); } }) : null);
+  }
+
+  function daybook(strip, weeks, loaded, selected, classicDaybook, pick, motion, permanent) {
     var now = new Date();
     var today = u.today();
     var minute = now.getHours() * 60 + now.getMinutes();
@@ -326,6 +386,7 @@
     }
     var agenda = h('div', { class: 'db-agenda' + (motion || '') });
     strip.appendChild(agenda);
+    if (x && x.tt.regular) agenda.appendChild(h('p', { class: 'db-note' }, t(REGULAR)));
     var remaining = loaded && list.filter(function (l) { return !same || l.stop > minute; });
     var lead = loaded && date >= today && remaining.find(function (l) { return !isOff(l); });
     var roomFirst = BK.mod('roomFirst');
@@ -340,25 +401,34 @@
       return;
     }
     if (!remaining.length) {
-      var missing = !x && (!weeks.some(Boolean) || (date.getDay() !== 0 && date.getDay() !== 6));
-      var text = missing ? t('Rozvrh se nepodařilo načíst.') : x && x.day.DayDescription || t(same && list.length ? 'Dnes už žádná výuka' : 'Žádné hodiny');
+      var missing = !weeks[Math.round((mon - u.mondayOf(today)) / 6048e5)];
+      var text = missing ? t('Rozvrh se nepodařilo načíst.') : x && x.day.DayDescription ||
+        t(same && list.length ? 'Dnes už žádná výuka' : x || date.getDay() % 6 === 0 ? 'Žádné hodiny' : 'Rozvrh je prázdný');
       agenda.appendChild(h('p', { class: 'db-empty' }, text));
+      if (missing) agenda.appendChild(missingActions(permanent));
       return;
     }
     remaining.forEach(function (l) {
       if (!classicDaybook || l !== lead) renderLesson(l);
     });
+    var teaching = remaining.filter(active);
+    if (teaching.length > 1 && teaching.every(function (l) { return l.timed; })) {
+      agenda.appendChild(h('div', { class: 'db-row db-finish' },
+        h('time', null, u.minutesTime(Math.max.apply(null, teaching.map(function (l) { return l.stop; })))),
+        h('span', { class: 'db-lesson' }, t('Konec vyučování'))));
+    }
 
     function renderLesson(l) {
       var time = classicDaybook && l === lead ? null : h('time', { 'aria-label': [l.begin, l.end].filter(Boolean).join(' – ') }, l.begin,
         l.timed || l.lastCaption ? h('span', { class: 'db-end' }, l.end) : null);
       var first = roomFirst && l.room;
-      var instructor = teacherLabel(l);
+      var instructor = teacherLabel(l) || substitute(l);
+      var test = testLine(l);
       if (l === lead) {
         var ongoing = same && l.start <= minute;
         var diff = ongoing ? l.stop - minute : l.start - minute;
         var status = t(ongoing ? 'Právě teď' : same ? 'Příští hodina' : 'První hodina');
-        var count = same && (BK.mod('countdown') || diff <= 120) ? t(ongoing ? 'Zbývá {n} min' : 'Začíná za {n} min', { n: diff }) : null;
+        var count = same && (BK.mod('countdown') || diff <= 120) ? t(ongoing ? 'Zbývá {n} min' : 'Začíná za {n} min', { n: diff }) : same ? null : relativeDay(date, today);
         var subject = h('strong', null, l.title);
         var room = l.room ? h('b', { 'aria-label': t('Místnost') + ' ' + l.room }, l.room) : null;
         var change = [l.status, l.description].filter(Boolean).join(' · ');
@@ -371,17 +441,24 @@
           time, h('div', { class: 'db-lesson' },
             h('div', { class: 'db-subject' }, first ? room : subject, first ? subject : room),
             h('div', { class: 'db-time' }, info.join(' · '), info.length && instructor ? ' · ' : '', instructor),
-            change ? h('div', { class: 'db-change' }, change) : null), classicDaybook ? progress : null));
+            change ? h('div', { class: 'db-change' }, change) : null,
+            test ? h('div', { class: 'db-test' }, test) : null), classicDaybook ? progress : null));
         return;
       }
-      var detail = [l.group, l.status, l.description].filter(Boolean);
+      var detail = [l.status, l.description, l.group].filter(Boolean);
       agenda.appendChild(h('a', { class: 'db-row' + (l.subject && isOff(l) ? ' off' : ''), href: lessonLink(date, l),
         'data-kind': l.notice ? 'notice' : l.variant ? l.variant[2] : null }, time,
         h('span', { class: 'db-lesson' }, h('b', null, (first ? l.room + ' · ' : '') + l.title),
           detail.length || instructor ? h('small', { class: l.variant && !l.notice ? 'db-change' : null },
             detail.join(' · '), detail.length && instructor ? ' · ' : '', instructor) : null,
+          test ? h('small', { class: 'db-test' }, test) : null,
           !first && l.room ? h('span', { class: 'db-room', 'aria-label': t('Místnost') + ' ' + l.room }, l.room) : null)));
     }
+  }
+
+  function relativeDay(date, today) {
+    var s = new Intl.RelativeTimeFormat(BK.lang, { numeric: 'auto' }).format(Math.round((date - today) / 864e5), 'day');
+    return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
   function schoolLessons(x) {
@@ -394,8 +471,8 @@
     return !isOff(l);
   }
 
-  function teachingTime(x) {
-    if (!x) return t('Rozvrh se nepodařilo načíst.');
+  function teachingTime(x, loaded, date) {
+    if (!x) return t(loaded && date.getDay() % 6 === 0 ? 'Žádné hodiny' : 'Rozvrh se nepodařilo načíst.');
     var list = schoolLessons(x).filter(active);
     if (!list.length) return t('Žádné hodiny');
     var now = new Date();
@@ -514,11 +591,11 @@
     function link(id, title, detail) {
       strip.appendChild(h('a', { class: 'hd-school', href: '#/mods/' + id }, h('strong', null, t(title)), detail));
     }
-    if (BK.mod('schoolProgress')) link('schoolProgress', 'Dnešní výuka', teachingTime(findDay(weeks, u.today())));
+    if (BK.mod('schoolProgress')) link('schoolProgress', 'Dnešní výuka', teachingTime(findDay(weeks, u.today()), weeks.some(Boolean), u.today()));
     if (BK.mod('tomorrowBriefing')) {
       var date = u.addDays(u.today(), 1);
       var x = findDay(weeks, date);
-      link('tomorrowBriefing', 'Přehled na zítřek', x ? summary(schoolLessons(x)) : dayLabel(date));
+      link('tomorrowBriefing', 'Přehled na zítřek', x && !x.tt.regular ? summary(schoolLessons(x)) : dayLabel(date));
     }
   }
 
@@ -571,7 +648,7 @@
         if (!list.length) rows.push(ui.row({ title: t('Žádné hodiny') }));
         if (BK.user.hasModule('Substitutions')) rows.push(ui.row({ title: t('Suplování'), href: '#/suplovani?date=' + u.isoDate(date) }));
       } else {
-        progress.textContent = teachingTime(x);
+        progress.textContent = teachingTime(x, !!tt, date);
         rows.push(ui.row({ title: t(tomorrow ? 'Rozvrh' : 'Dnešní výuka'), meta: progress, href: href }));
       }
       schedule.replaceChildren(ui.list(rows));
@@ -652,7 +729,8 @@
     var day = u.parseDay(date);
     if (!day) return '';
     var today = u.today();
-    return u.sameDay(day, today) ? t('Dnes') : u.sameDay(day, u.addDays(today, 1)) ? t('Zítra') : u.fmtDate(day, false);
+    return u.sameDay(day, today) ? t('Dnes') : u.sameDay(day, u.addDays(today, 1)) ? t('Zítra') :
+      day > today && day < u.addDays(today, 7) ? u.fmtDay(day) : u.fmtDate(day, false);
   }
 
   function latestMarks(data) {
@@ -662,7 +740,7 @@
       (s.Marks || []).forEach(function (m) {
         if (!m) return;
         var hidden = BK.gradeHidden(s.Subject.Id, m);
-        list.push({ date: String(m.MarkDate || ''), subject: BK.markSubject(s.Subject), short: s.Subject.Abbrev || s.Subject.Name || '',
+        list.push({ id: m.Id, isNew: !!m.IsNew, date: String(m.MarkDate || ''), subject: BK.markSubject(s.Subject), short: s.Subject.Abbrev || s.Subject.Name || '',
           caption: m.Caption || '', hidden: hidden, text: hidden ? '?' : BK.markLabel(m) });
       });
     });
@@ -674,6 +752,14 @@
     return (data && Array.isArray(data.Homeworks) ? data.Homeworks : []).filter(function (item) {
       return !item.Done && !item.Closed && !item.Finished && !(BK.homeworkPending && BK.homeworkPending()[item.ID]) && u.parseDay(item.DateEnd || item.DateControl) >= today;
     }).sort(function (a, b) { return u.parseDay(a.DateEnd || a.DateControl) - u.parseDay(b.DateEnd || b.DateControl); });
+  }
+
+  // The student's own entries; one without a date stays, at the end of the list.
+  function ownTasks(kind) {
+    var today = u.isoDate(u.today());
+    return (BK.ownTasks ? BK.ownTasks.list() : []).filter(function (task) {
+      return task.kind === kind && !task.done && (!task.date || task.date >= today);
+    });
   }
 
   // The subject closest to (or furthest over) its own limit matters more than the overall total.
@@ -690,19 +776,27 @@
     return worst;
   }
 
-  BK.homeData = { latestMarks: latestMarks, openHomework: openHomework, worstAbsence: worstAbsence, absenceHidden: absenceHidden };
+  BK.homeData = { latestMarks: latestMarks, openHomework: openHomework, upcomingTests: upcomingTests, worstAbsence: worstAbsence, absenceHidden: absenceHidden };
 
   function absenceHidden() {
     return !!BK.user.data.EnabledModules && !BK.user.hasRight('Absence', 'ShowAbsencePercentage');
   }
 
+  function failedRow() {
+    return h('button', { type: 'button', class: 'db-update', onclick: retry }, BK.ui.icon('refresh', 22),
+      h('span', null, t('Načítání se nezdařilo')), h('span', null, t('Zkusit znovu')));
+  }
+
   function marksRow(box, mods, data) {
     var list = latestMarks(data.marks);
-    box.hidden = !list.length || !mods.some(function (m) { return m.id === 'marks'; });
+    var failed = !data.marks && data.failed.marks;
+    box.hidden = !(list.length || failed) || !mods.some(function (m) { return m.id === 'marks'; });
     box.replaceChildren(h('div', { class: 'db-heading' }, h('h3', null, t('Známky')), h('a', { href: '#/znamky' }, t('Všechny známky'))),
-      h('div', { class: 'db-marks' }, list.map(function (m) {
-        return h('a', { href: '#/znamky', 'aria-label': [m.subject, m.hidden ? t('Skrytá známka') : m.text, m.caption, u.fmtDate(m.date, false)].filter(Boolean).join(', ') },
-          h('b', { class: String(m.text).length > 3 ? 'long' : null }, m.text), h('span', null, m.short));
+      failed ? failedRow() : h('div', { class: 'db-marks' }, list.map(function (m) {
+        return h('a', { href: m.id ? '#/znamky?mark=' + u.enc(m.id) : '#/znamky',
+          'aria-label': [m.subject, m.hidden ? t('Skrytá známka') : m.text, m.isNew && t('Nová'), m.caption, u.fmtDate(m.date, false)].filter(Boolean).join(', ') },
+          h('b', { class: String(m.text).length > 3 ? 'long' : null }, m.text),
+          h('span', null, m.short, m.isNew ? h('span', { class: 'zn-fresh' }, t('Nová')) : null));
       })));
   }
 
@@ -721,20 +815,36 @@
     row.hidden = !row.children.length;
   }
 
-  function recent(grid, mods, data) {
-    function section(title, id, rows) {
+  function recent(grid, mods, data, weeks) {
+    function section(title, id, rows, link) {
       if (!rows.length || !mods.some(function (m) { return m.id === id; })) return;
-      grid.append(h('div', { class: 'db-heading' }, h('h3', null, t(title))), h('div', { class: 'db-recent' }, rows));
+      grid.append(h('div', { class: 'db-heading' }, h('h3', null, t(title)), link), h('div', { class: 'db-recent' }, rows));
     }
-    function row(href, lead, title, detail, date) {
-      return h('a', { class: 'db-update', href: href }, lead,
-        h('span', null, title, detail ? h('small', null, detail) : null), h('span', null, date), BK.ui.icon('chevron-right', 17, 'chev'));
+    function row(target, icon, title, detail, date) {
+      var open = typeof target === 'function';
+      return h(open ? 'button' : 'a', { class: 'db-update', type: open && 'button', onclick: open && target, href: !open && target }, BK.ui.icon(icon, 22),
+        h('span', null, title, detail ? h('small', null, detail) : null), h('span', null, due(date)), BK.ui.icon('chevron-right', 17, 'chev'));
     }
-    section('Nejbližší úkoly', 'homework', openHomework(data.homework).slice(0, 3).map(function (item) {
+    // School entries and the student's own ones together, soonest first; the sort keeps equal days in this order.
+    function merge(school, kind, icon) {
+      return school.concat(ownTasks(kind).map(function (task) {
+        return { date: u.parseDay(task.date), args: [function () { BK.ownTasks.edit(task); }, icon, task.subject || task.title, task.subject && task.title] };
+      })).sort(function (a, b) { return (a.date || Infinity) - (b.date || Infinity) || 0; });
+    }
+    function rows(list) {
+      return list.slice(0, 3).map(function (item) { return row.apply(null, item.args.concat(item.date)); });
+    }
+    section('Nejbližší písemky', 'timetable', rows(merge(upcomingTests(weeks, new Date()).map(function (x) {
+      return { date: x.date, args: [lessonLink(x.date, x.lesson), 'clipboard-check', x.title, x.text] };
+    }), 'test', 'clipboard-check')));
+    var tasks = merge(openHomework(data.homework).map(function (item) {
       var s = item.Subject || {};
-      return row(item.ID ? '#/ukoly?id=' + u.enc(item.ID) : '#/ukoly', BK.ui.icon('home-edit', 22), s.Name || s.Abbrev || t('Domácí úkol'),
-        BK.sanitize.toText(item.Content || ''), due(item.DateEnd || item.DateControl));
-    }));
+      return { date: u.parseDay(item.DateEnd || item.DateControl), args: [item.ID ? '#/ukoly?id=' + u.enc(item.ID) : '#/ukoly', 'home-edit',
+        s.Name || s.Abbrev || t('Domácí úkol'), BK.sanitize.toText(item.Content || '')] };
+    }), 'hw', 'home-edit');
+    var failed = !data.homework && data.failed.homework;
+    section('Nejbližší úkoly', 'homework', (failed ? [failedRow()] : []).concat(rows(tasks)),
+      failed ? null : h('a', { href: '#/ukoly' }, t('Celkem: {n}', { n: tasks.length })));
   }
 
   BK.route('#/prehled', {
@@ -746,8 +856,12 @@
       mounts++;
       var alive = true;
       var timers = [];
-      var weeks = [null, null];
-      var weeksLoaded = false;
+      var key = BK.session + ' ' + u.isoDate();
+      if (kept.key !== key) kept = { key: key, weeks: [null, null], data: { failed: {} } };
+      var weeks = kept.weeks;
+      var data = kept.data;
+      var weeksLoaded = !!weeks[0];
+      var permanent = false;
       var webDash = null;
       var family = BK.themes.family();
       var calendarHome = BK.uiStyle.current() === 'modern' && family !== 'baka';
@@ -755,7 +869,6 @@
       var masked = BK.mod('privacy');
       // Privacy mode and a custom overview keep the plain counts.
       var practical = classicDaybook && !masked && !BK.mod('dashboard');
-      var data = {};
       var latest = h('div', { hidden: true });
       var quick = h('nav', { class: 'db-lines', 'aria-label': t('Rychlý přehled') });
       var route = BK.router.current();
@@ -777,6 +890,13 @@
       var grid = h('div', { class: 'home-grid' });
       if (!calendarHome) el.appendChild(who);
       el.append(kids, brand, banner, strip, grid);
+      if (calendarHome) BK.ui.swipe(el, function (dir) {
+        var shown = shownDay();
+        for (var i = 1; shown && i <= 7; i++) {
+          var d = u.addDays(shown, dir * i);
+          if (teachingDay(findDay(weeks, d))) return pickDate(d, shown);
+        }
+      });
 
       function drawWho() {
         if (!who) return;
@@ -852,7 +972,7 @@
           glance(quick, mods, data);
           marksRow(latest, mods, data);
           if (strip.hidden) grid.appendChild(latest);
-          recent(grid, mods, data);
+          recent(grid, mods, data, weeks);
           grid.appendChild(quick);
           var other = mods.filter(function (m) { return !['marks', 'homework', 'komens'].includes(m.id); });
           if (strip.hidden || other.some(function (m) { return BK.badges[m.badge] > 0; })) updates(grid, other, strip.hidden);
@@ -877,6 +997,11 @@
         BK.ui.toast(t('Skryto'), { action: 'Zpět', onAction: function () { BK.setSetting('home.today', true); } });
       }
 
+      function shownDay() {
+        var button = strip.querySelector('[aria-pressed="true"][data-date]');
+        return button && u.parseDay(button.dataset.date);
+      }
+
       function pickDate(date, previous) {
         selected = date;
         if (entry) {
@@ -894,7 +1019,7 @@
         var focused = strip.contains(document.activeElement) && document.activeElement;
         strip.textContent = '';
         if (calendarHome) {
-          daybook(strip, weeks, weeksLoaded, selected, classicDaybook, pickDate, motion);
+          daybook(strip, weeks, weeksLoaded, selected, classicDaybook, pickDate, motion, permanent);
           if (practical) {
             strip.appendChild(latest);
           }
@@ -915,7 +1040,7 @@
           return;
         }
         if (!weeks[0] && !weeks[1]) {
-          strip.appendChild(h('p', { class: 'hd-none' }, t('Rozvrh se nepodařilo načíst.')));
+          strip.append(h('p', { class: 'hd-none' }, t('Rozvrh se nepodařilo načíst.')), missingActions(permanent));
           return;
         }
         strip.append.apply(strip, stripContent(weeks));
@@ -987,12 +1112,19 @@
             weeks[i] = data && typeof data === 'object' ? data : null;
             if (i === 0) weeksLoaded = true;
             drawStrip();
+            if (practical) drawGrid();
           }, {
             skeleton: false,
             error: function (err, rendered) {
-              if (rendered || i !== 0) return;
-              weeksLoaded = true;
-              drawStrip();
+              if (rendered || weeks[i]) return;
+              var q = BK.Q.permanent;
+              (err.offline ? BK.api.peek(q.method, q.path, q.body) : Promise.resolve(null)).then(function (saved) {
+                if (!alive || weeks[i]) return;
+                permanent = !!saved;
+                weeks[i] = BK.regularWeek(saved && saved.data, u.addDays(u.mondayOf(u.today()), 7 * i));
+                if (i === 0) weeksLoaded = true;
+                drawStrip();
+              });
             }
           });
         });
@@ -1007,8 +1139,13 @@
           if (!ids.includes(id)) return;
           BK.load(spec, function (d) {
             data[id] = d && typeof d === 'object' ? d : null;
+            delete data.failed[id];
             drawGrid();
-          }, { skeleton: false, error: function () {} });
+          }, { skeleton: false, error: function (err, rendered) {
+            if (rendered || err.status === 403 || err.status === 404) return;
+            data.failed[id] = true;
+            drawGrid();
+          } });
         }
         load('marks', BK.Q.marks);
         load('homework', BK.Q.homeworks());
@@ -1040,13 +1177,12 @@
         if (!s) return;
         if (s.key === 'home.today') { startTimetable(); drawStrip(); drawGrid(); }
         else if (s.key === 'subjects') drawStrip();
-        else if (s.key === 'home.campaign') drawGrid();
+        else if (s.key === 'home.campaign' || s.key === 'pluginData.assessmentPlan') drawGrid();
       }
       function onToday() {
         if (!calendarHome) return;
         if (lastDay === u.isoDate()) {
-          var shown = strip.querySelector('[aria-pressed="true"][data-date]');
-          pickDate(u.today(), shown && u.parseDay(shown.dataset.date));
+          pickDate(u.today(), shownDay());
         } else {
           if (entry) entry.today = entry.date = u.isoDate();
           BK.router.refresh();
