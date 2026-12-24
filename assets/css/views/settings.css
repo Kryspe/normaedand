@@ -18,6 +18,7 @@
 .st .row-trail:has(.row-value) { max-width: 62%; }
 
 .st .section + .card, .st .section + .list { margin-top: 0; }
+.offline .stack { display: contents; } /* sections keep the spacing of the page */
 
 .st-note {
   font-size: calc(14px * var(--fs));

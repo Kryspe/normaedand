@@ -181,6 +181,7 @@
     fresh.hidden = true;
     status = document.getElementById('fresh-status');
     fresh.addEventListener('click', function () {
+      if (freshKind === 'off' && BK.profile && !BK.profile.oneTime) return BK.go('#/offline');
       if (freshKind !== 'auth') return askRefresh();
       BK.login.relogin().then(function (ok) { if (ok) BK.refresh(); });
     });
