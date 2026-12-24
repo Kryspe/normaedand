@@ -125,16 +125,7 @@
     el.appendChild(BK.ui.empty('lock', t('Tato funkce není pro váš účet dostupná.')));
   }
 
-  function whenUser(el, fn) {
-    if (BK.user.data) return fn();
-    el.appendChild(BK.ui.skeleton('list'));
-    var on = function () {
-      BK.events.off('user', on);
-      BK.router.refresh();
-    };
-    BK.events.on('user', on);
-    return function () { BK.events.off('user', on); };
-  }
+  function whenUser(el, fn) { return BK.user.data ? fn() : BK.ui.waitForUser(el); }
 
   function subjectPrefs(id) {
     var all = BK.setting('subjects', {}) || {};

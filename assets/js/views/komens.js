@@ -339,28 +339,13 @@
     return h('span', { class: 'k-who-ic', style: { color: 'var(' + look.color + ')' } }, BK.ui.icon(look.icon, size || 34));
   }
 
-  function waitForUser(el, rerun) {
-    if (BK.user.data) return false;
-    el.appendChild(BK.ui.skeleton('list'));
-    var fn = function (d) {
-      if (!d) return;
-      BK.events.off('user', fn);
-      rerun();
-    };
-    BK.events.on('user', fn);
-    return function () { BK.events.off('user', fn); };
-  }
   function denied(el) {
     el.textContent = '';
     el.appendChild(BK.ui.empty('lock', t('Tato funkce není pro váš účet dostupná.')));
   }
   function guarded(render) {
     return function (el, params, query) {
-      var cur = BK.router.current();
-      var off = waitForUser(el, function () {
-        if (BK.router.current() === cur) BK.router.refresh();
-      });
-      if (off) return off;
+      if (!BK.user.data) return BK.ui.waitForUser(el);
       if (!BK.profile || !hasKomens()) { denied(el); return null; }
       if (patchedSession !== BK.session) {
         patched = Object.create(null);
@@ -1706,7 +1691,7 @@
           if (!owner.active()) return;
           if (m) { draw(m); return; }
           wrap.textContent = '';
-          wrap.appendChild(err.offline ? BK.ui.offlineState(function () { reload.reload(true); }) :
+          wrap.appendChild(err.offline && navigator.onLine === false ? BK.ui.offlineState(function () { reload.reload(true); }) :
             h('div', { class: 'state error' }, BK.ui.icon('alert-triangle', 48), h('p', null, t('Nedaří se stáhnout detaily zprávy.')),
               h('p', { class: 'state-sub' }, BK.ui.errorText(err))));
         });
@@ -1914,7 +1899,7 @@
           return;
         }
         try {
-          await BK.api.post('/api/3/komens/message', item.payload, { pid: owner.pid });
+          await BK.api.post('/api/3/komens/message', item.payload, { pid: owner.pid, auto: true });
         } catch (e) {
           if (neverSent(e) || (e && e.authRequired)) {
             await putOutbox(owner.pid, item.id, item);

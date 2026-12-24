@@ -41,6 +41,16 @@
     if (!BK.I18N_DICT[key]) BK.I18N_DICT[key] = { en: a[0], uk: a[1], vi: a[2] };
   });
 
+  // Modules with their own dock tab. School leaves these out.
+  function dockModules() {
+    var custom = BK.mod('customNavigation');
+    var modules = BK.visibleModules();
+    function find(id) { return modules.find(function (m) { return m.id === id; }); }
+    return (custom ? BK.navigationSlots() : ['timetable', 'marks', 'komens']).map(function (id) {
+      return find(id) || (!custom && id === 'marks' && find('classbook'));
+    }).filter(Boolean);
+  }
+
   function dock() {
     var nav = document.getElementById('dock');
     var cur = BK.router.current();
@@ -60,12 +70,7 @@
     var apple = family === 'apple';
     var links = [[BK.home, modern && family !== 'baka' ? 'Dnes' : 'Domů', apple ? 'day-clock' : 'home']];
     var glyphs = { timetable: 'day-week', marks: 'day-marks', komens: 'day-mail' };
-    var modules = BK.visibleModules();
-    var slots = custom ? BK.navigationSlots() : ['timetable', 'marks', 'komens'];
-    slots.forEach(function (id) {
-      var m = modules.find(function (item) { return item.id === id; });
-      if (!custom && !m && id === 'marks') m = modules.find(function (item) { return item.id === 'classbook'; });
-      if (!m) return;
+    dockModules().forEach(function (m) {
       var glyph = apple && glyphs[m.id] || (m.id === 'marks' ? 'clipboard-check' : m.icon);
       var label = m.id === 'timetable' ? 'Týden' : m.label;
       if (m.id === 'marks') label = 'Známky';
@@ -94,13 +99,19 @@
         } }, ui.icon(item[2], modern ? 25 : 23, item[2].startsWith('day-') ? 'day-symbol' : ''), h('span', null, t(item[1])));
       }));
     }
+    var mail = nav.querySelector('[href^="#/komens"]');
+    if (mail) {
+      var unread = Number(BK.badges.komens) || 0;
+      mail.toggleAttribute('data-unread', unread > 0);
+      mail.setAttribute('aria-label', mail.lastElementChild.textContent + (unread ? ', ' + t('{n} nepřečteno', { n: unread }) : ''));
+    }
     var old = nav.querySelector('[aria-current]');
     var next = tab ? nav.children[links.indexOf(tab)] : nav.lastElementChild;
     if (old === next) return;
     if (old) old.removeAttribute('aria-current');
     next.setAttribute('aria-current', 'page');
   }
-  ['route', 'user', 'theme', 'modules'].forEach(function (name) { BK.events.on(name, dock); });
+  ['route', 'user', 'theme', 'modules', 'badges'].forEach(function (name) { BK.events.on(name, dock); });
   BK.events.on('setting', function (event) {
     if (event && ['mod.customNavigation', 'pluginData.navigation', 'mod.safeMode'].includes(event.key)) dock();
   });
@@ -111,8 +122,9 @@
       var open = false;
       function paint() {
         el.replaceChildren();
-        var mods = BK.visibleModules();
         var modern = BK.uiStyle.current() === 'modern';
+        var docked = modern ? dockModules() : [];
+        var mods = BK.visibleModules().filter(function (m) { return !docked.some(function (d) { return d.id === m.id; }); });
         var study = ['timetable', 'marks', 'homework', 'absence', 'komens', 'substitutions', 'semester', 'classbook', 'marking', 'emergency'];
         var daily = study.map(function (id) { return mods.find(function (m) { return m.id === id; }); }).filter(Boolean);
         var rest = mods.filter(function (m) { return !study.includes(m.id); });

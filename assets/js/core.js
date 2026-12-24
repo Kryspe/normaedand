@@ -176,6 +176,22 @@
   }
 
   var relogin = null;
+  var reloginDismissed = null;
+
+  // One password sheet for everyone who needs it.
+  BK.relogin = function (profile) {
+    if (!relogin) {
+      var session = BK.session;
+      relogin = Promise.resolve(BK.reloginHandler(profile || BK.profile)).catch(function () { return false; }).then(function (ok) {
+        if (session === BK.session) relogin = null;
+        if (ok) reloginDismissed = null;
+        return ok;
+      });
+    }
+    return relogin;
+  };
+  // Call when the user asks for data, so that a read may show the sheet again.
+  BK.allowRelogin = function () { reloginDismissed = null; };
 
   function apiRequest(method, path, body, opts, retried) {
     var session = BK.session;
@@ -194,14 +210,12 @@
         return { data: data, body: res.body, status: res.status, ts: ts, fromCache: !!res.fromCache, offline: !!res.offline };
       }
       if (!res.authRequired || retried || typeof BK.reloginHandler !== 'function') throw apiError(res);
-      if (!relogin) {
-        relogin = Promise.resolve(BK.reloginHandler(BK.profile)).catch(function () { return false; }).finally(function () {
-          if (session === BK.session) relogin = null;
-        });
-      }
-      return relogin.then(function (ok) {
-        var read = method === 'GET' || (method === 'POST' &&
-          /^\/api\/3\/(komens\/(messages\/(received|noticeboard|sent|rating|apology)|concepts)|marks\/what-if)(\?|$)/.test(path));
+      var read = method === 'GET' || (method === 'POST' &&
+        /^\/api\/3\/(komens\/(messages\/(received|noticeboard|sent|rating|apology)|concepts)|marks\/what-if)(\?|$)/.test(path));
+      // Cancel holds for the whole session, except for what the user sends by hand.
+      if ((read || opts && opts.auto) && reloginDismissed === session) throw apiError(res);
+      return BK.relogin().then(function (ok) {
+        if (!ok) reloginDismissed = session;
         if (ok && read && session === BK.session) return apiRequest(method, path, body, opts, true);
         throw apiError(res);
       });
@@ -320,7 +334,6 @@
       var y = schoolYear(date);
       return G('/api/3/homeworks?from=' + y + '-06-30&to=' + (y + 1) + '-09-01');
     },
-    homeworksCount: G('/api/3/homeworks/count-actual'),
     events: G('/api/3/events'),
     eventsMy: G('/api/3/events/my'),
     absence: G('/api/3/absence/student'),
@@ -358,7 +371,7 @@
         if (u.hasRight('Komens', 'ShowConcepts')) list.push(q.conceptsCount);
         if (u.hasRight('Komens', 'SendMessages')) list.push(G('/api/3/komens/message-types?asDirector=false')); // write a message offline
       }
-      if (u.hasModule('Homeworks')) list.push(q.homeworks(), q.homeworksCount);
+      if (u.hasModule('Homeworks')) list.push(q.homeworks());
       if (u.hasModule('Events')) list.push(q.events, q.eventsMy);
       if (u.hasModule('Absence')) list.push(q.absence);
       if (u.hasModule('Subjects')) list.push(q.subjects);
@@ -374,11 +387,35 @@
     }
   };
 
+  var ATOM = ['HourId', 'Start', 'Duration', 'GroupIds', 'ClassIds', 'SubjectId', 'TeacherId', 'RoomId', 'CycleIds'];
+
+  // The permanent timetable as the week starting on monday. Tests, homework and changes in it belong to other weeks.
+  BK.regularWeek = function (data, monday) {
+    if (!data || !Array.isArray(data.Days) || !data.Days.length || (data.Cycles || []).length > 1) return null;
+    return Object.assign({}, data, {
+      regular: true,
+      Days: data.Days.map(function (day) {
+        return {
+          Date: isoDate(addDays(monday, day.DayOfWeek - 1)),
+          DayOfWeek: day.DayOfWeek,
+          Atoms: (day.Atoms || []).map(function (atom) {
+            var copy = {};
+            ATOM.forEach(function (k) { if (atom[k] !== undefined) copy[k] = atom[k]; });
+            return copy;
+          })
+        };
+      })
+    });
+  };
+
   function specKey(s) { return s.method + ' ' + s.path + ' ' + (s.body || ''); }
 
-  BK.prefetch = function (loaded) {
+  var YOUNG = 15 * 60000;
+
+  // done counts fresh answers and young saved copies, failed counts the rest; 403 and 404 leave the total.
+  BK.prefetch = function (loaded, extra, onStep) {
     var session = BK.session;
-    var list = BK.Q.prefetchList();
+    var list = BK.Q.prefetchList().concat(extra || []);
     var seen = {};
     (loaded || []).forEach(function (s) { seen[specKey(s)] = true; });
     var queue = list.filter(function (s) {
@@ -388,21 +425,31 @@
       return true;
     });
     var running = 0;
-    var done = 0;
+    var result = { done: 0, total: queue.length, failed: 0 };
     return new Promise(function (resolve) {
       function next() {
         if (session !== BK.session || !queue.length) {
-          if (!running) resolve(done);
+          if (!running) resolve(result);
           return;
         }
         var s = queue.shift();
         running++;
-        BK.api.fetch(s).then(function () { done++; }, function () {}).then(function () {
+        BK.api.peek(s.method, s.path, s.body).then(function (saved) {
+          if (saved && Math.abs(Date.now() - saved.ts) < YOUNG) return true;
+          if (session !== BK.session) return false;
+          return BK.api.fetch(s).then(function (r) { return !r.offline && !r.fromCache; });
+        }).then(function (ok) {
+          if (ok) result.done++;
+          else result.failed++;
+        }, function (err) {
+          if (err.status === 403 || err.status === 404) result.total--;
+          else result.failed++;
+        }).then(function () {
           running--;
+          if (onStep && session === BK.session) onStep(result.done, result.total);
           next();
         });
       }
-      if (!queue.length) resolve(0);
       for (var i = 0; i < 3; i++) next();
     });
   };
@@ -416,8 +463,10 @@
 
   BK.user = {
     data: null,
+    error: null,
     set: function (data) {
       BK.user.data = data && typeof data === 'object' ? data : null;
+      BK.user.error = null;
       BK.events.emit('user', BK.user.data);
     },
     module: function (name) {
@@ -718,7 +767,9 @@
     var token = routeToken;
     var lastBodies = null;
     var rendered = false;
-    var busy = false;
+    var running = null;
+    var again = false;
+    var key = list.map(specKey).join();
 
     function alive() { return token === routeToken; }
 
@@ -753,27 +804,35 @@
       else if (!rendered && opts.el && BK.ui) {
         opts.el.textContent = '';
         opts.el.appendChild(BK.ui.errorState(err, function () { reload(true); }));
-      } else if (rendered && BK.ui && BK.ui.toast && !err.bridge) {
+      } else if (rendered && BK.ui && BK.ui.toast && !err.bridge && !err.authRequired) {
         BK.ui.toast(BK.ui.errorText(err));
       }
-      BK.events.emit('freshness', { error: err, loading: false, stale: rendered });
+      BK.events.emit('freshness', { key: key, error: err, loading: false, stale: rendered });
     }
 
     function fetchAll(force) {
-      if (busy) return Promise.resolve();
-      busy = true;
-      BK.events.emit('freshness', { loading: true });
-      return Promise.all(list.map(function (s) { return BK.api.fetch(s, opts.requestOpts); })).then(function (results) {
-        busy = false;
+      if (running) {
+        // the running request may be hanging on a lost connection or miss a change made since
+        if (force) again = true;
+        return running;
+      }
+      again = false;
+      BK.events.emit('freshness', { key: key, loading: true });
+      running = Promise.all(list.map(function (s) { return BK.api.fetch(s, opts.requestOpts); })).then(function (results) {
+        running = null;
         if (!alive()) return;
+        if (again) return fetchAll(true);
         var st = freshnessState(results);
         draw(results, { ts: st.ts, offline: st.offline, fromCache: st.offline, fresh: !st.offline, force: !!force });
+        st.key = key;
         st.loading = false;
         BK.events.emit('freshness', st);
       }, function (err) {
-        busy = false;
+        running = null;
+        if (again && alive()) return fetchAll(true);
         fail(err);
       });
+      return running;
     }
 
     function reload(force) { return fetchAll(force); }
@@ -790,7 +849,7 @@
       if (peeks.every(Boolean)) {
         var st = freshnessState(peeks);
         draw(peeks, { ts: st.ts, offline: false, fromCache: true, fresh: false });
-        BK.events.emit('freshness', { ts: st.ts, loading: true });
+        BK.events.emit('freshness', { key: key, ts: st.ts, loading: true });
       }
       if (opts.cacheOnly) return;
       return fetchAll(false);

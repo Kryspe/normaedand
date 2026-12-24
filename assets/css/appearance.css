@@ -69,6 +69,8 @@ html:is([data-navigation="text"], [data-navigation="icons"]) #app #dock a {
   justify-content: center;
   text-align: center;
 }
+html[data-navigation="icons"] #app #dock a[data-unread]::after { top: 12px; }
+html[data-navigation="text"] #app #dock a[data-unread]::after { top: 4px; left: calc(50% - 4px); }
 html[data-navigation="text"] #app #dock a span {
   display: block;
   overflow: visible;

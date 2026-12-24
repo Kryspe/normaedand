@@ -234,6 +234,7 @@ html[data-ui="modern"] #dock {
 html[data-ui="modern"] #dock a { min-height: 54px; padding: 4px 1px; border-radius: 30px; gap: 2px; font-size: clamp(11px, 2.95vw, 13px); font-weight: 580; letter-spacing: -.01em; }
 #dock a::before { opacity: 0; }
 #dock a[aria-current]::before { opacity: 1; }
+#dock a[data-unread]::after { content: ''; position: absolute; top: 7px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 html[data-family="apple"] #dock a::before {
   content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--fill-2);
 }
@@ -409,6 +410,7 @@ html.ios .ob-opt-text { max-width: 100%; }
 @media (max-height: 499px) {
   .ob-foot { position: static; }
   #dock a { flex-direction: row; gap: 7px; min-height: 48px; }
+  #dock a[data-unread]::after { position: static; }
   html[data-ui="modern"] #dock a { min-height: 44px; }
   html.ios[data-family="apple"] #dock { max-width: 680px; }
   html.ios[data-ui="modern"] { scroll-padding-top: calc(var(--inset-top) + 12px); }
@@ -424,6 +426,7 @@ html.ios .ob-opt-text { max-width: 100%; }
   html[data-ui="modern"] .docked #app { padding-left: calc(var(--inset-left) + var(--day-rail)); }
   html[data-ui="modern"] #dock { inset: calc(var(--inset-top) + 12px) auto auto calc(var(--inset-left) + 12px); flex-direction: column; width: calc(var(--day-rail) - 24px); max-height: calc(100dvh - var(--inset-top) - var(--inset-bottom) - 24px); overflow-y: auto; gap: 4px; padding: 8px; border-radius: 26px; }
   html[data-ui="modern"] #dock a { flex-direction: row; flex: none; min-height: 48px; justify-content: flex-start; text-align: start; font-size: calc(16px * var(--fs)); gap: 10px; padding-inline: 14px; }
+  html[data-ui="modern"] #dock a[data-unread]::after { position: static; }
   html[data-ui="modern"] .docked::after { display: none; }
 }
 html.ios.reduce-transparency[data-family="apple"] { --glass-bg: var(--surface); }

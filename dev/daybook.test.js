@@ -67,6 +67,152 @@ test('marks count only unseen new work, independently for each profile', async (
   assert.deepEqual(BK.setting('marks.seen'), ['a']);
 });
 
+test('a cancelled password sheet stays closed for reads until the user asks again, never for writes', async () => {
+  const { BK } = app();
+  let prompts = 0, ok = false;
+  BK.reloginHandler = async () => { prompts++; return ok; };
+  BK.native.call = async () => ({ ok: false, status: 401, authRequired: true });
+  const read = () => assert.rejects(BK.api.get('/api/3/marks'), e => e.authRequired);
+  await Promise.all([read(), read()]);
+  await read();
+  assert.equal(prompts, 1);
+  await assert.rejects(BK.api.put('/api/3/homeworks/1/student-done/true', ''));
+  assert.equal(prompts, 2);
+  await read();
+  await assert.rejects(BK.api.put('/api/3/homeworks/1/student-done/true', '', { auto: true }));
+  assert.equal(prompts, 2);
+  BK.allowRelogin();
+  await read();
+  assert.equal(prompts, 3);
+  ok = true;
+  await BK.relogin();
+  await read();
+  assert.equal(prompts, 5);
+  ok = false;
+  await read();
+  BK.beginSession();
+  await read();
+  assert.equal(prompts, 7);
+});
+
+test('a forced reload during a hanging request asks once more and hides the superseded answer', async () => {
+  const { BK } = app();
+  const replies = [], seen = [], errors = [];
+  BK.native.call = name => name === 'peek' ? Promise.resolve(null) : new Promise(r => replies.push(r));
+  const flush = () => new Promise(setImmediate);
+  const loader = BK.load(BK.Q.marks, d => seen.push(d), { error: e => errors.push(e) });
+  await flush();
+  loader.reload(false);
+  let settled = false;
+  const forced = loader.reload(true).then(() => { settled = true; });
+  loader.reload(true);
+  assert.equal(replies.length, 1);
+  replies[0]({ ok: false, status: 0, offline: true, error: 'network: timeout' });
+  await flush();
+  assert.equal(replies.length, 2);
+  assert.equal(settled, false);
+  loader.reload(true);
+  replies[1]({ ok: true, status: 200, body: '"old"', offline: true, fromCache: true });
+  await flush();
+  assert.equal(replies.length, 3);
+  replies[2]({ ok: true, status: 200, body: '"new"' });
+  await forced;
+  assert.deepEqual([seen.join(), errors.length, replies.length], ['new', 0, 3]);
+});
+
+test('prefetch runs three at a time, skips young copies and counts only answers from the server', async () => {
+  const { BK } = app();
+  const spec = path => ({ method: 'GET', path, body: '' });
+  BK.Q.prefetchList = () => ['loaded', 'young', 'old', 'cached', 'broken'].map(spec);
+  let running = 0, most = 0;
+  const calls = [], steps = [];
+  BK.native.call = async (name, method, path) => {
+    if (name === 'peek') return path === 'young' || path === 'young-extra' ? { body: '1', ts: Date.now() - 14 * 60000 } : path === 'old' ? { body: '1', ts: Date.now() - 16 * 60000 } : null;
+    calls.push(path);
+    most = Math.max(most, ++running);
+    await new Promise(setImmediate);
+    running--;
+    if (path === 'broken') return { ok: false, status: 500 };
+    if (path === 'denied') return { ok: false, status: 403 };
+    if (path === 'missing') return { ok: false, status: 404 };
+    return { ok: true, status: 200, body: '1', offline: path === 'cached', fromCache: path === 'cached' };
+  };
+  const r = await BK.prefetch([spec('loaded')], ['young-extra', 'denied', 'missing', 'extra', 'old'].map(spec), (done, total) => steps.push([done, total]));
+  assert.deepEqual({ ...r }, { done: 4, total: 6, failed: 2 });
+  assert.equal(calls.slice().sort().join(), 'broken,cached,denied,extra,missing,old');
+  assert.equal(most, 3);
+  assert.equal(steps.length, 8);
+  assert.deepEqual(steps.at(-1), [4, 6]);
+  assert.deepEqual({ ...await BK.prefetch(['loaded', 'young', 'old', 'cached', 'broken'].map(spec)) }, { done: 0, total: 0, failed: 0 });
+});
+
+test('prefetch stops when the account changes', async () => {
+  const { BK } = app();
+  BK.Q.prefetchList = () => Array.from({ length: 9 }, (_, i) => ({ method: 'GET', path: '/' + i, body: '' }));
+  let calls = 0, steps = 0;
+  BK.native.call = async name => {
+    if (name === 'peek') return null;
+    if (++calls === 3) BK.beginSession();
+    return { ok: true, status: 200, body: '1' };
+  };
+  await BK.prefetch([], [], () => steps++);
+  assert.equal(calls, 3);
+  assert.equal(steps, 0);
+});
+
+test('a resume outside Today reports the account data as fresh only when the server answered', async () => {
+  for (const offline of [false, true]) {
+    const { BK } = app(undefined, { navigator: { onLine: true } });
+    BK.router.current = () => ({ hash: '#/nastaveni' });
+    BK.Q.prefetchList = () => [];
+    BK.native.call = async () => ({ ok: true, status: 200, body: '{}', ts: 5, offline, fromCache: offline });
+    const seen = [];
+    BK.events.on('freshness', st => seen.push(st.key, st.ts, !!st.offline));
+    BK.onResume();
+    await new Promise(setImmediate);
+    assert.deepEqual(seen, offline ? [] : ['user', 5, false]);
+  }
+});
+
+test('the homework badge counts open homework and follows a tick made offline', async () => {
+  const { BK } = app();
+  BK.homeData = { openHomework: d => d.Homeworks.filter(x => !BK.setting('homework.pending.alice', {})[x.ID]) };
+  BK.native.call = async () => ({ body: '{"Homeworks":[{"ID":"a"},{"ID":"b"}]}' });
+  const shown = [];
+  BK.events.on('badges', b => shown.push(b.homework));
+  await BK.countHomework();
+  await BK.setSetting('homework.pending.alice', { a: true });
+  await new Promise(setImmediate);
+  assert.deepEqual(shown, [2, 1]);
+});
+
+test('the regular timetable becomes a dated week without notes from another week', () => {
+  const { BK } = app();
+  const atom = { HourId: 3, Start: 0, Duration: 1, GroupIds: ['g'], ClassIds: ['c'], SubjectId: 's', TeacherId: 't', RoomId: 'r', CycleIds: ['1'] };
+  const extra = { PlannedClasification: { Description: 'Test' }, Change: {}, HomeworkIds: ['h'], Theme: 'x', AssistantIds: [] };
+  const data = { Hours: [{ Id: 3 }], Cycles: [{ Id: '1' }], Days: [1, 5, 7].map(DayOfWeek => ({ DayOfWeek, Date: '2020-01-01', DayType: 'Holiday', Atoms: [{ ...atom, ...extra }] })) };
+  const before = JSON.stringify(data);
+  const zone = process.env.TZ;
+  process.env.TZ = 'Europe/Prague';
+  try {
+    const dates = monday => BK.regularWeek(data, monday).Days.map(d => d.Date).join();
+    assert.equal(dates(BK.util.parseDay('2026-12-28')), '2026-12-28,2027-01-01,2027-01-03');
+    assert.equal(dates('2027-03-22'), '2027-03-22,2027-03-26,2027-03-28');
+    assert.equal(dates(BK.util.parseDay('2027-03-29')), '2027-03-29,2027-04-02,2027-04-04');
+    assert.equal(dates(BK.util.parseDay('2026-10-19')), '2026-10-19,2026-10-23,2026-10-25');
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+  const week = JSON.parse(JSON.stringify(BK.regularWeek(data, '2026-12-28')));
+  assert.equal(week.regular, true);
+  assert.deepEqual(week.Hours, data.Hours);
+  assert.deepEqual(week.Days[0], { Date: '2026-12-28', DayOfWeek: 1, Atoms: [atom] });
+  assert.equal(JSON.stringify(data), before);
+  for (const bad of [null, {}, { Days: [] }, { ...data, Cycles: [{ Id: '1' }, { Id: '2' }] }]) assert.equal(BK.regularWeek(bad, '2026-12-28'), null);
+  assert.ok(BK.regularWeek({ Days: data.Days }, '2026-12-28'));
+});
+
 test('reauthentication retries the inbox read, never the concurrent send', async () => {
   const { BK } = app();
   const attempts = [];
