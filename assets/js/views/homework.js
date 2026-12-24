@@ -264,8 +264,8 @@
     else map[id] = value;
     return BK.setSetting(pendingKey(pid), map);
   }
-  function putDone(pid, id, value) {
-    return BK.api.put('/api/3/homeworks/' + u.enc(id) + '/student-done/' + (value ? 'true' : 'false'), '', { pid: pid });
+  function putDone(pid, id, value, auto) {
+    return BK.api.put('/api/3/homeworks/' + u.enc(id) + '/student-done/' + (value ? 'true' : 'false'), '', { pid: pid, auto: auto });
   }
   var flushing = false;
   async function flushPending() {
@@ -276,7 +276,7 @@
       for (var id of Object.keys(map)) {
         var failed = false;
         try {
-          var r = await putDone(pid, id, map[id]);
+          var r = await putDone(pid, id, map[id], true);
           failed = !!r && r.data === false;
         } catch (e) {
           if (session !== BK.session || !e || !(e.status >= 400 && e.status < 500) || e.authRequired) return;

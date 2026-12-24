@@ -178,15 +178,13 @@
   var relogin = null;
   var reloginDismissed = null;
 
-  // One password sheet for everyone who needs it. Cancel is remembered for the session.
+  // One password sheet for everyone who needs it.
   BK.relogin = function (profile) {
     if (!relogin) {
       var session = BK.session;
       relogin = Promise.resolve(BK.reloginHandler(profile || BK.profile)).catch(function () { return false; }).then(function (ok) {
-        if (session === BK.session) {
-          relogin = null;
-          reloginDismissed = ok ? null : session;
-        }
+        if (session === BK.session) relogin = null;
+        if (ok) reloginDismissed = null;
         return ok;
       });
     }
@@ -214,8 +212,10 @@
       if (!res.authRequired || retried || typeof BK.reloginHandler !== 'function') throw apiError(res);
       var read = method === 'GET' || (method === 'POST' &&
         /^\/api\/3\/(komens\/(messages\/(received|noticeboard|sent|rating|apology)|concepts)|marks\/what-if)(\?|$)/.test(path));
-      if (read && reloginDismissed === session) throw apiError(res);
+      // Cancel holds for the whole session, except for what the user sends by hand.
+      if ((read || opts && opts.auto) && reloginDismissed === session) throw apiError(res);
       return BK.relogin().then(function (ok) {
+        if (!ok) reloginDismissed = session;
         if (ok && read && session === BK.session) return apiRequest(method, path, body, opts, true);
         throw apiError(res);
       });

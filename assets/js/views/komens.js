@@ -1899,7 +1899,7 @@
           return;
         }
         try {
-          await BK.api.post('/api/3/komens/message', item.payload, { pid: owner.pid });
+          await BK.api.post('/api/3/komens/message', item.payload, { pid: owner.pid, auto: true });
         } catch (e) {
           if (neverSent(e) || (e && e.authRequired)) {
             await putOutbox(owner.pid, item.id, item);
