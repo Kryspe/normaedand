@@ -118,7 +118,8 @@ impl Core {
             }
         }
         if migrated {
-            settings::save(&settings_path, &settings)?;
+            // A full disk must not stop the app from starting. The next start tries again.
+            let _ = settings::save(&settings_path, &settings);
         }
         let legacy = settings.get("login.oneTime").cloned();
         let core = Core {
@@ -302,6 +303,12 @@ impl Core {
                 if pid.is_empty() || !(value.is_object() || value.is_array()) {
                     return Err("invalid private record".into());
                 }
+                // After an account switch the sender sees an empty list and would overwrite what still waits.
+                if matches!(key.rsplit_once('.'), Some(("komens.outbox" | "homework.pending", _)))
+                    && acc.active.as_deref() != Some(pid)
+                {
+                    return Err("profile_changed".into());
+                }
                 value = Value::String(self.vault.seal(pid, key, &value.to_string()));
             }
         }
@@ -355,6 +362,8 @@ impl Core {
     fn authed_send(&self, profile: &Profile, mut req: Request, path: &str) -> Sent {
         let mut token = match auth::access_token(self, profile) {
             Ok(t) => t,
+            // Nothing was sent yet, so a write may be repeated whatever went wrong here.
+            Err(auth::TokenError::Unavailable(e)) => return Sent::Unavailable(format!("network: unreachable: sign-in: {e}")),
             Err(e) => return e.into_sent(),
         };
         let retry = read_only(&req.method, path);
@@ -381,7 +390,8 @@ impl Core {
             req.headers.pop();
             token = match auth::renew(self, profile, &token, mode) {
                 Ok(t) => t,
-                Err(_) => return Sent::AuthRequired(resp.status),
+                Err(auth::TokenError::AuthRequired) => return Sent::AuthRequired(resp.status),
+                Err(e) => return e.into_sent(),
             };
         }
     }
@@ -414,6 +424,9 @@ impl Core {
             Sent::Response(resp) => {
                 let mut text = resp.text();
                 if (200..300).contains(&resp.status) {
+                    if http::is_page(&text) {
+                        return self.offline_result(profile, use_cache, &method, path, body, 0, String::new(), http::UNREADABLE.into());
+                    }
                     if method == "GET" && path == canon::USER {
                         self.refresh_profile(profile, &text);
                     }
@@ -460,6 +473,7 @@ impl Core {
                     ts: hit.ts,
                     from_cache: true,
                     offline: true,
+                    error,
                     ..Default::default()
                 };
             }
@@ -534,6 +548,9 @@ impl Core {
                 return self.offline_result(profile, use_cache, method, path, body, resp.status, text, format!("server error {}", resp.status));
             }
             return CallResult { status: resp.status, body: text, error: format!("http {}", resp.status), ..Default::default() };
+        }
+        if http::is_page(&text) {
+            return self.offline_result(profile, use_cache, method, path, body, 0, String::new(), http::UNREADABLE.into());
         }
         if status_call {
             text = take_emergency_key(profile, &text);
@@ -651,7 +668,8 @@ fn private_owner(key: &str) -> Option<&str> {
     }
     let (kind, pid) = key.rsplit_once('.')?;
     match kind {
-        "komens.draft" | "komens.conceptQueue" | "pluginData.lessonNotes" | "pluginData.gradeLogger"
+        "komens.draft" | "komens.conceptQueue" | "komens.outbox" | "homework.pending"
+        | "pluginData.lessonNotes" | "pluginData.gradeLogger"
         | "pluginData.schoolRecords" | "pluginData.teacherStats" | "pluginData.assessmentPlan"
         | "pluginData.homeworkLogger" | "pluginData.teacherAliases" | "pluginData.messageTemplates"
         | "pluginData.gradeSpoilers" | "pluginData.calendarExport"
@@ -665,7 +683,7 @@ fn profile_key(prefix: &str) -> bool {
 }
 
 const PROFILE_KEYS: &[&str] = &[
-    "komens.draft", "komens.conceptQueue", "komens.asDirector", "emergency.safe",
+    "komens.draft", "komens.conceptQueue", "komens.outbox", "homework.pending", "komens.asDirector", "emergency.safe",
     "emergency.draft", "emergency.message", "emergency.settings", "emergency.started",
     "marks.seen", "marks.open", "mod.dashboard", "mod.layout", "notify", "avatar",
 ];

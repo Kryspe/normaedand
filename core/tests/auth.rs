@@ -3,6 +3,7 @@ mod common;
 use std::sync::Arc;
 
 use baka_core::accounts::profile_id;
+use baka_core::http::{NetError, Response};
 use common::*;
 use serde_json::json;
 
@@ -207,6 +208,113 @@ fn unauthorized_write_is_not_replayed_but_read_only_post_can_retry() {
     let result = cmd(&core, json!({"cmd":"call","method":"POST","path":read}));
     assert_eq!(result["ok"], true);
     assert_eq!(server.count("POST", read), 2);
+}
+
+fn page(status: u16) -> Result<Response, NetError> {
+    Ok(Response::new(status, "text/html", "<html>blocked</html>"))
+}
+
+#[test]
+fn a_write_stopped_at_sign_in_is_reported_as_never_sent_and_then_goes_out_once() {
+    let (server, core, dir) = setup("sign-in-first");
+    login(&core);
+    server.route("POST /api/3/komens/message", 200, "{}");
+    let core = core_at(&dir, &server);
+    let send = || cmd(&core, json!({"cmd":"call","method":"POST","path":"/api/3/komens/message","body":"{}"}));
+    for answer in [Err(NetError::Timeout), page(503), page(403), page(200)] {
+        server.state().login_answer = Some(answer);
+        let r = send();
+        assert_eq!((&r["ok"], &r["offline"], &r["authRequired"]), (&json!(false), &json!(true), &json!(false)), "{r}");
+        assert!(r["error"].as_str().unwrap().starts_with("network: unreachable"), "{r}");
+        assert_eq!(server.count("POST", "/api/3/komens/message"), 0);
+    }
+    server.state().login_answer = None;
+    assert_eq!(send()["ok"], true);
+    assert_eq!(server.count("POST", "/api/3/komens/message"), 1);
+    assert_eq!(server.state().password_grants, 1, "none of the failures may cost the refresh token");
+}
+
+#[test]
+fn an_answer_lost_after_sending_is_not_reported_as_never_sent() {
+    struct Lost(Fake);
+    impl baka_core::http::Transport for Lost {
+        fn execute(&self, req: &baka_core::http::Request) -> Result<Response, NetError> {
+            let answer = self.0.execute(req)?;
+            if req.url.ends_with("/komens/message") { Err(NetError::Timeout) } else { Ok(answer) }
+        }
+    }
+    let server = FakeServer::new();
+    let core = baka_core::Core::new(temp_dir("lost-answer"), &KEY, Box::new(Lost(Fake(server.clone())))).unwrap();
+    login(&core);
+    let r = cmd(&core, json!({"cmd":"call","method":"POST","path":"/api/3/komens/message","body":"{}"}));
+    assert_eq!(r["error"], "network: timeout");
+    assert_eq!(server.count("POST", "/api/3/komens/message"), 1);
+}
+
+#[test]
+fn a_login_outage_after_a_401_uses_saved_data_and_keeps_the_refresh_token() {
+    let (server, core, _dir) = setup("login-outage");
+    login(&core);
+    let fresh = get(&core, "/api/3/marks");
+    for answer in [Err(NetError::Timeout), page(503), page(403), page(200)] {
+        assert_eq!(get(&core, "/api/3/marks")["fromCache"], false);
+        server.expire_access();
+        server.state().login_answer = Some(answer);
+        for _ in 0..2 {
+            let r = get(&core, "/api/3/marks");
+            assert_eq!((&r["ok"], &r["fromCache"], &r["authRequired"]), (&json!(true), &json!(true), &json!(false)), "{r}");
+            assert_eq!(r["body"], fresh["body"]);
+        }
+        server.state().login_answer = None;
+    }
+    assert_eq!(get(&core, "/api/3/marks")["fromCache"], false);
+    assert_eq!(server.state().password_grants, 1);
+}
+
+#[test]
+fn waiting_calls_share_a_failed_sign_in() {
+    let (server, core, dir) = setup("shared-failure");
+    login(&core);
+    get(&core, "/api/3/marks");
+    let core = core_at(&dir, &server);
+    server.state().token_delay_ms = 300;
+    server.state().login_answer = Some(Err(NetError::Unreachable("timeout".into())));
+    let before = server.count("POST", "/api/login");
+    let start = std::sync::Barrier::new(6);
+    std::thread::scope(|s| {
+        for _ in 0..6 {
+            s.spawn(|| {
+                start.wait();
+                assert_eq!(get(&core, "/api/3/marks")["fromCache"], true);
+            });
+        }
+    });
+    assert_eq!(server.count("POST", "/api/login") - before, 1);
+    server.state().login_answer = None;
+    assert_eq!(get(&core, "/api/3/marks")["fromCache"], false, "a later call must try again");
+}
+
+#[test]
+fn a_full_disk_does_not_waste_the_new_tokens() {
+    let (server, core, dir) = setup("full-disk");
+    login(&core);
+    get(&core, "/api/3/marks");
+    server.expire_access();
+    // A folder in place of the file makes the atomic rename fail like a full disk does.
+    let (path, backup) = (dir.join("accounts.json"), dir.join("backup.json"));
+    std::fs::rename(&path, &backup).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    for _ in 0..3 {
+        assert_eq!(get(&core, "/api/3/marks")["fromCache"], false);
+    }
+    assert_eq!(server.state().refresh_grants, 1);
+    std::fs::remove_dir(&path).unwrap();
+    std::fs::rename(&backup, &path).unwrap();
+    let restarted = core_at(&dir, &server);
+    assert_eq!(get(&restarted, "/api/3/marks")["fromCache"], false, "the password replaces the spent token");
+    server.expire_access();
+    assert_eq!(get(&core, "/api/3/marks")["ok"], true, "the unsaved refresh token still works in memory");
+    assert_eq!(server.state().password_grants, 2);
 }
 
 #[test]

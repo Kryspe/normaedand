@@ -11,12 +11,13 @@ fn a_connection_that_never_opened_is_reported_as_unreachable() {
     }
 }
 
+// The opposite case, a connection lost after the request was read, is tested in src/http.rs.
 #[test]
-fn a_connection_dropped_after_opening_is_not() {
+fn a_failed_tls_handshake_is_unreachable() {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("https://{}/api/3", listener.local_addr().unwrap());
     let server = std::thread::spawn(move || drop(listener.accept().unwrap()));
     let err = HttpTransport::new().execute(&Request::new("POST", &url).body(b"{}".to_vec())).unwrap_err();
     server.join().unwrap();
-    assert!(!matches!(err, NetError::Unreachable(_) | NetError::Offline), "{err:?}");
+    assert!(matches!(err, NetError::Unreachable(_)), "{err:?}");
 }

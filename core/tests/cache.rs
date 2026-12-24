@@ -104,3 +104,73 @@ fn errors_do_not_overwrite_the_cache() {
     let peek = cmd(&core, json!({"cmd": "peek", "method": "GET", "path": "/api/3/marks", "body": ""}));
     assert_eq!(peek["body"], ok["body"]);
 }
+
+#[test]
+fn a_web_page_is_neither_saved_nor_taken_for_a_confirmed_write() {
+    let (server, core, dir) = setup("cache-page");
+    let pid = login(&core)["profile"]["id"].as_str().unwrap().to_string();
+    let fresh = get(&core, "/api/3/marks");
+    let page = |key: &str| server.route_full(key, 200, "text/html", vec![], b"\xef\xbb\xbf\r\n<html>maintenance</html>".to_vec());
+    page("GET /api/3/marks");
+    page("POST /api/3/komens/message");
+    page("POST /api/3/komens/attachment");
+    for _ in 0..2 {
+        let r = get(&core, "/api/3/marks");
+        assert_eq!((&r["ok"], &r["fromCache"], &r["offline"]), (&json!(true), &json!(true), &json!(true)));
+        assert_eq!((&r["body"], &r["ts"]), (&fresh["body"], &fresh["ts"]));
+    }
+    std::fs::write(dir.join("note.txt"), "x").unwrap();
+    for r in [
+        cmd(&core, json!({"cmd": "call", "method": "POST", "path": "/api/3/komens/message", "body": "{}"})),
+        cmd(&core, json!({"cmd": "upload", "path": "/api/3/komens/attachment", "file": dir.join("note.txt")})),
+    ] {
+        assert_eq!((&r["ok"], &r["offline"]), (&json!(false), &json!(true)), "{r}");
+        assert_eq!(r["error"], "network: unreadable answer", "the school may have it, so never 'unreachable'");
+    }
+    server.route("POST /api/3/komens/message", 200, "");
+    let empty = cmd(&core, json!({"cmd": "call", "method": "POST", "path": "/api/3/komens/message", "body": "{}"}));
+    assert_eq!(empty["ok"], true, "an empty answer is a valid confirmation");
+
+    // A phone that an older version already poisoned.
+    core.cache_write(&pid, "GET", "/api/3/marks", "", 200, "<html>old</html>");
+    let peek = cmd(&core, json!({"cmd": "peek", "method": "GET", "path": "/api/3/marks", "body": ""}));
+    assert!(peek.is_null());
+    assert_eq!(get(&core, "/api/3/marks")["ok"], false);
+}
+
+#[test]
+fn a_web_page_from_the_emergency_service_keeps_the_key() {
+    let (server, core, _dir) = setup("central-page");
+    login(&core);
+    let status = "CENTRAL GET /api/v1/Emergency/Status";
+    server.route(status, 200, r#"{"EmergencyUserKey":"synthetic"}"#);
+    assert_eq!(get(&core, baka_core::canon::CENTRAL_STATUS)["ok"], true);
+    server.route(status, 200, "<html>proxy</html>");
+    let r = get(&core, baka_core::canon::CENTRAL_STATUS);
+    assert_eq!((&r["ok"], &r["offline"]), (&json!(false), &json!(true)));
+    server.route("CENTRAL PUT /api/v1/User/SetUserStatus", 200, "");
+    let r = cmd(&core, json!({"cmd": "call", "method": "PUT", "path": "central:/api/v1/User/SetUserStatus"}));
+    assert_eq!(r["ok"], true, "{r}");
+}
+
+#[test]
+fn a_web_page_does_not_replace_the_saved_school_list() {
+    use baka_core::http::{NetError, Request, Response, Transport};
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+
+    struct List(std::sync::Arc<AtomicBool>);
+    impl Transport for List {
+        fn execute(&self, _: &Request) -> Result<Response, NetError> {
+            Ok(Response::new(200, "", if self.0.load(SeqCst) { "<html>" } else { "[1]" }))
+        }
+    }
+    let page = std::sync::Arc::new(AtomicBool::new(false));
+    let core = baka_core::Core::new(temp_dir("list-page"), &KEY, Box::new(List(page.clone()))).unwrap();
+    let list = || cmd(&core, json!({"cmd": "publicGet", "url": "https://sluzby.bakalari.cz/api/v1/municipality"}));
+    assert_eq!(list()["body"], "[1]");
+    page.store(true, SeqCst);
+    for _ in 0..2 {
+        let r = list();
+        assert_eq!((&r["body"], &r["offline"]), (&json!("[1]"), &json!(true)), "{r}");
+    }
+}

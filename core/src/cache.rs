@@ -38,6 +38,10 @@ pub fn file_path(data_dir: &Path, pid: &str, method: &str, path: &str, body: &st
 pub fn read(data_dir: &Path, pid: &str, method: &str, path: &str, body: &str) -> Option<Entry> {
     let raw = fs::read(file_path(data_dir, pid, method, path, body)).ok()?;
     let stored: Stored = serde_json::from_slice(&raw).ok()?;
+    // Older versions could save a web page over the data.
+    if crate::http::is_page(&stored.body) {
+        return None;
+    }
     Some(Entry { ts: stored.ts, status: stored.status, body: stored.body })
 }
 

@@ -1,4 +1,5 @@
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use serde_json::{Value, json};
 
@@ -47,6 +48,7 @@ struct Token {
     access: Option<String>,
     expires_ms: i64,
     emergency_key: Option<String>,
+    failed: Option<(Instant, String)>,
 }
 
 impl Token {
@@ -94,6 +96,8 @@ pub(crate) enum GrantError {
     InvalidGrant(String),
     Network(String),
     Server(u16),
+    /// A web page instead of an answer, so it says nothing about the credentials.
+    Page(u16),
     Rejected(u16, String),
 }
 
@@ -108,6 +112,7 @@ pub(crate) fn grant(t: &dyn Transport, base: &str, form: &[(&str, &str)]) -> Res
     let parsed: Option<Value> = serde_json::from_slice(&resp.body).ok();
     let field = |name: &str| parsed.as_ref().and_then(|v| v.get(name)).and_then(Value::as_str).map(str::to_string);
     match resp.status {
+        s if s < 500 && http::is_page(&resp.text()) => Err(GrantError::Page(s)),
         200 => {
             let access = field("access_token").filter(|a| !a.is_empty()).ok_or_else(|| {
                 GrantError::Rejected(200, "token response without access_token".into())
@@ -133,26 +138,35 @@ pub(crate) fn grant(t: &dyn Transport, base: &str, form: &[(&str, &str)]) -> Res
 }
 
 pub(crate) fn access_token(core: &Core, profile: &Profile) -> Result<String, TokenError> {
-    let mut s = lock(&profile.session.0);
-    if let Some(t) = s.valid() {
-        return Ok(t.to_string());
-    }
-    refresh_locked(core, profile, &mut s)
+    obtain(core, profile, None, Renew::Refresh)
 }
 
 /// called after a 401 with the token that failed so concurrent callers renew only once
 pub(crate) fn renew(core: &Core, profile: &Profile, stale: &str, mode: Renew) -> Result<String, TokenError> {
+    obtain(core, profile, Some(stale), mode)
+}
+
+fn obtain(core: &Core, profile: &Profile, stale: Option<&str>, mode: Renew) -> Result<String, TokenError> {
+    let asked = Instant::now();
     let mut s = lock(&profile.session.0);
     if let Some(t) = s.valid() {
-        if t != stale {
+        if Some(t) != stale {
             return Ok(t.to_string());
         }
     }
     s.access = None;
-    match mode {
+    // Callers that queued behind a failed attempt share its result instead of each waiting out a timeout.
+    if let Some((_, e)) = s.failed.as_ref().filter(|(at, _)| *at > asked) {
+        return Err(TokenError::Unavailable(e.clone()));
+    }
+    let result = match mode {
         Renew::Refresh => refresh_locked(core, profile, &mut s),
         Renew::Relogin => relogin_locked(core, profile, &mut s),
+    };
+    if let Err(TokenError::Unavailable(e)) = &result {
+        s.failed = Some((Instant::now(), e.clone()));
     }
+    result
 }
 
 fn secret(core: &Core, profile: &Profile, refresh: bool) -> Result<Option<String>, TokenError> {
@@ -180,6 +194,8 @@ fn refresh_locked(core: &Core, profile: &Profile, s: &mut Token) -> Result<Strin
             Ok(tokens) => return store(core, profile, s, tokens),
             Err(GrantError::Network(e)) => return Err(TokenError::Unavailable(e)),
             Err(GrantError::Server(st)) => return Err(TokenError::Unavailable(format!("server error {st}"))),
+            // Keep the refresh token: nobody rejected it.
+            Err(GrantError::Page(_)) => {}
             Err(GrantError::InvalidGrant(_) | GrantError::Rejected(..)) => forget_refresh(core, profile, false),
         }
     }
@@ -200,6 +216,7 @@ fn relogin_locked(core: &Core, profile: &Profile, s: &mut Token) -> Result<Strin
         }
         Err(GrantError::Network(e)) => Err(TokenError::Unavailable(e)),
         Err(GrantError::Server(st)) => Err(TokenError::Unavailable(format!("server error {st}"))),
+        Err(GrantError::Page(st)) => Err(TokenError::Unavailable(format!("login blocked {st}"))),
         Err(GrantError::Rejected(st, msg)) if !(400..500).contains(&st) => {
             Err(TokenError::Unavailable(format!("login rejected {st}: {msg}")))
         }
@@ -207,7 +224,7 @@ fn relogin_locked(core: &Core, profile: &Profile, s: &mut Token) -> Result<Strin
     }
 }
 
-/// Persist the single-use token before handing out a new access token.
+/// Persist the single-use token first, but a failed save must not discard it: the old one is already spent.
 fn store(core: &Core, profile: &Profile, s: &mut Token, tokens: Tokens) -> Result<String, TokenError> {
     let mut acc = core.accounts();
     if profile.one_time || !acc.current(profile) {
@@ -222,7 +239,7 @@ fn store(core: &Core, profile: &Profile, s: &mut Token, tokens: Tokens) -> Resul
             p.api_version = tokens.api_version.clone();
         }
     }
-    core.save_accounts(&acc).map_err(TokenError::Unavailable)?;
+    let _ = core.save_accounts(&acc);
     s.set(&tokens);
     Ok(tokens.access)
 }
@@ -308,7 +325,7 @@ pub fn login(core: &Core, url: &str, username: &str, password: &str, school_name
         }
         Err(GrantError::Network(_)) => return login_error("network", NO_SERVER),
         Err(GrantError::Server(_)) => return login_error("server", SERVER_ERROR),
-        Err(GrantError::Rejected(..)) => {
+        Err(GrantError::Rejected(..) | GrantError::Page(_)) => {
             return login_error("server", "Váš požadavek nelze nyní zpracovat. Zkuste to prosím později.");
         }
     };

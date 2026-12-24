@@ -78,6 +78,9 @@ pub fn public_get(core: &Core, url: &str) -> Value {
         None => json!({"ok": false, "status": status, "body": body, "offline": true, "error": error}),
     };
     match http::send(core.transport(), &req) {
+        Ok(resp) if (200..300).contains(&resp.status) && http::is_page(&resp.text()) => {
+            offline(0, String::new(), http::UNREADABLE.into())
+        }
         Ok(resp) if (200..300).contains(&resp.status) => {
             let text = resp.text();
             let ts = now_ms();
