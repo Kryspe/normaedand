@@ -731,15 +731,15 @@ test('an excuse link fills in its day, ignores a bad date, and the email choice 
     BK.api.get = async () => ({ data: { MessageTypes: [{ Abbreviation: 'OMLUVENKA', HasTitle: true, ShowEmailNotification: true,
       RecipientsTypes: [{ Code: 'TU', TypeOfSelection: 'ZERO' }] }] } });
     await render('#/komens/nova', { type: 'OMLUVENKA', date });
-    assert.equal(controls.get('Upozornit přijemce emailem').checked, false);
-    controls.get('Upozornit přijemce emailem').onChange(true);
+    assert.equal(controls.get('Upozornit příjemce e-mailem').checked, false);
+    controls.get('Upozornit příjemce e-mailem').onChange(true);
     await render('#/komens');
     const { state } = Object.values(settings['komens.draft.a'])[0];
     assert.equal(state.title, title);
     assert.equal(state.dateFrom === date, !!title);
     assert.equal(state.dateTo, state.dateFrom);
     await render('#/komens/nova', { type: 'OMLUVENKA' });
-    assert.equal(controls.get('Upozornit přijemce emailem').checked, true);
+    assert.equal(controls.get('Upozornit příjemce e-mailem').checked, true);
   }
 });
 

@@ -2,9 +2,11 @@
   'use strict';
   var BK = window.BK = window.BK || {};
 
-  // English only; the other translations stay in the dictionaries so upstream merges stay simple.
   BK.languages = [
-    { id: 'en', label: 'English' }
+    { id: 'cs', label: 'Čeština' },
+    { id: 'en', label: 'English' },
+    { id: 'uk', label: 'Українська' },
+    { id: 'vi', label: 'Tiếng Việt' }
   ];
 
   BK.lang = 'en';

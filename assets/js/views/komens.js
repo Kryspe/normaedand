@@ -425,7 +425,7 @@
       });
       rowsBox.textContent = '';
       var waiting = owner.temporary ? [] : outboxRows(owner);
-      if (waiting.length) rowsBox.append(BK.ui.section('Čeká na odeslání'), BK.ui.list(waiting));
+      if (waiting.length) rowsBox.appendChild(h('div', { class: 'k-waiting' }, BK.ui.section('Čeká na odeslání'), BK.ui.list(waiting)));
       if (!rows.length && !school.length) {
         rowsBox.appendChild(BK.ui.empty('lock', t('Tato funkce není pro váš účet dostupná.')));
         return;
@@ -3292,7 +3292,7 @@
     function renderEmail() {
       var ty = curType();
       sec('email').replaceChildren.apply(sec('email'), ty && ty.ShowEmailNotification ? [BK.ui.toggle({
-        label: 'Upozornit přijemce emailem', checked: S.flags.EmailNotification, onChange: function (v) {
+        label: 'Upozornit příjemce e-mailem', checked: S.flags.EmailNotification, onChange: function (v) {
           S.flags.EmailNotification = v;
           if (!owner.temporary && mode !== 'edit') BK.setSetting('komens.email', v);
           touch();

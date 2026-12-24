@@ -5,7 +5,7 @@
   var U = BK.util;
   var t = function (s, v) { return BK.t(s, v); };
   var labels = {
-    'K omluvení': ['To excuse', 'Пояснити', 'Cần xin phép'],
+    'K omluvení': ['To excuse', 'Потрібно пояснити', 'Cần xin phép'],
     'Omluvit': ['Excuse', 'Пояснити', 'Xin phép'],
     '{n} hodina': ['{n} lesson', '{n} урок', '{n} tiết'],
     '{n} hodiny': ['{n} lessons', '{n} уроки', '{n} tiết'],

@@ -1,6 +1,10 @@
+**English** · [Česky](README.cs.md)
+
 # Normædand
 
 An unofficial Bakaláři app for iPhone and Android, based on [Baka](https://github.com/ItsTesy/baka) by tesy.
+
+It keeps everything Baka has: [48 mods](https://github.com/ItsTesy/baka/blob/main/README.en.md#mods), six interface styles, and English, Czech, Ukrainian and Vietnamese.
 
 What's different:
 
@@ -9,7 +13,7 @@ What's different:
 - **Face ID lock** is at the top of Settings and offered once after sign-in.
 - **Works offline**: messages and homework ticks wait on the phone and go out once you're connected with the app open. A message the school may already have is never resent by itself.
 - Rarely used sections, such as lesson topics and events, are folded away at the bottom of **School**.
-- English only.
+- Unexcused lessons open a ready-made excuse with the date filled in.
 - **Minimal Teal** is the default look: black, mint and JetBrains Mono.
 - Its own icon and name.
 

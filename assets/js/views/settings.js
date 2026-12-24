@@ -963,7 +963,8 @@
         var group = BK.themes.group();
         BK.themes.apply(v);
         if (BK.themes.group() !== group) BK.router.refresh();
-      })
+      }),
+      pickRow('language', 'Jazyk', BK.languages.map(function (l) { return [l.id, l.label]; }), BK.lang, function (v) { BK.setLanguage(v); })
     ];
     var defaults = modern ? [] : general;
     var notifications;
@@ -3253,7 +3254,7 @@
         h('div', { class: 'kv' }, h('span', { class: 'k' }, t('Verze školního API')), apiV),
         h('div', { class: 'kv' }, h('span', { class: 'k' }, t('Zařízení')), devV))),
       ...(BK.ios ? [ui.list([ui.row({ icon: 'external-link', title: t('Instalace a aktualizace pro iPhone'), onClick: function () {
-        BK.native.openWeb('https://github.com/Kryspe/normaedand/blob/main/README.md#iphone', 'Normædand').then(function (ok) {
+        BK.native.openWeb('https://github.com/Kryspe/normaedand/blob/main/' + (BK.lang === 'cs' ? 'README.cs.md' : 'README.md') + '#iphone', 'Normædand').then(function (ok) {
           if (!ok) ui.toast(ui.errorText());
         }, function () { ui.toast(ui.errorText()); });
       } })])] : []),

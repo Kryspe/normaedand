@@ -33,6 +33,7 @@
 .k-folder { flex-basis: 100%; min-width: 0; margin: 0 0 4px; font-size: calc(20px * var(--fs)); overflow-wrap: anywhere; }
 
 .k-hub + .k-hub { margin-top: 16px; }
+.k-waiting { display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
 
 .k-hub .row { min-height: 64px; }
 
