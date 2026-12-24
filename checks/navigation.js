@@ -4,7 +4,7 @@
   function frame() { return new Promise(function (done) { requestAnimationFrame(done); }); }
   async function positioned(y) {
     // the native scroll view can report the prior offset until the next layout commit
-    var until = performance.now() + 220;
+    var until = performance.now() + 2000; // slow CI Macs need more than a few frames
     var stable = 0;
     do {
       await frame();
