@@ -174,6 +174,27 @@ test('a resume outside Today reports the account data as fresh only when the ser
   }
 });
 
+test('an offline launch reports the age of the account data after the first page is up', async () => {
+  let boot;
+  const { BK } = app(undefined, {
+    document: { readyState: 'loading', documentElement: { classList: { add: noop } }, fonts: { load: async () => {} },
+      addEventListener(name, fn) { if (name === 'DOMContentLoaded') boot = fn; } },
+    getComputedStyle: () => ({ getPropertyValue: () => 'serif' }), location: { hash: '#/more' }
+  });
+  BK.ui.init = BK.themes.apply = BK.setLanguage = noop;
+  BK.native.insets = async () => {};
+  BK.native.launchRoute = async () => '';
+  BK.native.profiles = async () => BK.profiles;
+  BK.native.activeProfile = async () => BK.profile;
+  BK.native.call = async name => name === 'peek' ? { body: '{}', ts: 5 } : null;
+  const seen = [];
+  BK.router.start = () => seen.push('page');
+  BK.events.on('freshness', st => seen.push(st.key, st.ts, st.offline));
+  boot();
+  await new Promise(setImmediate);
+  assert.deepEqual(seen, ['page', 'user', 5, true]);
+});
+
 test('the homework badge counts open homework and follows a tick made offline', async () => {
   const { BK } = app();
   BK.homeData = { openHomework: d => d.Homeworks.filter(x => !BK.setting('homework.pending.alice', {})[x.ID]) };

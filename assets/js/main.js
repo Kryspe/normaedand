@@ -226,8 +226,8 @@
       if (session !== BK.session) return false;
       if (r[0] && r[0].data && typeof r[0].data === 'object') {
         BK.user.set(r[0].data);
-        if (network || navigator.onLine === false) BK.events.emit('freshness', {
-          key: 'user', ts: r[0].ts, offline: !network || r[0].offline, serverDown: r[0].offline && navigator.onLine !== false
+        if (network) BK.events.emit('freshness', {
+          key: 'user', ts: r[0].ts, offline: r[0].offline, serverDown: r[0].offline && navigator.onLine !== false
         });
       }
       if (r[1] && r[1].data) setWebModules(r[1].data);
@@ -256,7 +256,10 @@
   function startSession(saved) {
     var session = BK.session;
     return (saved || loadUser(false)).then(function (loaded) {
-      if (loaded) return BK.updateBadges(false);
+      if (!loaded || session !== BK.session) return;
+      // only now: the first page has cleared everything said before it
+      if (navigator.onLine === false) BK.events.emit('freshness', { key: 'user', ts: loaded.ts, offline: true });
+      return BK.updateBadges(false);
     }).then(function () {
       if (session !== BK.session || (navigator.onLine === false && BK.user.data)) return;
       return BK.reloadHome().then(fillCache);
