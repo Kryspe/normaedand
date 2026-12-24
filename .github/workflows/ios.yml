@@ -4,13 +4,18 @@ on:
   push:
     paths: ['ios/**', 'assets/**', 'core/**', 'dev/demo.mjs', 'checks/navigation.js', '.github/workflows/ios.yml']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Mac type, in case one has no capacity
+        type: choice
+        options: [macos-26-intel, macos-26]
 
 permissions:
   contents: read
 
 jobs:
   iphone:
-    runs-on: macos-26-intel # the arm64 Macs are often out of capacity
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
