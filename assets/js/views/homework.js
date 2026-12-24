@@ -272,27 +272,36 @@
     setPending(pid, id);
     return true;
   }
-  var sending = Object.create(null);
+  // What the school was told since the start: null while a request runs, then the delivered value.
+  var told = Object.create(null);
+  function tick(pid, id) { return pid + '/' + id; }
   function putDone(pid, id, value, auto) {
-    sending[id] = true;
+    told[tick(pid, id)] = null;
     return BK.api.put('/api/3/homeworks/' + u.enc(id) + '/student-done/' + (value ? 'true' : 'false'), '', { pid: pid, auto: auto }).then(function (r) {
       if (r && r.data === false) throw Object.assign(new Error(t(FAIL)), { refused: true, body: r.body });
-    }).finally(function () { delete sending[id]; });
+      told[tick(pid, id)] = value;
+    }).catch(function (e) {
+      delete told[tick(pid, id)];
+      throw e;
+    });
   }
-  // Delivered ticks stay saved until the list that contains them has arrived too.
-  function confirmTicks(pid, sent) {
+  // Delivered ticks stay saved until the list that contains them has arrived and is drawn, or they would flash back as unfinished.
+  function confirmTicks(pid, sent, redraw) {
     var session = BK.session;
-    function done(r) {
-      if (session !== BK.session || (r && (r.offline || r.fromCache))) return false;
-      Object.keys(sent).forEach(function (id) { clearPending(pid, id, sent[id]); });
-      return true;
-    }
-    return BK.api.fetch(BK.Q.homeworks()).then(done, done);
+    return BK.api.fetch(BK.Q.homeworks()).then(function (r) {
+      if (session !== BK.session || r.offline || r.fromCache) return;
+      return Promise.resolve(redraw() && BK.refresh()).then(function () {
+        if (session !== BK.session) return;
+        Object.keys(sent).forEach(function (id) {
+          if (told[tick(pid, id)] === sent[id] && clearPending(pid, id, sent[id])) delete told[tick(pid, id)];
+        });
+      });
+    }).catch(function () {});
   }
   var retry = null;
   function retryLater(ms) {
     clearTimeout(retry);
-    retry = navigator.onLine !== false && Object.keys(BK.homeworkPending()).length ? setTimeout(flushPending, ms || 60000) : null;
+    retry = navigator.onLine !== false && !document.hidden && Object.keys(BK.homeworkPending()).length ? setTimeout(flushPending, ms || 60000) : null;
   }
   var flushing = false, again = false;
   async function flushPending() {
@@ -306,21 +315,23 @@
     again = false;
     try {
       for (var id of Object.keys(map)) {
-        if (sending[id]) continue;
+        if (told[tick(pid, id)] === null) continue;
         try {
-          await putDone(pid, id, map[id], true);
+          if (told[tick(pid, id)] !== map[id]) await putDone(pid, id, map[id], true);
           if (session !== BK.session) return;
           sent[id] = map[id];
         } catch (e) {
           if (session !== BK.session) return;
-          locked = !!(e && e.authRequired);
-          if (!e || locked || !(e.refused || (e.status >= 400 && e.status < 500))) break;
+          locked = !!e.authRequired;
+          // one homework the server fails on must not hold up the others
+          if (!locked && e.status >= 500) continue;
+          if (locked || !(e.refused || e.status >= 400)) break;
           BK.ui.toast(t(FAIL));
           changed = true;
           if (clearPending(pid, id, map[id])) BK.events.emit('homework', { id: id, value: !map[id] });
         }
       }
-      if (Object.keys(sent).length && await confirmTicks(pid, sent)) changed = true;
+      if (Object.keys(sent).length) await confirmTicks(pid, sent, function () { return true; });
     } finally {
       flushing = false;
       if (session === BK.session) {
@@ -383,8 +394,10 @@
     var key = from.key || 'own:' + Date.now();
     var options = [{ value: '', label: 'Bez předmětu' }];
     function addSubject(id, name) {
-      if (!u.trim(id) || options.some(function (x) { return u.trim(x.value) === u.trim(id); })) return;
-      options.push({ value: id, label: subjectOf({ Subject: { Id: id, Name: name } }).name, name: name || '', literal: true });
+      if (!u.trim(id)) return;
+      var item = options.find(function (x) { return u.trim(x.value) === u.trim(id); });
+      if (!item) options.push(item = { value: id, literal: true });
+      if (!item.name) Object.assign(item, { name: name || '', label: subjectOf({ Subject: { Id: id, Name: name } }).name });
     }
     addSubject(from.sid, from.subject);
     // Only what is saved already: own tasks never ask the school for anything.
@@ -394,6 +407,7 @@
         if (Array.isArray(list)) list.forEach(function (x) { if (x) addSubject(x.SubjectID || x.Id, x.SubjectName || x.Name || x.SubjectAbbrev || x.Abbrev); });
       });
       options.sort(function (a, b) { return !a.value ? -1 : !b.value ? 1 : a.label.localeCompare(b.label, 'cs'); });
+      subject.value(subject.value());
     });
     var kind = ui.segmented({ items: [{ id: 'hw', label: 'Domácí úkol' }, { id: 'test', label: 'Písemka' }], value: from.kind === 'test' ? 'test' : 'hw' });
     var text = ui.field({ label: 'Co je potřeba udělat', value: from.title || '', maxlength: 160, counter: false, onEnter: save });
@@ -709,12 +723,12 @@
           return;
         }
         setPending(pid, hw.ID, value);
-        if (offline || sending[hw.ID]) return retryLater();
+        if (offline || told[tick(pid, hw.ID)] === null) return retryLater();
         var sent = {};
         sent[hw.ID] = value;
         putDone(pid, hw.ID, value).then(function () {
           if (state.session !== BK.session) return;
-          return confirmTicks(pid, sent).then(function (ok) { if (ok && !active() && state.session === BK.session) BK.refresh(); });
+          return confirmTicks(pid, sent, function () { return !active(); });
         }, function (e) {
           if (state.session !== BK.session) return;
           if (e && e.offline && !e.bridge) {
@@ -866,7 +880,7 @@
         var tabLabel = TABS.filter(function (x) { return x.id === tab; })[0].label;
         return h('div', { class: 'hw-detail' },
           h('div', { class: 'hw-d-head' },
-            subjectHeading(subj, subj.name),
+            hw.own && !hw.own.subject ? null : subjectHeading(subj, subj.name),
             h('span', { class: 'hw-d-state' + (tn ? ' t-' + tn : '') }, t(tabLabel) + (left && left !== t(tabLabel) ? ' | ' + left : ''))),
           h('div', { class: 'hw-d-text' }, hw.own ? hw.Content : ui.text(hw.Content || '')),
           hw.Notice ? h('div', { class: 'hw-note' }, h('div', { class: 'hw-note-k' }, ui.icon('info-circle', 16), h('span', null, t('Poznámka'))), ui.text(hw.Notice)) : null,

@@ -116,6 +116,16 @@ test('the sheet checks its input, stays open when saving fails and asks the scho
   assert.equal(a.puts.length + a.listed, 0);
 });
 
+test('an old record without a subject name gets it from the saved subjects', async () => {
+  const a = app({ saved: [{ key: 'own:old', title: 'Old', date: '2026-10-20', sid: '2' }] });
+  a.BK.ownTasks.edit(a.BK.ownTasks.list()[0]);
+  await flush();
+  assert.deepEqual(Array.from(a.fields['Předmět'].options, o => o.label), ['Bez předmětu', 'Art', 'Math']);
+  a.buttons['Uložit']();
+  await flush();
+  assert.equal(a.stored[0].subject, 'Art');
+});
+
 test('own homework shows even when the school list never loaded', () => {
   const a = app({ saved: [own('1')] });
   a.broken();
@@ -150,9 +160,44 @@ test('a tick stays saved until the list that contains it has arrived', async () 
   assert.deepEqual(a.pending, { S1: true });
   fail.list = false;
   a.BK.events.emit('online');
-  a.puts[1].resolve({ data: true });
   await flush();
   assert.deepEqual(a.pending, {});
+  assert.equal(a.puts.length, 1, 'a delivered tick is not sent again');
+});
+
+test('a tick changed twice while the list loads is not cleared by the first answer', async () => {
+  const a = app(), lists = [];
+  a.open();
+  a.BK.api.fetch = () => new Promise(resolve => lists.push(() => resolve({ data: { Homeworks: [] } })));
+  a.boxes.list[0].tick(true);
+  a.puts[0].resolve({ data: true });
+  await flush();
+  a.boxes.list[0].tick(false);
+  a.boxes.list[0].tick(true);
+  lists[0]();
+  await flush();
+  assert.deepEqual(a.pending, { S1: true });
+  a.puts[1].resolve({ data: true });
+  await flush();
+  lists[1]();
+  await flush();
+  assert.match(a.puts[2].path, /student-done\/true$/, 'the school hears the last choice');
+});
+
+test('ticks stay saved until the screen shows the new list, and one failing homework does not block the rest', async () => {
+  const a = app();
+  a.BK.setSetting(PENDING, { S1: true, S2: true });
+  let drawn;
+  a.BK.refresh = () => new Promise(resolve => { drawn = resolve; });
+  a.BK.events.emit('online');
+  a.puts[0].reject({ status: 500 });
+  await flush();
+  a.puts[1].resolve({ data: true });
+  await flush();
+  assert.deepEqual(a.pending, { S1: true, S2: true });
+  drawn();
+  await flush();
+  assert.deepEqual(a.pending, { S1: true });
 });
 
 test('a connection that returns while an old request hangs is used as soon as that request ends', async () => {
