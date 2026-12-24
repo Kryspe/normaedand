@@ -42,15 +42,7 @@
 
   function render(el) {
     var mod = BK.modules.filter(function (m) { return m.id === 'campaign'; })[0];
-    if (!BK.user.data) {
-      el.appendChild(BK.ui.skeleton('list'));
-      var once = function () {
-        BK.events.off('user', once);
-        if (BK.router.current() && BK.router.current().path === 'infokanal') BK.router.refresh();
-      };
-      BK.events.on('user', once);
-      return function () { BK.events.off('user', once); };
-    }
+    if (!BK.user.data) return BK.ui.waitForUser(el);
     if (!BK.user.hasRight('Campaign', 'ShowCampaign')) {
       el.appendChild(BK.ui.empty('lock', t('Nemáte oprávnění k provedení této akce')));
       return null;

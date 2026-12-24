@@ -273,6 +273,22 @@ test('a week nobody saved falls back to the permanent timetable only without an 
   }
 });
 
+test('a refresh that answers before the saved week is read keeps its grid', async () => {
+  for (const saved of [null, { data, body: 'real' }, { data: { ...data, Days: [] }, body: 'old' }]) {
+    let read;
+    const app = await timetable({ mods: [], fetch: async () => ({ data, body: 'real' }),
+      peek: (method, path) => path.includes('/timetable/') ? new Promise(done => { read = () => done(saved); }) : Promise.resolve(null) });
+    app.BK.events.emit('refresh');
+    await new Promise(setImmediate);
+    assert.ok(app.root.querySelector('.v-canceled'));
+    read();
+    await new Promise(setImmediate);
+    assert.ok(app.root.querySelector('.v-canceled'));
+    assert.equal(app.root.querySelector('.tt-skel'), undefined);
+    app.close();
+  }
+});
+
 test('adding a task from a lesson proposes the subject\'s next real lesson, or no date', async () => {
   const atom = (SubjectId, more) => ({ HourId: 2, SubjectId, ...more });
   const saved = [{ Date: '2026-09-28', Atoms: [atom('M')] }, { Date: '2026-09-29', Atoms: [atom('M')] },

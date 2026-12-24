@@ -80,6 +80,22 @@ test('ticking own homework never reaches the school and keeps every other planne
   assert.equal(a.boxes.list[0].input.checked, true);
 });
 
+test('ticks of the next account go out as soon as a hanging request of the previous one ends', async () => {
+  const a = app();
+  a.BK.settings[PENDING] = { S1: true };
+  a.BK.settings['homework.pending.b'] = { S2: true };
+  a.BK.events.emit('online');
+  await flush();
+  a.BK.profile = { id: 'b' };
+  a.BK.session++;
+  a.BK.events.emit('online');
+  await flush();
+  assert.equal(a.puts.length, 1);
+  a.puts[0].reject(new Error('profile_changed'));
+  await flush();
+  assert.deepEqual(a.puts.map(p => p.opts.pid), ['a', 'b']);
+});
+
 test('own tasks are hidden from privacy mode and one-time profiles; old records count as tests', async () => {
   const a = app({ saved: [{ key: 'own:old', title: 'Old', date: '2026-10-20', sid: '1' }, { key: 'hw:1', weight: 1 }, null] });
   assert.deepEqual(plain(a.BK.ownTasks.list()), [{ key: 'own:old', kind: 'test', title: 'Old', sid: '1', subject: '', date: '2026-10-20', weight: null, done: false }]);

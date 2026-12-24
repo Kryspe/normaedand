@@ -92,18 +92,6 @@
     el.appendChild(BK.ui.empty('lock', t('Nemáte oprávnění k provedení této akce')));
   }
 
-  function whenUser(el, fn) {
-    if (BK.user.data) return fn();
-    el.appendChild(BK.ui.skeleton('lines'));
-    var token = BK.router.token();
-    var on = function () {
-      BK.events.off('user', on);
-      if (BK.router.token() === token) BK.router.refresh();
-    };
-    BK.events.on('user', on);
-    return function () { BK.events.off('user', on); };
-  }
-
   function pid() { return BK.profile ? BK.profile.id : null; }
   function onScreen() {
     var owner = BK.profile;
@@ -1224,7 +1212,7 @@
 
   function gated(fn) {
     return function (el, params, query) {
-      return whenUser(el, function () { return fn(el, params, query); });
+      return BK.user.data ? fn(el, params, query) : BK.ui.waitForUser(el);
     };
   }
 

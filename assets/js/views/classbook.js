@@ -182,15 +182,6 @@
       done ? BK.ui.icon('check', 14) : null);
   }
 
-  function waitForUser(el, cleanups) {
-    el.appendChild(BK.ui.skeleton('list'));
-    var fn = function (d) {
-      if (d) BK.router.refresh();
-    };
-    BK.events.on('user', fn);
-    cleanups.push(function () { BK.events.off('user', fn); });
-  }
-
   function gateOk(el) {
     if (BK.user.hasModule('classbook')) return true;
     el.appendChild(BK.ui.empty('lock', t('Nemáte oprávnění k provedení této akce')));
@@ -208,10 +199,7 @@
   function renderList(el, query) {
     var cleanups = [];
     BK.ui.setTitle(t('Třídní kniha'));
-    if (!BK.user.data) {
-      waitForUser(el, cleanups);
-      return function () { runCleanups(cleanups); };
-    }
+    if (!BK.user.data) return BK.ui.waitForUser(el);
     if (!gateOk(el)) return null;
     var date = parseQueryDate(query.date);
     var spec = weekSpec(date);
@@ -469,10 +457,7 @@
   function renderLesson(el, params, query) {
     var cleanups = [];
     BK.ui.setTitle(t('Zápis hodiny'));
-    if (!BK.user.data) {
-      waitForUser(el, cleanups);
-      return function () { runCleanups(cleanups); };
-    }
+    if (!BK.user.data) return BK.ui.waitForUser(el);
     if (!gateOk(el)) return null;
     var lessonId = params.lessonId;
     var date = parseQueryDate(query.date);

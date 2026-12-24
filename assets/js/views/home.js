@@ -11,7 +11,6 @@
     "Nejbližší úkoly": {"en": "Homework due", "uk": "Найближчі завдання", "vi": "Bài tập sắp đến hạn"},
     "Nejbližší písemky": {"en": "Upcoming tests", "uk": "Найближчі контрольні", "vi": "Bài kiểm tra sắp tới"},
     "Konec vyučování": {"en": "End of school", "uk": "Кінець занять", "vi": "Tan học"},
-    "Otevřít stálý rozvrh": {"en": "Open permanent timetable", "uk": "Відкрити постійний розклад", "vi": "Mở thời khóa biểu cố định"},
     "Upravit přehled": {"en": "Edit overview", "uk": "Змінити огляд", "vi": "Sửa tổng quan"},
     "Komens": {"en": "Messages"},
     "Zamknout pomocí Face ID?": {"en": "Lock with Face ID?", "uk": "Блокувати через Face ID?", "vi": "Khóa bằng Face ID?"},
@@ -719,7 +718,7 @@
     visible.forEach(function (m) {
       var n = BK.badges[m.badge];
       grid.appendChild(h('a', { class: 'db-update', href: m.id === 'komens' ? BK.messagesRoute() : m.route }, BK.ui.icon(m.icon, 22),
-        h('span', null, t(m.id === 'marks' ? 'Známky' : m.label)),
+        h('span', null, t(m.label)),
         h('span', null, t(m.id === 'homework' ? '{n} otevřených' : m.id === 'komens' ? '{n} nepřečteno' : '{n} nových', { n: n })),
         BK.ui.icon('chevron-right', 17, 'chev')));
     });
@@ -972,7 +971,7 @@
           if (BK.user.data && BK.mod('dashboard')) grid.appendChild(BK.ui.list([BK.ui.row({ href: '#/mods/dashboard', title: t('Upravit přehled') })]));
         } else if (calendarHome && BK.mod('dashboard')) {
           grid.appendChild(BK.ui.list(mods.map(function (m) {
-            return BK.ui.row({ href: m.route, title: t(m.id === 'marks' ? 'Známky' : m.label), icon: m.icon, badge: BK.badges[m.badge] });
+            return BK.ui.row({ href: m.route, title: t(m.label), icon: m.icon, badge: BK.badges[m.badge] });
           })));
         } else if (practical) {
           glance(quick, mods, data);

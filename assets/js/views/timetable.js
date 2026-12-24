@@ -2098,6 +2098,7 @@
       return BK.api.peek(sp.method, sp.path, sp.body).then(function (p) {
         if (my !== gen) return;
         body.inert = false;
+        if (cur.body !== null) return; // a refresh was faster than the saved copy
         // as tall as the week it replaces, so the class picker below stays in place
         var height = !p && body.querySelector('.tt-frame, .tt-skel') ? body.offsetHeight + 'px' : '';
         body.textContent = '';
