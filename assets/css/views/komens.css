@@ -36,7 +36,12 @@
 .k-waiting { display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
 .k-local-top .k-waiting { gap: 12px; margin-bottom: 12px; }
 /* The mailbox view itself has the class list, which takes the gutter from lists inside. */
-html[data-ui="modern"] .view.komens .k-waiting > .list { margin-inline: var(--gutter); border-radius: var(--radius-m); }
+html[data-ui="modern"] .view.komens .k-waiting > .list { margin-inline: var(--gutter); }
+html[data-ui="modern"]:not([data-family="daybook"]) .view.komens .k-waiting > .list { border-radius: var(--radius-m); }
+html[data-ui="modern"][data-family="daybook"] .k-waiting .k-local-row { padding: 0; border-top: 0; border-bottom: 1px solid var(--border-soft); }
+html[data-ui="modern"][data-family="daybook"] .k-waiting .k-local-row .row { gap: 12px; padding: 12px 0; min-height: 52px; }
+html[data-ui="modern"][data-family="daybook"] .k-waiting .k-local-row .icon-btn { margin-inline-end: -13px; }
+.k-waiting .k-local-row .icon-btn { color: var(--text-2); }
 
 .k-hub .row { min-height: 64px; }
 
