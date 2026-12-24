@@ -354,6 +354,7 @@ button.db-update { width: 100%; }
 .home-missing { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 18px; }
 .hd-none + .home-missing { padding-top: 10px; }
 .db-note { padding-bottom: 14px; color: var(--text-3); font-size: calc(15px * var(--fs)); line-height: 1.33; }
+.db-day-name + .db-agenda > .db-note { padding-top: 14px; }
 .db-empty { padding-block: 20px; overflow-wrap: anywhere; color: var(--label-2); }
 .db-schedule .hd-school { padding: 12px 2px; min-height: 54px; font-size: calc(16px * var(--fs)); }
 .db-schedule :not(.hd-school) + .hd-school { border-top: 0; margin-top: 12px; }
