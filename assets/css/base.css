@@ -252,6 +252,8 @@ body:has(.hw-offline, .view.offline) .fresh.off { display: none; }
   .route-stage.enter, .bk-next, .bk-prev { animation: page-in var(--nav-motion); }
   /* keep fixed mail controls anchored to the viewport during the slide */
   .route-stage.enter:has(> .komens) { position: relative; left: 0; animation-name: mail-in; }
+  .route-stage.enter.swap { animation: none; }
+  .route-stage.enter.swap > .view { animation: swap-in var(--nav-motion); }
   .bk-reveal { animation: bk-reveal .18s var(--ease); }
   .tab.on.travel::after { animation: bk-slide var(--nav-motion); }
   body :is(.tappable, .tile, .select, .chip, .seg-btn, .icon-btn, .btn) {
@@ -271,6 +273,8 @@ body:has(.hw-offline, .view.offline) .fresh.off { display: none; }
 @keyframes mail-in {
   from { opacity: .35; left: var(--offset); }
 }
+
+@keyframes swap-in { from { opacity: .35; } }
 
 @keyframes bk-reveal {
   from { opacity: .35; transform: translateY(8px); }
