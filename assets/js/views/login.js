@@ -929,7 +929,7 @@
 
   BK.login = {
     normalizeUrl: normalizeUrl,
-    relogin: function (p) { return BK.reloginHandler(p || BK.profile); },
+    relogin: function (p) { return BK.relogin(p); },
     aliasError: aliasError,
     avatar: profileAvatar,
     avatarNode: avatarNode,

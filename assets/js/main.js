@@ -163,7 +163,7 @@
       });
       b.marks = n;
     }
-    if (typeof res.homework === 'number') b.homework = res.homework;
+    if (res.homework && Array.isArray(res.homework.Homeworks)) b.homework = BK.homeData.openHomework(res.homework).length;
     if (typeof res.gdpr === 'number') b.gdpr = res.gdpr;
     else if (Array.isArray(res.gdpr)) b.gdpr = res.gdpr.length;
     return b;
@@ -174,7 +174,7 @@
     var s = {};
     if (u.hasModule('Komens')) s.unread = Q.komensUnread;
     if (BK.moduleAllowed(BK.modules.filter(function (m) { return m.id === 'marks'; })[0])) s.marks = Q.marks;
-    if (u.hasModule('Homeworks')) s.homework = Q.homeworksCount;
+    if (u.hasModule('Homeworks')) s.homework = Q.homeworks();
     if (u.hasModule('Gdpr')) s.gdpr = Q.gdprConsentsNew;
     return s;
   }
@@ -203,8 +203,20 @@
     });
   };
 
+  // Counts the saved list and the ticks waiting in it. Separate, so it never cancels a running updateBadges(true).
+  BK.countHomework = function () {
+    var session = BK.session;
+    var s = Q.homeworks();
+    return BK.api.peek(s.method, s.path, s.body).then(function (r) {
+      if (session !== BK.session || !r) return;
+      Object.assign(BK.badges, countBadges({ homework: r.data }));
+      BK.events.emit('badges', BK.badges);
+    });
+  };
+
   BK.events.on('setting', function (e) {
     if (e.key === 'marks.seen' && BK.profile) BK.updateBadges(false);
+    if (e.key.startsWith('homework.pending.') && BK.profile) BK.countHomework();
   });
 
   function loadUser(network) {
@@ -215,22 +227,28 @@
       if (r[0] && r[0].data && typeof r[0].data === 'object') {
         BK.user.set(r[0].data);
         if (network || navigator.onLine === false) BK.events.emit('freshness', {
-          ts: r[0].ts, offline: !network || r[0].offline, serverDown: r[0].offline && navigator.onLine !== false
+          key: 'user', ts: r[0].ts, offline: !network || r[0].offline, serverDown: r[0].offline && navigator.onLine !== false
         });
       }
       if (r[1] && r[1].data) setWebModules(r[1].data);
-      return !!(r[0] && r[0].data);
+      return r[0] && r[0].data ? r[0] : null;
     });
   }
 
+  function answered(r) { return !r.offline && !r.fromCache; }
+
+  var homeReload = null;
+
+  // Resolves to true when the server itself has answered.
   BK.reloadHome = function () {
     var session = BK.session;
-    BK.events.emit('freshness', { loading: true });
-    return loadUser(true).then(function (loaded) {
-      if (loaded) return BK.updateBadges(true);
+    BK.events.emit('freshness', { key: 'user', loading: true });
+    return homeReload = loadUser(true).then(function (user) {
+      return !!user && BK.updateBadges(true).then(function () { return answered(user); });
     }).catch(function (err) {
       if (session !== BK.session) return;
-      BK.events.emit('freshness', { error: err, loading: false, stale: !!BK.user.data });
+      BK.user.error = err;
+      BK.events.emit('freshness', { key: 'user', error: err, loading: false, stale: !!BK.user.data });
       if (!BK.user.data && BK.router.current().hash !== BK.home) BK.ui.toast(BK.ui.errorText(err));
     });
   };
@@ -241,15 +259,34 @@
       if (loaded) return BK.updateBadges(false);
     }).then(function () {
       if (session !== BK.session || (navigator.onLine === false && BK.user.data)) return;
-      return BK.reloadHome().then(function () {
-        if (session !== BK.session || !BK.user.data || navigator.onLine === false) return;
-        var loaded = [Q.user, Q.webmodule].concat(Object.values(badgeSpecs()));
-        if (BK.router.current().hash === BK.home && BK.setting('home.today', true)) {
-          loaded.push(Q.timetableThisWeek(), Q.timetableNextWeek());
-        }
-        return BK.prefetch(loaded);
-      });
+      return BK.reloadHome().then(fillCache);
     });
+  }
+
+  var filling = null;
+  // Without a real answer from the server the downloads would only queue up in front of everything else.
+  function fillCache(online) {
+    var session = BK.session;
+    if (!online || !BK.user.data || filling === session) return;
+    filling = session;
+    var loaded = [Q.user, Q.webmodule].concat(Object.values(badgeSpecs()));
+    if (BK.router.current().hash === BK.home && BK.setting('home.today', true)) {
+      loaded.push(Q.timetableThisWeek(), Q.timetableNextWeek());
+    }
+    return BK.prefetch(loaded).then(function () { if (filling === session) filling = null; });
+  }
+
+  function refreshAll() {
+    var session = BK.session;
+    homeReload = null;
+    if (BK.router.current().hash !== BK.home) BK.updateBadges(true);
+    return BK.refresh().then(function () {
+      if (session !== BK.session || navigator.onLine === false) return;
+      if (homeReload) return homeReload;
+      if (!BK.user.data) return BK.reloadHome();
+      // no BK.user.set here: it redraws open editors and closes the search
+      return BK.api.fetch(Q.user).then(answered, function () { return false; });
+    }).then(fillCache);
   }
 
   BK.loadProfiles = function () {
@@ -346,8 +383,7 @@
     var now = Date.now();
     if (now - lastResume < 30000 || !BK.profile) return;
     lastResume = now;
-    BK.refresh();
-    if (BK.router.current().hash !== BK.home) BK.updateBadges(true);
+    refreshAll();
   };
 
   function splitPid(route) {
@@ -375,12 +411,7 @@
 
   window.addEventListener('online', function () {
     BK.events.emit('online');
-    BK.ui.toast(BK.t('Připojení obnoveno'));
-    if (BK.profile) BK.refresh();
-  });
-
-  window.addEventListener('offline', function () {
-    BK.ui.toast(BK.t('Ztráta připojení!'));
+    if (BK.profile) refreshAll();
   });
 
   function boot() {
