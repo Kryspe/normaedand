@@ -718,7 +718,7 @@
     if (visible.length || !noSchedule) grid.appendChild(h('div', { class: 'db-heading' }, h('h3', null, t('Novinky'))));
     visible.forEach(function (m) {
       var n = BK.badges[m.badge];
-      grid.appendChild(h('a', { class: 'db-update', href: m.route }, BK.ui.icon(m.icon, 22),
+      grid.appendChild(h('a', { class: 'db-update', href: BK.dockRoute(m) }, BK.ui.icon(m.icon, 22),
         h('span', null, t(m.id === 'marks' ? 'Známky' : m.label)),
         h('span', null, t(m.id === 'homework' ? '{n} otevřených' : m.id === 'komens' ? '{n} nepřečteno' : '{n} nových', { n: n })),
         BK.ui.icon('chevron-right', 17, 'chev')));
