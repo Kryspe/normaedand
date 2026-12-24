@@ -60,7 +60,7 @@ test('saves eight weeks and every subject once, then shows what is on the phone'
   assert.deepEqual(asked.filter(x => x.includes('/themes/')), ['/api/3/subjects/themes/%201', '/api/3/subjects/themes/2']);
   assert.equal(new Set(asked).size, asked.length);
   assert.deepEqual([page().label, page().status, puts.length], ['Uložit vše', 'Uloženo právě teď', 1]);
-  assert.deepEqual(page().rows[0].slice(0, 4), ['Rozvrh: 8 z 8 týdnů · právě teď', 'Stálý rozvrh: právě teď', 'Domácí úkoly: právě teď', 'Témata hodin: 2 z 2 předmětů · právě teď']);
+  assert.deepEqual(page().rows[0].slice(0, 4), ['Rozvrh: 8 z 8 týdnů · právě teď', 'Stálý rozvrh: Právě teď', 'Domácí úkoly: Právě teď', 'Témata hodin: 2 z 2 předmětů · právě teď']);
 });
 
 test('a failed item offers another try, which asks only for what is missing', async () => {

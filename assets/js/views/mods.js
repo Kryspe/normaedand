@@ -52,7 +52,7 @@
     'Spočítá průměr ze známek a jejich vah. Školní průměr nezmění.': ['Calculate an average from your marks and their weights. The school average stays unchanged.', 'Середнє за оцінками та їхньою вагою. Шкільне середнє не зміниться.', 'Tính trung bình theo điểm và trọng số. Điểm trung bình của trường không thay đổi.'],
     'Soukromí': ['Privacy', 'Приватність', 'Quyền riêng tư'],
     'Režim pro snímky obrazovky': ['Screenshot mode', 'Режим знімків екрана', 'Chế độ chụp màn hình'],
-    'Skryje údaje o účtech a náhledy v Komens. Otevřené zprávy a formuláře zůstanou čitelné.': ['Hide account details and Komens previews. Open messages and forms stay readable.', 'Приховати дані облікових записів і попередній перегляд у Komens. Відкриті листи та форми залишаться видимими.', 'Ẩn thông tin tài khoản và xem trước trong Komens. Tin nhắn và biểu mẫu đã mở vẫn đọc được.'],
+    'Skryje údaje o účtech a náhledy v Komens. Otevřené zprávy a formuláře zůstanou čitelné.': ['Hide account details and message previews. Open messages and forms stay readable.', 'Приховати дані облікових записів і попередній перегляд у Komens. Відкриті листи та форми залишаться видимими.', 'Ẩn thông tin tài khoản và xem trước trong Komens. Tin nhắn và biểu mẫu đã mở vẫn đọc được.'],
     'Účet {n}': ['Account {n}', 'Обліковий запис {n}', 'Tài khoản {n}'],
     'Pro úpravy a přenos účtů vypněte tento režim.': ['Turn off screenshot mode to manage or transfer accounts.', 'Вимкніть режим знімків екрана для керування обліковими записами або їх перенесення.', 'Tắt chế độ chụp màn hình để quản lý hoặc chuyển tài khoản.'],
     'Náhled zprávy je skrytý': ['Message preview hidden', 'Попередній перегляд приховано', 'Đã ẩn xem trước tin nhắn'],

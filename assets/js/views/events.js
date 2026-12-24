@@ -372,7 +372,7 @@
     var typeName = ev.EventType ? str(ev.EventType.Name) || str(ev.EventType.Abbrev) : '';
     if (typeName) flags.appendChild(h('span', { class: 'tag ev-type', style: { '--c': 'var(' + color + ')' } }, typeName));
     if (ongoing(x)) flags.appendChild(BK.ui.tag('Probíhá', '--ongoing'));
-    if (left > 0) flags.appendChild(h('span', { class: 'ev-left' }, left === 1 ? t('Zítra') : t('Zbývajících dní') + ': ' + left));
+    if (left > 0) flags.appendChild(h('span', { class: 'ev-left' }, left === 1 ? t('Zítra') : t('Zbývá dní: {n}', { n: left })));
 
     var pid = BK.profile && BK.profile.id;
     var calBtn = BK.ios && (!pid || BK.profile.oneTime) ? null : h('button', {

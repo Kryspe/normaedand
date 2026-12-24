@@ -360,7 +360,7 @@
 
   BK.mods.add('doubleTap', 'tools', 'Dvojité klepnutí', [
     'Vyberte, co udělá dvojité klepnutí na hodinu, známku nebo zprávu v Komens.',
-    'Choose what happens when you double tap a lesson, mark or Komens message.',
+    'Choose what happens when you double tap a lesson, mark or message.',
     'Виберіть дію для подвійного дотику до уроку, оцінки чи повідомлення Komens.',
     'Chọn thao tác khi nhấn đúp vào tiết học, điểm hoặc tin nhắn Komens.'
   ], function (el) { return reactive(el, configureDoubleTap); });

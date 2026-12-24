@@ -66,12 +66,12 @@
     'Hodina do': ['Lesson to', 'Урок до', 'Tiết đến'],
     'Čeká na odeslání': ['Waiting to send', 'Очікує надсилання', 'Đang chờ gửi'],
     'Rozepsané': ['Unfinished', 'Незавершені', 'Đang viết dở'],
-    'Odešle se, až budete online a aplikace bude otevřená': ['Sends when you’re online with the app open', 'Надішлеться, коли буде зв’язок і відкритий застосунок', 'Sẽ gửi khi có kết nối và ứng dụng đang mở'],
-    'Potvrdí se po připojení': ['Will be confirmed when you’re connected', 'Підтвердиться після підключення', 'Sẽ xác nhận khi có kết nối'],
+    'Odešle se, až budete online a aplikace bude otevřená': ['Sends once you’re online with the app open', 'Надішлеться, коли буде зв’язок і відкритий застосунок', 'Sẽ gửi khi có kết nối và ứng dụng đang mở'],
+    'Potvrdí se po připojení': ['Will be confirmed once you’re online', 'Підтвердиться після підключення', 'Sẽ xác nhận khi có kết nối'],
     'Škola neodpověděla. Otevřete zprávu a zkontrolujte ji.': ['The school didn’t respond. Open the message and check.', 'Школа не відповіла. Відкрийте повідомлення й перевірте.', 'Trường không phản hồi. Hãy mở tin nhắn và kiểm tra.'],
     'Odpovědět půjde, až budete online.': ['You can reply once you’re online.', 'Відповісти можна буде, коли з’явиться зв’язок.', 'Bạn có thể trả lời khi có kết nối.'],
     'Otevřít Odeslané': ['Open Sent', 'Відкрити Надіслані', 'Mở Đã gửi'],
-    'Čekající zpráva už do školy dorazila.': ['The waiting message did arrive.', 'Повідомлення, що очікувало, надійшло.', 'Tin nhắn đang chờ đã đến nơi.'],
+    'Čekající zpráva už do školy dorazila.': ['Your waiting message has already arrived.', 'Повідомлення, що очікувало, надійшло.', 'Tin nhắn đang chờ đã đến nơi.'],
     'Možná už dorazila. Nejdřív zkontrolujte Odeslané.': ['It may have arrived. Check Sent first.', 'Можливо, вже надійшло. Спершу перевірте Надіслані.', 'Có thể đã đến. Hãy kiểm tra Đã gửi trước.'],
     'Škola neodpověděla. Zpráva mohla dorazit, nejdřív zkontrolujte Odeslané.': ['The school didn’t answer. The message may have arrived, so check Sent first.', 'Школа не відповіла. Спершу перевірте Надіслані.', 'Trường không phản hồi. Hãy kiểm tra Đã gửi trước.'],
     'Jste offline. Zpráva se odešle, až budete připojeni a otevřete aplikaci.': ['You’re offline. The message sends once you’re connected and have the app open.', 'Ви офлайн. Повідомлення надішлеться, коли з’явиться зв’язок і ви відкриєте застосунок.', 'Bạn đang ngoại tuyến. Tin nhắn sẽ gửi khi có kết nối và ứng dụng đang mở.'],
@@ -126,7 +126,7 @@
     'Nadpis 1': ['Heading 1', 'Заголовок 1', 'Tiêu đề 1'],
     'Nadpis 2': ['Heading 2', 'Заголовок 2', 'Tiêu đề 2'],
     'Nadpis 3': ['Heading 3', 'Заголовок 3', 'Tiêu đề 3'],
-    'Barva textu': ['Text color', 'Колір тексту', 'Màu chữ'],
+    'Barva textu': ['Text colour', 'Колір тексту', 'Màu chữ'],
     'Zrušit formátování': ['Clear formatting', 'Очистити форматування', 'Xóa định dạng'],
     'Tučně': ['Bold', 'Жирний', 'In đậm'],
     'Kurzíva': ['Italic', 'Курсив', 'In nghiêng'],
@@ -164,7 +164,7 @@
     'Název složky': ['Folder name', 'Назва папки', 'Tên thư mục'],
     'Zadejte název složky.': ['Enter a folder name.', 'Введіть назву папки.', 'Nhập tên thư mục.'],
     'Tato složka už existuje.': ['This folder already exists.', 'Така папка вже існує.', 'Thư mục này đã tồn tại.'],
-    'Smazat složku? Zprávy zůstanou v Komens.': ['Delete this folder? Messages will stay in Komens.', 'Видалити папку? Повідомлення залишаться в Komens.', 'Xóa thư mục? Tin nhắn vẫn ở trong Komens.'],
+    'Smazat složku? Zprávy zůstanou v Komens.': ['Delete this folder? Its messages will be kept.', 'Видалити папку? Повідомлення залишаться в Komens.', 'Xóa thư mục? Tin nhắn vẫn ở trong Komens.'],
     'Automatické řazení': ['Automatic sorting', 'Автоматичне сортування', 'Tự động phân loại'],
     'Zpráva musí splnit všechny podmínky. Pro ruční řazení je nechte prázdné.': ['Messages must match all conditions. Leave them blank to file messages manually.', 'Повідомлення мають відповідати всім умовам. Для ручного сортування залиште їх порожніми.', 'Tin nhắn phải khớp mọi điều kiện. Để trống để phân loại thủ công.'],
     'Přidat do složky': ['Add to folder', 'Додати до папки', 'Thêm vào thư mục'],
@@ -175,7 +175,7 @@
     'Zrušit ztlumení': ['Unmute sender', 'Увімкнути сповіщення', 'Bật lại thông báo'],
     'Ztlumeno': ['Muted', 'Без сповіщень', 'Đã tắt thông báo'],
     'Odesílatele můžete ztlumit i v nabídce zprávy.': ['You can also mute senders from the message menu.', 'Сповіщення від відправника також можна вимкнути в меню повідомлення.', 'Bạn cũng có thể tắt thông báo từ người gửi trong trình đơn tin nhắn.'],
-    'Nejdřív načtěte zprávy v Komens.': ['Load messages in Komens first.', 'Спочатку завантажте повідомлення в Komens.', 'Hãy tải tin nhắn trong Komens trước.'],
+    'Nejdřív načtěte zprávy v Komens.': ['Load your messages first.', 'Спочатку завантажте повідомлення в Komens.', 'Hãy tải tin nhắn trong Komens trước.'],
     'Limit položek: {n}': ['Item limit: {n}', 'Ліміт елементів: {n}', 'Giới hạn mục: {n}'],
     'Zrušit odeslání': ['Undo send', 'Скасувати надсилання', 'Hủy gửi'],
     'Čas na zrušení': ['Time to undo', 'Час на скасування', 'Thời gian để hủy'],
@@ -872,7 +872,7 @@
       'Khi làm mới, lưu tối đa ba phiên bản văn bản của 50 tin nhắn mới nhận nhất trên thiết bị. Văn bản dài sẽ được rút gọn.'
     ], historyPanel);
     mailMod('pinMessages', 'PinMessages', 'Připnuté zprávy', 'star', false, [
-      'Připněte důležité zprávy na začátek seznamu v Komens.', 'Keep important messages at the top of each Komens list.',
+      'Připněte důležité zprávy na začátek seznamu v Komens.', 'Keep important messages at the top of each message list.',
       'Закріплюйте важливі повідомлення на початку списку в Komens.', 'Ghim tin nhắn quan trọng lên đầu danh sách trong Komens.'
     ], pinsPanel);
     mailMod('betterSearch', 'BetterSearch', 'Filtry zpráv', 'filter', false, [
