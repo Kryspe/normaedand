@@ -106,8 +106,8 @@ final class BakaTests: XCTestCase {
         try await visible("document.querySelector('.db-marks a') && !document.querySelector('.overlay')", "minimal-home")
         try await check("BK.themes.apply(window.normalTheme); BK.go('#/znamky', true); return true")
         try await visible("BK.router.current()?.path === 'znamky'", "marks-again")
-        try await check("document.querySelector('#dock a[href=\"#/komens\"]').click(); return true")
-        try await visible("BK.router.current()?.path === 'komens' && document.querySelector('#view').textContent.includes('Inbox')", "komens")
+        try await check("document.querySelector('#dock a[href^=\"#/komens\"]').click(); return true")
+        try await visible("BK.router.current()?.path === 'komens/prijate' && document.querySelector('#view').textContent.includes('Inbox')", "komens")
         try await check("BK.go('#/vzhled'); return true")
         try await visible("document.querySelectorAll('.vz-icons img').length === 9 && !document.querySelector('.vz-custom-icon')", "appearance")
         try await check("return Array.from(document.querySelectorAll('.vz-icons img')).every(i => i.naturalWidth > 0)")
@@ -115,7 +115,7 @@ final class BakaTests: XCTestCase {
         controller.traitOverrides.preferredContentSizeCategory = .extraExtraLarge
         try await visible("document.documentElement.dataset.theme === 'baka-dark' && parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) > 1", "large-dark")
         XCTAssertTrue(controller.accessibilityPerformEscape())
-        try await visible("BK.router.current()?.path === 'komens'", "back")
+        try await visible("BK.router.current()?.path === 'komens/prijate'", "back")
         try await check("BK.go('#/mods'); return true")
         try await visible("document.querySelector('.mods-tools input[type=search]')", "mods")
         try await check("""
