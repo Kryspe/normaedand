@@ -2201,15 +2201,16 @@
           if (sendingId === item.id) return;
           // While the menu was open, the message may have gone, or been sent without an answer.
           function still() { return owner.owns() && sendingId !== item.id && outbox(owner.pid).find(function (x) { return x.id === item.id && x.problem === item.problem; }); }
+          var doubt = item.problem === 'unknown' || !!item.state.doubt; // an earlier attempt may have arrived
           actionMenu([
             item.problem === 'unknown' && boxAllowed('odeslane') ? { icon: 'mail', label: 'Otevřít Odeslané', run: function () { BK.go('#/komens/odeslane'); } } : null,
             { icon: 'send', label: item.problem ? 'Odeslat znovu' : 'Odeslat teď', run: function () {
-              if (still()) putOutbox(owner, item.id, Object.assign({}, item, { problem: null, error: '' })).then(flushOutbox);
+              if (still()) putOutbox(owner, item.id, Object.assign({}, item, { problem: null, error: '', state: Object.assign({}, item.state, { doubt: doubt }) })).then(flushOutbox);
             } },
             { icon: 'pencil', label: 'Upravit', run: function () {
               if (!still()) return;
               var query = { local: item.id }, before = BK.setting('komens.draft.' + owner.pid), drafts = Object.assign({}, before);
-              drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true, doubt: item.problem === 'unknown' };
+              drafts[formKey('new', query)] = { state: Object.assign({}, item.state, { localId: null }), review: true, doubt: doubt };
               var saved = BK.setSetting('komens.draft.' + owner.pid, drafts);
               putOutbox(owner, item.id, null); // at once, or it could start sending while the draft is being saved
               Promise.resolve(saved).then(function (r) {
@@ -2586,7 +2587,7 @@
         type: S.type, rtype: S.rtype, recips: S.recips.slice(), title: S.title, lifetime: S.lifetime, dateFrom: S.dateFrom, dateTo: S.dateTo,
         range: S.range, timeFrom: S.timeFrom, timeTo: S.timeTo, hourFrom: S.hourFrom, hourTo: S.hourTo, rating: S.rating,
         flags: Object.assign({}, S.flags), asDirector: S.asDirector, atts: S.atts.filter(function (a) { return a.status === 'done'; }),
-        conceptId: S.conceptId, localId: S.localId, restoreHours: restoreHours, privateNote: privateNote, html: editor.innerHTML
+        conceptId: S.conceptId, localId: S.localId, restoreHours: restoreHours, privateNote: privateNote, doubt: doubt, html: editor.innerHTML
       };
     }
     function restore(st) {

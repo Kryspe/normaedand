@@ -1139,10 +1139,22 @@ test('a message cut off while sending says it may have arrived; one sent after l
 });
 
 test('a message that may have arrived keeps saying so when it is edited or refused later', async () => {
-  const { BK, settings, render, controls, type, click } = composeApp();
+  const { BK, settings, render, controls, type, click, context } = composeApp();
   settings['mod.undoSend'] = false;
   BK.go = noop;
   const drafts = () => Object.values(settings['komens.draft.a'] || {});
+  const rows = [];
+  async function choose(...labels) {
+    BK.ui.sheet = () => ({ close: noop });
+    BK.ui.row = o => { rows.push(o); return {}; };
+    for (const label of labels) {
+      rows.length = 0;
+      BK.komens.waitingRows();
+      rows[0].onClick();
+      rows.find(o => o.title === label).onClick();
+      await tick();
+    }
+  }
   const errors = [network('timeout'), Object.assign(new Error('authRequired'), { status: 401, authRequired: true })];
   BK.api.post = async () => { throw errors.shift(); };
   BK.ui.confirmWrite = o => o.run().catch(() => null);
@@ -1155,18 +1167,20 @@ test('a message that may have arrived keeps saying so when it is edited or refus
     assert.equal(errors.length, left);
     assert.equal(drafts()[0].doubt, true);
   }
-  for (const problem of ['unknown', undefined]) {
+  // Sent again offline it only waits, but the first attempt may still have arrived.
+  context.navigator.onLine = false;
+  click('Odeslat');
+  await tick();
+  assert.deepEqual([drafts().length, waitingIn(settings)[0].problem], [0, undefined]);
+  await choose('Upravit');
+  assert.equal(drafts()[0].doubt, true);
+  for (const [problem, doubt, ...labels] of [['unknown', true, 'Upravit'], [undefined, false, 'Upravit'],
+    ['unknown', true, 'Odeslat znovu', 'Upravit'], ['refused', false, 'Odeslat znovu', 'Upravit']]) {
     settings['komens.draft.a'] = {};
     settings['komens.outbox.a'] = [{ id: 'o1', problem, payload: letter, state: {} }];
-    BK.ui.sheet = () => ({ close: noop });
-    const rows = [];
-    BK.ui.row = o => { rows.push(o); return {}; };
-    BK.komens.waitingRows();
-    rows[0].onClick();
-    rows.find(o => o.title === 'Upravit').onClick();
-    await tick();
+    await choose(...labels);
     assert.equal(waitingIn(settings).length, 0);
-    assert.equal(drafts()[0].doubt, problem === 'unknown');
+    assert.equal(drafts()[0].doubt, doubt);
   }
 });
 
