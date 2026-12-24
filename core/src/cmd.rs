@@ -481,6 +481,9 @@ fn upload(core: &Core, path: &str, file: &str, name: &str, mime: &str, pid: Opti
         .header("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
         .body(body);
     let result = match core.authed_send(&profile, req, path) {
+        Sent::Response(r) if (200..300).contains(&r.status) && http::is_page(&r.text()) => {
+            CallResult { offline: true, error: http::UNREADABLE.into(), ..Default::default() }
+        }
         Sent::Response(r) => {
             let ok = (200..300).contains(&r.status);
             CallResult {

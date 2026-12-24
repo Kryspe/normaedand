@@ -423,6 +423,9 @@ impl Core {
             Sent::Response(resp) => {
                 let mut text = resp.text();
                 if (200..300).contains(&resp.status) {
+                    if http::is_page(&text) {
+                        return self.offline_result(profile, use_cache, &method, path, body, 0, String::new(), http::UNREADABLE.into());
+                    }
                     if method == "GET" && path == canon::USER {
                         self.refresh_profile(profile, &text);
                     }
@@ -543,6 +546,9 @@ impl Core {
                 return self.offline_result(profile, use_cache, method, path, body, resp.status, text, format!("server error {}", resp.status));
             }
             return CallResult { status: resp.status, body: text, error: format!("http {}", resp.status), ..Default::default() };
+        }
+        if http::is_page(&text) {
+            return self.offline_result(profile, use_cache, method, path, body, 0, String::new(), http::UNREADABLE.into());
         }
         if status_call {
             text = take_emergency_key(profile, &text);
