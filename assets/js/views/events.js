@@ -279,11 +279,11 @@
           summary: summary,
           confirmLabel: later ? 'Odeslat po připojení' : 'Odeslat',
           successText: 'Zpráva byla odeslána',
-          run: function () { return BK.komens.post(payload); }
+          // Dropped here: leaving the page closes the sheets, but the message is still on its way.
+          run: function () { return BK.komens.post(payload).then(function (res) { dropDraft(); return res; }); }
         }).then(function (res) {
           send.disabled = false;
           if (!res) return;
-          dropDraft();
           s.close();
           BK.refresh();
         });

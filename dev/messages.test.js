@@ -50,7 +50,7 @@ function app(android) {
     util: { h: node, enc: encodeURIComponent, isoDate: d => d || '2026-01-05', mondayOf: d => d,
       dateOnly: s => s.slice(0, 10), parseInstant: s => s ? new Date(s) : null,
       fmtTime: () => '', fmtDateTime: s => s || '', debounce: () => noop },
-    ui: { button: control, field: control, select: control, checkbox: control, icon: node, dateField: control,
+    ui: { button: control, iconButton: (_, label, onClick) => control({ label, onClick }), field: control, select: control, checkbox: control, icon: node, dateField: control,
       segmented(o) {
         for (const item of o.items) controls.set(item.label, { onClick: () => o.onChange(item.id) });
         return { el: node() };
@@ -1020,10 +1020,64 @@ test('unfinished messages are listed and lead back to the form that wrote them',
   await render('#/komens');
   assert.deepEqual(rows.filter(o => o.icon === 'pencil').map(o => [o.title, o.href]),
     [['Re: Trip', '#/komens/nova?mode=reply&id=a%2F1&box=prijate'], ['about marks', '#/predmety']]);
+  controls.get('Smazat: about marks').onClick();
+  await tick();
+  assert.equal('subjects:T1' in settings['komens.draft.a'], false);
   await render('#/komens/nova', { ...query });
   assert.equal(controls.get('Titulek').value, 'Re: Trip');
   settings['mod.privacy'] = true;
   rows.length = 0;
   await render('#/komens');
   assert.equal(rows.some(o => /Trip|marks/.test(o.title + o.meta)), false);
+});
+
+test('a message cut off while sending says it may have arrived; one sent after leaving the form is not left as unfinished', async () => {
+  for (const [outcome, doubt] of [['killed', true], [network('timeout'), true], [Object.assign(new Error('no'), { status: 400 }), false], ['sent', undefined]]) {
+    const { BK, settings, render, controls, type, click } = composeApp();
+    settings['mod.undoSend'] = false;
+    let settle;
+    BK.api.post = () => new Promise((resolve, reject) => { settle = { resolve, reject }; });
+    // Leaving the page closes the sheet, so its answer never comes.
+    BK.ui.confirmWrite = o => { o.run().catch(noop); return new Promise(noop); };
+    await render('#/komens/nova');
+    controls.get('Titulek').onInput('Trip');
+    type('body');
+    click('Odeslat');
+    await tick();
+    const draft = () => Object.values(settings['komens.draft.a'] || {})[0];
+    assert.equal(draft().doubt, true);
+    if (outcome === 'sent') {
+      await render('#/komens');
+      assert.equal(draft().state.title, 'Trip');
+      settle.resolve({});
+    } else if (outcome !== 'killed') settle.reject(outcome);
+    await tick();
+    assert.equal(draft()?.doubt, doubt);
+    if (outcome !== 'killed') continue;
+    const rows = [];
+    BK.ui.row = o => { rows.push(o); return {}; };
+    await render('#/komens');
+    assert.ok(rows.some(o => o.title === 'Trip' && /Možná už dorazila/.test(o.meta)));
+  }
+});
+
+test('the reply check runs again after reconnecting even when the message itself has not changed', async () => {
+  const a = withFlags(app());
+  let error = network('offline'), asked = 0;
+  a.BK.api.get = async path => {
+    if (!path.includes('/reply/')) return { data: {} };
+    asked++;
+    if (error) throw error;
+    return { data: { MessageTypes: [{ RecipientsTypes: [{ Recipients: [{}] }] }] } };
+  };
+  await a.open({ ...unread, Read: true, CanAnswer: true });
+  await tick();
+  assert.equal(a.controls.has('Odpovědět na zprávu'), false);
+  await a.connected();
+  assert.equal(asked, 2);
+  error = null;
+  await a.connected();
+  await a.connected();
+  assert.equal(asked, 3);
+  assert.equal(a.controls.has('Odpovědět na zprávu'), true);
 });

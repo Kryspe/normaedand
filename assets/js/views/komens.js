@@ -219,6 +219,7 @@
   var PAGE = 10;
   var ATT_PATH = '/api/3/komens/attachment';
   var EMPTY = 'Žádná zpráva k zobrazení';
+  var MAYBE_SENT = 'Možná už dorazila. Nejdřív zkontrolujte Odeslané.';
   var patched = Object.create(null);
   var patchedSession;
 
@@ -956,7 +957,7 @@
   // So the newest messages can be answered offline. Asks only for the reply options, nothing is opened.
   var typesAsked = new Set();
   async function prefetchReplies(e) {
-    if (e.path !== BK.Q.komensReceived.path || !e.data || !BK.profile || BK.profile.oneTime || e.pid !== BK.profile.id || !BK.user.data || !canCompose()) return;
+    if (e.path !== BK.Q.komensReceived.path || e.body || !e.data || !BK.profile || BK.profile.oneTime || e.pid !== BK.profile.id || !BK.user.data || !canCompose()) return;
     var owner = session();
     var newest = messagesOf(e.data).filter(function (m) { return m.CanAnswer; })
       .sort(function (a, b) { return time(b.SentDate) - time(a.SentDate); }).slice(0, 3);
@@ -1599,6 +1600,7 @@
     var msg = null;
     var replyOk = false;
     var replyOffline = false;
+    var partial = false;
     var replySlot = h('div', { class: 'k-actions' });
     var excuseOk = false;
     var marked = false;
@@ -1614,7 +1616,7 @@
       var mine = m.Sender && m.RelevantPersonType && String(m.Sender.Type).toLowerCase() !== String(m.RelevantPersonType).toLowerCase();
       if (!sent && !mine && m.Read === false && !marked && !patches()[m.Id]) {
         marked = true;
-        putFlag(owner, m.Id, 'mark-as-read').then(function () {
+        putFlag(owner, m.Id, 'mark-as-read', true).then(function () {
           if (!owner.active()) return;
           patch(m.Id, { Read: true });
           syncUnreadBadges();
@@ -1626,6 +1628,7 @@
       if (!sent && m.CanAnswer && canCompose()) {
         replyAvailable(m, owner).then(function (ok) {
           replyOk = ok;
+          replyOffline = false;
           if (owner.active() && msg) renderReply(msg);
         }, function (e) {
           extrasStarted = false;
@@ -1752,10 +1755,10 @@
       } }));
     }
 
-    function draw(m, early) {
+    function draw(m) {
       if (!owner.active()) return;
       msg = m;
-      if (!early) startExtras(m);
+      if (!partial) startExtras(m);
       var look = senderLook(m.RelevantPersonType || (m.Sender && m.Sender.Type));
       var tl = typeLook(m);
       var own = sent || !!(m.Sender && m.RelevantPersonType && String(m.Sender.Type).toLowerCase() !== String(m.RelevantPersonType).toLowerCase());
@@ -1796,7 +1799,11 @@
     }
 
     // The list already holds the text, so a hanging request must not hide it. The full detail decides about replies.
-    savedMessage(box, id).then(function (m) { if (m && !msg) draw(m, true); });
+    savedMessage(box, id).then(function (m) {
+      if (!m || msg) return;
+      partial = true;
+      draw(m);
+    });
     var reload = BK.load(spec, function (d) {
       var m = d && d.Message ? d.Message : null;
       if (!m) {
@@ -1804,6 +1811,7 @@
         wrap.appendChild(BK.ui.empty('alert-circle', t('Nedaří se stáhnout detaily zprávy.')));
         return;
       }
+      partial = false;
       draw(withLocal(m));
     }, {
       el: wrap,
@@ -1812,6 +1820,7 @@
         if (rendered) { BK.ui.toast(BK.ui.errorText(err)); return; }
         savedMessage(box, id).then(function (m) {
           if (!owner.active()) return;
+          partial = false;
           if (m) { draw(m); return; }
           wrap.textContent = '';
           wrap.appendChild(err.offline && navigator.onLine === false ? BK.ui.offlineState(function () { reload.reload(true); }) :
@@ -1825,8 +1834,14 @@
       var next = withLocal(msg);
       if (next.Confirming !== msg.Confirming || next.Confirmed !== msg.Confirmed) draw(next);
     }
+    // The reloaded detail may be the same and draw nothing.
+    function reconnected(st) { if (replyOffline && msg && st.ts && !st.loading && !st.error && !st.offline) startExtras(msg); }
     BK.events.on('setting', flagged);
-    return function () { BK.events.off('setting', flagged); };
+    BK.events.on('freshness', reconnected);
+    return function () {
+      BK.events.off('setting', flagged);
+      BK.events.off('freshness', reconnected);
+    };
   }
 
   function personName(p) {
@@ -2058,7 +2073,7 @@
         BK.ui.toast(t('Čekající zprávy byly odeslány: {n}', { n: sent }));
         syncUnreadBadges();
       }
-      if (tried && owner.owns()) BK.events.emit('setting', { key: outboxKey(owner.pid) });
+      if (tried) BK.events.emit('setting', { key: outboxKey(owner.pid) });
     }
   }
 
@@ -2159,8 +2174,17 @@
       var title = String(state.title || '').trim();
       var text = (state.html ? oneLine(state.html) : String(state.text || '').replace(/\s+/g, ' ').trim()).slice(0, 60);
       var href = (title || text) && draftHref(owner, key);
-      return href && BK.ui.row({ icon: 'pencil', title: BK.mod('privacy') ? t('Zpráva Komens') : title || text,
-        meta: title && !BK.mod('privacy') ? text : null, chevron: true, href: href });
+      if (!href) return null;
+      var doubt = drafts[key].doubt;
+      return actionRow({ icon: doubt ? 'alert-triangle' : 'pencil', title: BK.mod('privacy') ? t('Zpráva Komens') : title || text,
+        meta: doubt ? t(MAYBE_SENT) : title && !BK.mod('privacy') ? text : null, chevron: false, href: href }, 'trash', 'Smazat', function () {
+        confirmLocal('Smazat koncept?', 'Smazat', function () {
+          if (!owner.owns()) return;
+          var left = Object.assign({}, BK.setting('komens.draft.' + owner.pid));
+          delete left[key];
+          BK.setSetting('komens.draft.' + owner.pid, left);
+        });
+      });
     }).filter(Boolean);
   }
 
@@ -2171,7 +2195,7 @@
       return BK.ui.row({ icon: item.problem && !busy ? 'alert-triangle' : 'clock',
         title: BK.mod('privacy') ? t('Zpráva Komens') : p.Title || oneLine(p.Text).slice(0, 60) || t('Bez titulku'),
         meta: busy ? t('Odesílání zprávy') : item.problem === 'refused' ? item.error :
-          t(item.problem ? 'Možná už dorazila. Nejdřív zkontrolujte Odeslané.' : 'Odešle se, až budete online a aplikace bude otevřená'),
+          t(item.problem ? MAYBE_SENT : 'Odešle se, až budete online a aplikace bude otevřená'),
         onClick: function () {
           if (sendingId === item.id) return;
           // The list may have changed while the menu was open.
@@ -2439,13 +2463,20 @@
     });
   }
 
-  function confirmMessage(owner, payload, title, summary, current, editId, state) {
+  function confirmMessage(owner, payload, title, summary, current, editId, state, track) {
     var edit = editId != null;
     var delay = !edit && BK.mods && BK.mod('undoSend') && sendWindow();
     function valid() { return owner.active() && current() && hasKomens() && canSend() && (!payload.SendAsDirector || canDirector()); }
     function submit() {
-      return edit ? BK.api.put('/api/3/komens/message/' + u.enc(editId), payload, { pid: owner.pid }) :
-        postMessage(payload, state);
+      if (edit) return BK.api.put('/api/3/komens/message/' + u.enc(editId), payload, { pid: owner.pid });
+      if (track) track('sending');
+      return postMessage(payload, state).then(function (res) {
+        if (track) track('sent');
+        return res;
+      }, function (e) {
+        if (track && (neverSent(e) || e.authRequired || (e.status >= 400 && e.status < 500))) track('failed');
+        throw e;
+      });
     }
     var later = !edit && !owner.temporary && navigator.onLine === false;
     return BK.ui.confirmWrite({
@@ -2477,6 +2508,7 @@
     var draftKey = 'komens.draft.' + owner.pid;
     var directorKey = 'komens.asDirector.' + owner.pid;
     var needsReview = false;
+    var doubt = false;
     var privateNote = false;
     var revision = 0;
     var restoreHours = false;
@@ -2539,7 +2571,7 @@
     function persist() {
       if (owner.temporary || !dirty || leaving) return;
       var drafts = Object.assign({}, BK.setting(draftKey));
-      drafts[key] = { state: snapshot(), review: needsReview || !!saving || sending };
+      drafts[key] = { state: snapshot(), review: needsReview || !!saving || sending, doubt: doubt };
       BK.setSetting(draftKey, drafts);
     }
     var saveLocal = u.debounce(function () { if (owner.active()) persist(); }, 700);
@@ -2564,7 +2596,7 @@
       S.html = st.html ? BK.sanitize(st.html) : '';
     }
     function clearLocal() {
-      if (owner.temporary || !owner.active()) return;
+      if (owner.temporary || !owner.owns()) return;
       var drafts = BK.setting(draftKey);
       if (!drafts || !drafts[key]) return;
       drafts = Object.assign({}, drafts);
@@ -2964,6 +2996,18 @@
       return rows;
     }
 
+    // Runs with the request itself: leaving the form closes the sheet, but the message is still on its way.
+    function track(phase) {
+      doubt = phase === 'sending';
+      if (phase === 'sent') {
+        clearLocal();
+        if (S.localId && owner.owns()) removeQueued(owner, S.localId);
+      } else {
+        dirty = true;
+        persist();
+      }
+    }
+
     function send() {
       if (sending || leaving || !owner.active()) return;
       if (saving) { saving.then(send); return; }
@@ -2977,15 +3021,14 @@
       if (!edit && BK.mod('undoSend')) needsReview = true;
       confirmMessage(owner, payload, title, summary(), function () {
         return !leaving && version === revision && (mode !== 'reply' || boxAllowed(query.box || 'prijate'));
-      }, S.editId, snapshot()).then(function (res) {
+      }, S.editId, snapshot(), track).then(function (res) {
         if (!owner.active()) return;
         sending = false;
         if (!res) return;
         if (!owner.temporary && canDirector()) BK.setSetting(directorKey, !!S.asDirector);
         dirty = false;
         leaving = true;
-        clearLocal();
-        if (S.localId) removeQueued(owner, S.localId);
+        if (edit) clearLocal();
         if (hasId() && !res.queued) dropConcept(owner, S.conceptId);
         syncUnreadBadges();
         BK.back();
@@ -3870,6 +3913,7 @@
       var restored = false;
       if (local && local.state) {
         needsReview = needsReview || local.review;
+        doubt = !!local.doubt;
         restore(local.state);
         pickType(S.type, true);
         restored = true;
@@ -3878,7 +3922,8 @@
       document.addEventListener('selectionchange', syncFormat);
       if (guest && local) guestHandoff.delete(BK.profile);
       if (restored) {
-        BK.ui.toast(t('Koncept obnoven'), { action: 'Zahodit', onAction: function () {
+        if (doubt) statusEl.textContent = t(MAYBE_SENT);
+        BK.ui.toast(t(doubt ? MAYBE_SENT : 'Koncept obnoven'), { action: 'Zahodit', onAction: function () {
           if (!owner.active() || revision || saving || sending) return;
           leaving = true;
           clearLocal();
