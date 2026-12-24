@@ -1348,7 +1348,7 @@ html:is(.reduce-motion, [data-motion="off"]) *::after {
     scroll-behavior: auto !important;
   }
   /* a still spinner looks stuck */
-  html:not([data-motion="off"]) :is(.ptr.busy .ptr-spin, .busy .spin, .appbar.loading .refresh-btn .ic, .k-spin, .st-busy .row-icon .ic) { animation: busy-fade 1.2s ease-in-out infinite !important; }
+  html:not([data-motion="off"]) :is(.ptr.busy .ptr-spin, .busy .spin, .appbar.loading .refresh-btn .ic, .k-spin, .lg-spin, .wm-spin, .st-busy .row-icon .ic) { animation: busy-fade 1.2s ease-in-out infinite !important; }
   @keyframes busy-fade { 50% { opacity: .35; } }
 }
 

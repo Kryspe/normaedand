@@ -1021,7 +1021,6 @@ body.has-style-wallpaper { isolation: isolate; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .st-sync.st-busy .row-icon .ic { animation: none; }
   .vz-pv, .ed-head .chev { transition: none; }
 }
 
