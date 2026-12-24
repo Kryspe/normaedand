@@ -146,6 +146,36 @@ test('prefetch runs three at a time, skips young copies and counts only answers 
   assert.deepEqual({ ...await BK.prefetch(['loaded', 'young', 'old', 'cached', 'broken'].map(spec)) }, { done: 0, total: 0, failed: 0 });
 });
 
+test('a day at school does not download the same steady lists again and again', async () => {
+  const { BK } = app(undefined, { navigator: { onLine: true } });
+  BK.router.current = () => ({ hash: '#/nastaveni' });
+  BK.homeData = { openHomework: d => d.Homeworks };
+  BK.user.data = { EnabledModules: [{ Module: 'Marks', Rights: ['ShowMarks'] }] };
+  const Q = BK.Q, half = Date.now() - 50 * 60000;
+  Q.prefetchList = () => [Q.permanent, Q.events, Q.eventsMy, Q.subjects, Q.subjectThemes('M'), Q.substitutions, Q.komensReceived];
+  let calls = [], age = half;
+  BK.native.call = async (name, method, path) => {
+    if (name === 'peek') return { body: '{}', ts: age };
+    calls.push(path.replace('/api/3/', ''));
+    return { ok: true, status: 200, body: '{}' };
+  };
+  await BK.prefetch();
+  assert.equal(calls.splice(0).join(), 'subjects/themes/M,substitutions,komens/messages/received');
+  await BK.prefetch([], [], noop);
+  assert.equal(calls.splice(0).length, 7);
+  await BK.updateBadges(true);
+  assert.equal(calls.splice(0).join(), 'marks');
+  age = Date.now();
+  await BK.updateBadges(true);
+  assert.equal(calls.length, 0);
+  // Nothing can be saved for a one-time profile.
+  age = 0;
+  BK.profile = { id: 'guest', oneTime: true };
+  BK.onResume();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(calls.includes('substitutions'), false);
+});
+
 test('prefetch stops when the account changes', async () => {
   const { BK } = app();
   BK.Q.prefetchList = () => Array.from({ length: 9 }, (_, i) => ({ method: 'GET', path: '/' + i, body: '' }));

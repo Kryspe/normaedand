@@ -187,8 +187,11 @@
     var keys = Object.keys(specs);
     return Promise.all(keys.map(function (k) {
       var s = specs[k];
-      var p = network ? BK.api.fetch(s) : BK.api.peek(s.method, s.path, s.body);
-      return p.then(function (r) { return r ? r.data : undefined; }, function () { return undefined; });
+      return BK.api.peek(s.method, s.path, s.body).then(function (saved) {
+        // Today has usually just loaded the same marks and homework.
+        if (!network || (k !== 'unread' && saved && Math.abs(Date.now() - saved.ts) < 10000)) return saved;
+        return BK.api.fetch(s);
+      }).then(function (r) { return r ? r.data : undefined; }, function () { return undefined; });
     })).then(function (vals) {
       if (session !== BK.session || request !== badgeRequest) return;
       var res = {};
@@ -265,9 +268,10 @@
 
   var filling = null;
   // Without a real answer from the server the downloads would only queue up in front of everything else.
+  // Nothing is saved for a one-time profile.
   function fillCache(online) {
     var session = BK.session;
-    if (!online || !BK.user.data || filling === session) return;
+    if (!online || !BK.user.data || BK.profile.oneTime || filling === session) return;
     filling = session;
     var loaded = [Q.user, Q.webmodule].concat(Object.values(badgeSpecs()));
     if (BK.router.current().hash === BK.home && BK.setting('home.today', true)) {
