@@ -1230,6 +1230,7 @@
         applySigned(state.mod);
         var target = query.mark && !entry.flashed && state.mod.all.find(function (x) { return str(x.m.Id) === query.mark; });
         if (target) {
+          if (target.s.predict) state.predSubject = target.s.id;
           if (tab === 'by-subject' && open.indexOf(target.s.id) < 0) open.push(target.s.id);
           if (tab === 'predictor') {
             entry.tab = tab = 'by-date';

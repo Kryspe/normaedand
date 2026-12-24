@@ -172,7 +172,11 @@ test('a mark link opens that mark on any saved tab, but never a hidden one', () 
   const subjects = ['M', 'F'].map(Id => ({ Subject: { Id, Name: Id }, Marks: [{ Id: Id + '/1', IsNew: true, MarkText: '2', Caption: 'Test ' + Id }] }));
   for (const tab of ['by-subject', 'by-date', 'predictor']) {
     const options = { subjects, tab, rights: ['ShowMarks', 'PredictMarks'] };
-    assert.match(render([], { ...options, mark: 'F/1' }).detail, /Test F/);
+    const r = render([], { ...options, mark: 'F/1' });
+    assert.match(r.detail, /Test F/);
+    r.tab('predictor');
+    r.buttons['Přidat známku']();
+    assert.equal(r.prediction.payload[0].SubjectId, 'F');
     assert.equal(render([], { ...options, mark: 'gone' }).detail, undefined);
     assert.equal(render([], { ...options, mark: 'F/1', mods: ['gradeSpoilers'] }).detail, undefined);
   }
