@@ -177,7 +177,7 @@ test('a resume outside Today reports the account data as fresh only when the ser
 test('an offline launch reports the age of the account data after the first page is up', async () => {
   let boot;
   const { BK } = app(undefined, {
-    document: { readyState: 'loading', documentElement: { classList: { add: noop } }, fonts: { load: async () => {} },
+    document: { readyState: 'loading', getElementById: () => null, documentElement: { classList: { add: noop } }, fonts: { load: async () => {} },
       addEventListener(name, fn) { if (name === 'DOMContentLoaded') boot = fn; } },
     getComputedStyle: () => ({ getPropertyValue: () => 'serif' }), location: { hash: '#/more' }
   });
