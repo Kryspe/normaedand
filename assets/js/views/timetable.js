@@ -1439,12 +1439,18 @@
       el.appendChild(bar);
     }
 
-    var tabs = ui.tabs({ items: TABS, value: state.tab, swipe: el, onChange: function (id) {
+    var tabs = ui.tabs({ items: TABS, value: state.tab, panel: el, onChange: function (id) {
       state.tab = id;
       state.day = state.highlight = null;
       load();
     } });
     ui.setTabs(tabs.el);
+    ui.swipe(el, function (dir) {
+      // A week that fits the screen turns like a page. Elsewhere the grid scrolls sideways and a swipe beside it changes the tab.
+      if (fitsWeek() && state.tab !== 'perm') return selectDate(u.addDays(selectedDate(), dir * 7));
+      var tab = tabs.el.children[TABS.findIndex(function (x) { return x.id === state.tab; }) + dir];
+      if (tab) tab.click();
+    });
 
     function setActions() {
       ui.setActions([
@@ -1536,7 +1542,12 @@
       return u.fmtDate(a, false) + ' - ' + u.fmtDate(b, true);
     }
 
-    function selectDate(date) {
+    function selectedDate() {
+      var date = state.day ? u.parseDay(state.day) : u.today();
+      return u.sameDay(u.mondayOf(date), weekMonday()) ? date : weekMonday();
+    }
+
+    function selectDate(date, mark) {
       var mon = u.mondayOf(date);
       var previous = weekMonday();
       var sameWeek = u.sameDay(mon, previous);
@@ -1546,7 +1557,8 @@
       tabs.set(state.tab);
       state.calMonday = mon;
       state.calDefault = false;
-      state.day = state.highlight = u.isoDate(date);
+      state.day = u.isoDate(date);
+      state.highlight = mark ? state.day : null;
       if (window.scrollY) window.scrollTo(0, 0);
       if (state.day !== query.date) pendingHour = null;
       if (sameWeek && last.model) draw(last.model, motion);
@@ -1560,8 +1572,7 @@
       if (state.tab === 'cal' || (modern && state.tab !== 'perm')) {
         week.classList.add('cal');
         var mon = weekMonday();
-        var selected = state.day ? u.parseDay(state.day) : u.today();
-        if (!u.sameDay(u.mondayOf(selected), mon)) selected = mon;
+        var selected = selectedDate();
         var label = (model && weekRange(model)) || u.fmtDate(mon, false) + ' - ' + u.fmtDate(u.addDays(mon, 6), true);
         var picker = h('input', { type: 'date', class: 'tt-datein', tabindex: '-1', 'aria-label': t('Vyberte datum'), value: u.isoDate(selected) });
         picker.addEventListener('change', function () {
@@ -1834,7 +1845,7 @@
       var size = fitted ? 1 : zoom; // a saved zoom would push the fitted week off screen
       grid.style.setProperty('--z', size.toFixed(3));
       if (size > 1.3 || window.innerWidth >= 600) grid.classList.add('roomy');
-      var scroll = h('div', { class: 'tt-scroll no-swipe' + (BK.ios ? ' no-ptr' : '') }, grid);
+      var scroll = h('div', { class: 'tt-scroll' + (fitted && !perm ? '' : ' no-swipe') + (BK.ios ? ' no-ptr' : '') }, grid);
       body.appendChild(h('div', { class: 'tt-frame' + motion }, scroll));
       if (!fitted) attachZoom(scroll, grid);
       fit();
@@ -2031,16 +2042,19 @@
       last.data = null;
       last.model = null;
       drawWeek(null);
-      body.textContent = '';
-      body.appendChild(h('div', { class: 'tt-skel', 'aria-busy': 'true', 'aria-label': t('Načítám') },
-        h('span', { class: 'skel line w60' }), h('span', { class: 'skel tt-skelgrid' })));
+      body.inert = true; // the old week stays visible until the saved copy is read, but its lessons are gone
       var sp = cur.spec;
       return BK.api.peek(sp.method, sp.path, sp.body).then(function (p) {
         if (my !== gen) return;
+        body.inert = false;
+        body.textContent = '';
         if (p) {
           apply(p, my);
           openLinked(false);
           BK.events.emit('freshness', { ts: p.ts, loading: true });
+        } else {
+          body.appendChild(h('div', { class: 'tt-skel', 'aria-busy': 'true', 'aria-label': t('Načítám') },
+            h('span', { class: 'skel line w60' }), h('span', { class: 'skel tt-skelgrid' })));
         }
         return fetchNow(my, false);
       });
