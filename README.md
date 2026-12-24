@@ -12,7 +12,7 @@ What's different:
 - **Week** fits every day on an upright phone without sideways scrolling, and a swipe turns the week. If you're offline and that week isn't saved, you see the permanent timetable, marked as such.
 - **Your own homework and tests** can be added to the school's. They stay on the phone and don't send reminders.
 - **Face ID lock** is at the top of Settings and offered once after sign-in.
-- **Works offline**: messages, read receipts, confirmations and homework ticks wait on the phone and go out once you're connected with the app open. A message the school may already have is never resent by itself. The **Offline** page saves everything in one tap and shows what's still waiting.
+- **Works offline**: messages, read receipts, confirmations and homework ticks wait on the phone and go out once you're connected with the app open. A message the school may already have is never resent by itself. The **Offline** page saves your timetable, marks, latest messages and homework in one tap and shows what's still waiting.
 - Rarely used sections, such as lesson topics and events, are folded away at the bottom of **School**.
 - Unexcused lessons open a ready-made excuse with the date filled in.
 - **Minimal Teal** is the default look: black, mint and JetBrains Mono.

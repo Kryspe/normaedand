@@ -12,7 +12,7 @@ V čem se liší:
 - **Týden** se na výšku vejde celý, bez posouvání do stran, a mezi týdny přejedete prstem. Když jste offline a týden není uložený, ukáže se stálý rozvrh s upozorněním.
 - **Vlastní úkoly a písemky** si můžete přidat ke školním. Zůstanou jen v telefonu a aplikace na ně neupozorňuje.
 - **Zámek Face ID** je v Nastavení úplně nahoře a aplikace ho jednou nabídne po přihlášení.
-- **Funguje offline**: zprávy, potvrzení o přečtení a odškrtnuté úkoly počkají v telefonu a odejdou, až budete připojeni a aplikace bude otevřená. Zprávu, která už mohla do školy dorazit, aplikace sama znovu nepošle. Stránka **Offline** uloží všechno jedním klepnutím a ukáže, co ještě čeká na odeslání.
+- **Funguje offline**: zprávy, jejich přečtení a potvrzení i odškrtnuté úkoly počkají v telefonu a odejdou, až budete připojeni a aplikace bude otevřená. Zprávu, která už mohla do školy dorazit, aplikace sama znovu nepošle. Stránka **Offline** uloží jedním klepnutím rozvrh, známky, nejnovější zprávy a úkoly a ukáže, co ještě čeká na odeslání.
 - U neomluvených hodin otevřete jedním klepnutím omluvenku s vyplněným datem.
 - Méně používané části, třeba probraná látka a akce, jsou sbalené dole v záložce **Škola**.
 - Výchozí vzhled je **Minimal Teal**: černá, mátová a písmo JetBrains Mono.
