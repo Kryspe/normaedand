@@ -39,7 +39,7 @@ function app(...enabled) {
     mod: id => mods.has(id), mods: { add(id, group, title, description, render) { routes[id] = render; },
       get: (key, fallback) => data.get(BK.profile.id + key) ?? fallback,
       async put(key, value) { data.set(BK.profile.id + key, value); return true; } },
-    events: { on(event, fn) { listeners[event] = fn; } },
+    setting: (key, fallback) => fallback, events: { on(event, fn) { (listeners[event] ||= []).push(fn); }, off: noop },
     util: { h: node, enc: encodeURIComponent, fmtDateTime: String, fileSize: String, parseInstant: v => v ? new Date(v) : null,
       isoDate: d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'),
       fold: s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() },
@@ -49,7 +49,7 @@ function app(...enabled) {
       empty: (_, msg) => node('empty', null, msg), toast: noop, text: s => node('text', null, s),
       setActions(a) { actions = a; }, dialog: async () => true,
       sheet(o) { sheet = node('sheet', null, o.content, o.actions); return { close() { sheet = null; } }; } },
-    sanitize: { toText: s => s }, Q: { komensReceived: { path: received }, komensDetail: () => ({ detail: true }) },
+    sanitize: { toText: s => s }, Q: { komensReceived: { path: received }, komensSent: { path: '/api/3/komens/messages/sent' }, komensDetail: () => ({ detail: true }) },
     messages: [sample, other], load(spec, done) { done(spec.detail ? { Message: sample } : { Messages: BK.messages }); },
     api: { peek: async () => ({ data: { Messages: BK.messages } }) }
   };
@@ -69,7 +69,7 @@ function app(...enabled) {
   }
   return { BK, mods, fields, render, rights, find, click: label => find(label).onClick(), detailMenu: () => actions[0].onClick(),
     links: () => nodes(view).filter(x => x.tag === 'a').map(x => x.attrs.href), text: () => JSON.stringify(sheet || view),
-    response: (messages, options) => listeners.response({ pid: 'a', ts: Date.now(), method: 'POST', path: received, data: { Messages: messages }, ...options }) };
+    response(messages, options) { for (const fn of listeners.response) fn({ pid: 'a', ts: Date.now(), method: 'POST', path: received, data: { Messages: messages }, ...options }); } };
 }
 
 test('history requires opt-in and current rights, ignores missing rows and read flags, retains edited text and clears locally', async () => {
