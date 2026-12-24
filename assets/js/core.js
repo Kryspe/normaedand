@@ -236,6 +236,8 @@
     return err;
   }
 
+  var asking = {};
+
   BK.api = {
     get: function (path, opts) { return apiRequest('GET', path, '', opts, false); },
     post: function (path, body, opts) { return apiRequest('POST', path, body, opts, false); },
@@ -249,8 +251,14 @@
       }, function () { return null; });
     },
     fetch: function (spec, opts) {
-      return apiRequest(spec.method || 'GET', spec.path, spec.body || '', opts || spec.opts, false);
-    }
+      var key = BK.session + ' ' + specKey(spec);
+      var request = asking[key] = apiRequest(spec.method || 'GET', spec.path, spec.body || '', opts || spec.opts, false);
+      function done() { if (asking[key] === request) delete asking[key]; }
+      request.then(done, done);
+      return request;
+    },
+    // The same request while it is still on its way.
+    asking: function (spec) { return asking[BK.session + ' ' + specKey(spec)]; }
   };
 
   function today() {
@@ -411,8 +419,10 @@
   function specKey(s) { return s.method + ' ' + s.path + ' ' + (s.body || ''); }
 
   var YOUNG = 15 * 60000;
+  // Hardly ever changes during a school day, so the automatic refill asks for it a few times a day.
+  var STEADY = /\/(permanent|subjects|message-types|events|events\/my|final|measures|gdpr\/.*|payments\/.*)(\?|$)/;
 
-  // done counts fresh answers and young saved copies, failed counts the rest; 403 and 404 leave the total.
+  // onStep means the student asked for it. done counts fresh answers and young saved copies, failed counts the rest; 403 and 404 leave the total.
   BK.prefetch = function (loaded, extra, onStep) {
     var session = BK.session;
     var list = BK.Q.prefetchList().concat(extra || []);
@@ -433,9 +443,10 @@
           return;
         }
         var s = queue.shift();
+        var limit = !onStep && STEADY.test(s.path) ? 6 * 3600000 : YOUNG;
         running++;
         BK.api.peek(s.method, s.path, s.body).then(function (saved) {
-          if (saved && Math.abs(Date.now() - saved.ts) < YOUNG) return true;
+          if (saved && Math.abs(Date.now() - saved.ts) < limit) return true;
           if (session !== BK.session) return false;
           return BK.api.fetch(s).then(function (r) { return !r.offline && !r.fromCache; });
         }).then(function (ok) {
