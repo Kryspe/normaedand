@@ -810,7 +810,7 @@
   function glance(row, mods, data) {
     function line(id, label, detail, value, over) {
       var m = mods.find(function (item) { return item.id === id; });
-      return m && h('a', { class: 'db-line' + (over ? ' over' : ''), href: m.route }, h('span', null, t(label)), h('small', null, detail || ''), h('b', null, value));
+      return m && h('a', { class: 'db-line' + (over ? ' over' : ''), href: BK.dockRoute(m) }, h('span', null, t(label)), h('small', null, detail || ''), h('b', null, value));
     }
     var worst = absenceHidden() ? null : worstAbsence(data.absence);
     row.replaceChildren.apply(row, [
@@ -1194,6 +1194,7 @@
           BK.router.refresh();
         }
       }
+      function onResume() { if (lastDay !== u.isoDate()) BK.router.refresh(); }
       function onFreshness(state) {
         if (BK.user.data || !state || !state.error) return;
         grid.replaceChildren(BK.ui.errorState(state.error, BK.reloadHome));
@@ -1220,6 +1221,7 @@
       BK.events.on('modules', drawGrid);
       BK.events.on('setting', onSetting);
       BK.events.on('today', onToday);
+      BK.events.on('resume', onResume);
       BK.events.on('freshness', onFreshness);
       BK.events.on('refresh', BK.reloadHome);
       return function () {
@@ -1231,6 +1233,7 @@
         BK.events.off('modules', drawGrid);
         BK.events.off('setting', onSetting);
         BK.events.off('today', onToday);
+        BK.events.off('resume', onResume);
         BK.events.off('freshness', onFreshness);
         BK.events.off('refresh', BK.reloadHome);
       };

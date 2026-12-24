@@ -55,6 +55,7 @@
   function dockRoute(m) {
     return m.id === 'komens' && BK.uiStyle.current() === 'modern' && BK.user.hasRight('Komens', 'ShowReceivedMessages') ? '#/komens/prijate' : m.route;
   }
+  BK.dockRoute = dockRoute;
 
   function dock() {
     var nav = document.getElementById('dock');
