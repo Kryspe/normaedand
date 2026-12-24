@@ -157,7 +157,7 @@ html[data-ui="modern"][data-family="daybook"] .k-waiting .k-local-row .icon-btn 
 
 .k-fab {
   position: fixed;
-  right: calc(16px + var(--inset-right, 0px));
+  right: calc(max(16px, var(--gutter)) + var(--inset-right, 0px));
   bottom: calc(16px + var(--inset-bottom, 0px));
   z-index: 20;
   display: flex;
@@ -611,6 +611,7 @@ html[data-ui="modern"] .k-boxes a[aria-current] {
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
+html[data-ui="modern"][data-family="apple"] :is(.k-boxes a[aria-current], .k-searchbar > .icon-btn[aria-pressed=true]) { color: #fff; }
 html[data-ui="modern"] .k-boxes a[data-unread]::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 html[data-ui="modern"] .k-boxes a:active { opacity: .7; }
 
@@ -783,6 +784,7 @@ html[data-ui="modern"] .k-searchbar .k-search-x .ic { color: var(--paper); backg
 
 /* Reading view */
 html[data-ui="modern"] .k-detail > .card { padding: 0; background: transparent; border-radius: 0; }
+html[data-ui="modern"] .k-detail > .k-dcard { margin-top: 8px; }
 html[data-ui="modern"] .k-detail .k-dhead {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;

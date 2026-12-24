@@ -385,11 +385,12 @@ html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) :is(.k-fab, .k-searchbar > .icon-btn, .k-searchbar .k-search-wrap) {
   border-radius: var(--radius-m); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); backdrop-filter: none;
 }
-html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .k-searchbar .k-fab { background: var(--accent); color: var(--accent-text); box-shadow: none; }
+html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) :is(.k-fab, .k-searchbar .k-fab) { background: var(--accent); color: var(--accent-text); box-shadow: none; }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .k-card .k-subj { font-size: calc(17px * var(--fs)); font-weight: 575; white-space: normal; overflow-wrap: anywhere; }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .k-card.unread .k-subj { font-weight: 710; }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .k-card .k-name { color: var(--text-2); font-size: calc(15px * var(--fs)); }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .k-card::after, html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .zn-records > .card + .card::before { left: var(--gutter); right: var(--gutter); transform: none; }
+html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .teach-tile + .teach-tile::before, html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .tt-drow + .tt-drow::after { right: var(--gutter); }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .zn-body .zn-shead .zn-sname { font-size: calc(18px * var(--fs)); }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .view.timetable .page { gap: 8px; }
 html[data-ui="modern"]:is([data-family="daybook"], [data-family="steel"], [data-family="baka"]) .tt-bar .tt-clsbtn { padding: 8px 10px; border-radius: var(--radius-s); background: var(--surface); color: var(--text); }
@@ -481,7 +482,9 @@ html[data-ui="modern"][data-family="daybook"] .list > .row, html[data-ui="modern
 html[data-ui="modern"][data-family="daybook"] .list .row + .row::before, html[data-ui="modern"][data-family="daybook"] .list .sw-row + .sw-row::before { display: none; }
 html[data-ui="modern"][data-family="daybook"] .drow > .mini-tile, html[data-ui="modern"][data-family="daybook"] .st .list > .row > .mini-tile { background: none !important; color: var(--text-2); }
 html[data-ui="modern"][data-family="daybook"] .drow.on > .mini-tile { color: var(--nav-active); }
-html[data-ui="modern"][data-family="daybook"] :is(.drow, .st .list > .row) > .mini-tile .ic { width: 22px; height: 22px; }
+html[data-ui="modern"][data-family="daybook"] :is(.drow > .mini-tile, .st .list > .row > .mini-tile, .st .st-options .row-icon, .db-more .row-icon) .ic { width: 22px; height: 22px; }
+/* one icon column, so titles start at the same place on every list */
+html[data-ui="modern"][data-family="daybook"] :is(.st .list > .row > .mini-tile, .st .st-options .row-icon, .db-more .row-icon, .k-hub .k-hub-ic, .k-hub .row-icon) { width: 24px; height: 24px; align-items: center; justify-content: center; }
 html[data-ui="modern"][data-family="daybook"] .mods .section { padding-inline: var(--gutter); }
 html[data-ui="modern"][data-family="daybook"] .mods .mod-edit { padding-inline-start: 0; }
 html[data-ui="modern"][data-family="daybook"] .mods .mod-item .sw-row { padding-inline-end: 0; }
@@ -578,7 +581,7 @@ html[data-ui="modern"][data-family="baka"] .k-cards:has(.k-card) { border: 1px s
 }
 
 .db-rest { margin-top: 24px; }
-.db-rest > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-inline: 20px; cursor: pointer; font-size: calc(17px * var(--fs)); color: var(--text-2); }
+.db-rest > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-inline: var(--gutter); cursor: pointer; font-size: calc(17px * var(--fs)); color: var(--text-2); }
 .db-rest > summary::after { content: "+"; margin-left: auto; font-family: var(--font-mono); color: var(--accent); }
 .db-rest[open] > summary::after { content: "–"; }
 .db-rest > summary::-webkit-details-marker { display: none; }

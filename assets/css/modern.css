@@ -162,7 +162,7 @@ html[data-ui="modern"] #app::before {
 }
 html[data-ui="modern"].typing #app::before { content: ''; }
 @media (max-width: 379px) {
-  html[data-ui="modern"] #view :is(.st-profile, .school-profile) .row-title { font-size: min(22px * var(--fs), 9vw); }
+  html[data-ui="modern"] #view .st-profile .row-title, html[data-ui="modern"]:not([data-family="daybook"]) #view .school-profile .row-title { font-size: min(22px * var(--fs), 9vw); }
 }
 html[data-ui="modern"] :where(a, button, input, textarea, select, summary):focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 html[data-ui="modern"] :where(button, a) { touch-action: manipulation; }
@@ -396,7 +396,8 @@ html.ios .ob-opt-text { max-width: 100%; }
   html[data-ui="modern"] .bar-row { gap: 6px; }
   html[data-ui="modern"] .appbar.home .grow { display: grid; gap: 0; }
   html[data-ui="modern"] #dock { left: calc(var(--inset-left) + 6px); right: calc(var(--inset-right) + 6px); }
-  html[data-ui="modern"] :is(.card.list, .pick-list, .sheet-body) > .row { padding-inline: 12px; gap: 10px; }
+  html[data-ui="modern"] :is(.card.list, .sheet-body) > .row { padding-inline: 12px; }
+  html[data-ui="modern"] :is(.card.list, .pick-list, .sheet-body) > .row { gap: 10px; }
   html[data-ui="modern"] .db-more .list .row + .row::before { left: 52px; }
   html[data-ui="modern"] :is(.tab, .seg-btn) { padding-inline: 8px; font-size: calc(14px * var(--fs)); }
 }

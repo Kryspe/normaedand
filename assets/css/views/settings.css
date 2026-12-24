@@ -1051,6 +1051,7 @@ body.has-style-wallpaper { isolation: isolate; }
 
 /* Daybook uses grouped rows, with captions aligned to the text inset. */
 html[data-ui="modern"] .st:not(.mods) .page { gap: 22px; }
+html[data-ui="modern"] .st .page > :is(:first-child:not(.card, .ab-hero), :empty:first-child + .st-scope) { margin-top: 8px; }
 html[data-ui="modern"] .st:not(.mods) .section { margin-block: 0 -15px; padding: 0 calc(var(--gutter) + 16px); }
 html[data-ui="modern"] .st .section h3 {
   color: var(--label-2);
