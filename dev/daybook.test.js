@@ -79,6 +79,7 @@ test('a cancelled password sheet stays closed for reads until the user asks agai
   await assert.rejects(BK.api.put('/api/3/homeworks/1/student-done/true', ''));
   assert.equal(prompts, 2);
   await read();
+  await assert.rejects(BK.api.put('/api/3/homeworks/1/student-done/true', '', { auto: true }));
   assert.equal(prompts, 2);
   BK.allowRelogin();
   await read();
@@ -157,6 +158,20 @@ test('prefetch stops when the account changes', async () => {
   await BK.prefetch([], [], () => steps++);
   assert.equal(calls, 3);
   assert.equal(steps, 0);
+});
+
+test('a resume outside Today reports the account data as fresh only when the server answered', async () => {
+  for (const offline of [false, true]) {
+    const { BK } = app(undefined, { navigator: { onLine: true } });
+    BK.router.current = () => ({ hash: '#/nastaveni' });
+    BK.Q.prefetchList = () => [];
+    BK.native.call = async () => ({ ok: true, status: 200, body: '{}', ts: 5, offline, fromCache: offline });
+    const seen = [];
+    BK.events.on('freshness', st => seen.push(st.key, st.ts, !!st.offline));
+    BK.onResume();
+    await new Promise(setImmediate);
+    assert.deepEqual(seen, offline ? [] : ['user', 5, false]);
+  }
 });
 
 test('the homework badge counts open homework and follows a tick made offline', async () => {

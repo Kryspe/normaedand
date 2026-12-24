@@ -137,6 +137,7 @@
   var freshStates = {};
   var freshKind = '';
   var freshTimer = null;
+  var dropped = 0;
 
   function avatar(name, size, ring) {
     var s = size || 20;
@@ -262,9 +263,8 @@
     });
     window.addEventListener('online', renderFresh);
     window.addEventListener('offline', function () {
-      // a weak signal flaps, don't move the page for every drop
-      clearTimeout(freshTimer);
-      freshTimer = setTimeout(renderFresh, 2000);
+      dropped = Date.now();
+      renderFresh();
     });
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.isComposing) return;
@@ -463,8 +463,11 @@
     if (st.loading) {
       freshStates[key] = Object.assign({}, old, { loading: true, since: old && old.loading ? old.since : Date.now() });
       if (st.ts) freshStates[key].ts = st.ts;
-    } else if (!st.error) freshStates[key] = st;
-    else {
+    } else if (!st.error) {
+      // most pages don't reload the account data, so its old age must not outlive their own fresh answer
+      if (!st.offline) delete freshStates.user;
+      freshStates[key] = st;
+    } else {
       var saved = old || oldest(Object.values(freshStates));
       // an error without a request of its own marks the oldest one, whose next answer clears it
       if (saved && !old) key = Object.keys(freshStates).find(function (k) { return freshStates[k] === saved; });
@@ -494,7 +497,10 @@
     var old = states.filter(function (s) { return s.ts && s.loading && Date.now() - s.ts > 3600000; });
     var slow = old.filter(function (s) { return Date.now() - s.since >= 3000; });
     var st, kind = '', text = '';
-    if (navigator.onLine === false && document.body.dataset.shell !== 'none') {
+    var offline = navigator.onLine === false && document.body.dataset.shell !== 'none';
+    // a weak signal flaps, don't move the page for every drop
+    var wait = offline ? dropped + 2000 - Date.now() : 0;
+    if (offline && wait <= 0) {
       st = oldest(states);
       kind = 'off';
       text = st ? 'Offline, data z {time}' : 'Offline';
@@ -518,8 +524,8 @@
     if (kind) {
       fresh.className = 'fresh ' + (kind === 'auth' ? 'down' : kind);
       fresh.replaceChildren(h('span', { class: 'fdot' }), h('span', null, text));
-      freshTimer = setTimeout(renderFresh, 60000);
-    } else if (old.length) freshTimer = setTimeout(renderFresh, 3000);
+    }
+    if (kind || old.length || wait > 0) freshTimer = setTimeout(renderFresh, wait > 0 ? wait : kind ? 60000 : 3000);
   }
 
   function push(entry) {

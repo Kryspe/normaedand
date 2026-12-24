@@ -307,6 +307,7 @@
     "Odvodit": {"en": "Derive", "uk": "Вивести", "vi": "Suy ra"},
     "Odvolat": {"en": "Revoke", "uk": "Відкликати", "vi": "Thu hồi"},
     "Odvoláno": {"en": "Revoked", "uk": "Було відкликано", "vi": "Đã thu hồi"},
+    "Offline": {"en": "Offline", "uk": "Офлайн", "vi": "Ngoại tuyến"},
     "Offline, data z {time}": {"en": "Offline, data from {time}", "uk": "Офлайн, дані від {time}", "vi": "Ngoại tuyến, dữ liệu lúc {time}"},
     "Odhlášeno, data z {time}": {"en": "Signed out, data from {time}", "uk": "Вхід не виконано, дані від {time}", "vi": "Đã đăng xuất, dữ liệu lúc {time}"},
     "Data z {time}": {"en": "Data from {time}", "uk": "Дані від {time}", "vi": "Dữ liệu lúc {time}"},

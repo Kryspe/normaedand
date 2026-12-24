@@ -285,7 +285,11 @@
       if (homeReload) return homeReload;
       if (!BK.user.data) return BK.reloadHome();
       // no BK.user.set here: it redraws open editors and closes the search
-      return BK.api.fetch(Q.user).then(answered, function () { return false; });
+      return BK.api.fetch(Q.user).then(function (r) {
+        if (!answered(r)) return false;
+        if (session === BK.session) BK.events.emit('freshness', { key: 'user', ts: r.ts });
+        return true;
+      }, function () { return false; });
     }).then(fillCache);
   }
 
