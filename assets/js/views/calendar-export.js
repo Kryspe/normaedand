@@ -166,7 +166,7 @@
       var plan = BK.mods.get('assessmentPlan', []);
       if (!Array.isArray(plan)) result.complete = false;
       else plan.forEach(function (entry) {
-        if (entry && /^own:.+/.test(entry.key) && entry.date) add('P', entry.key, date(entry.date), text(entry.title));
+        if (entry && /^own:.+/.test(entry.key) && entry.date && !entry.done) add('P', entry.key, date(entry.date), text(entry.title));
       });
     }
     result.events = Array.from(events.values()).sort(function (a, b) { return a.start - b.start || a.title.localeCompare(b.title); });

@@ -178,8 +178,9 @@
       var row = items.get(edit.key);
       if (!row) {
         var own = edit.key.startsWith('own:');
+        if (own && edit.done) return;
         row = { key: edit.key, kind: own ? 'Vlastní položka' : 'Moje úprava', title: own ? text(edit.title) : t('Původní položka není v načtených datech.'),
-          sid: '', date: '', weight: null, own: own, unmatched: !own };
+          sid: '', date: '', weight: null, own: own, unmatched: !own, name: own && text(edit.subject) };
         items.set(row.key, row);
       } else row.school = { date: row.date, weight: row.weight, sid: row.sid };
       row.edited = true;
@@ -189,7 +190,7 @@
     });
     var rows = Array.from(items.values());
     rows.forEach(function (row) {
-      row.subject = subjects.get(row.sid) || t('Bez předmětu');
+      row.subject = subjects.get(row.sid) || row.name || t('Bez předmětu');
       row.upcoming = !row.unmatched && (!row.date || row.date >= today);
       if (!row.upcoming) return;
       var grade = grades.get(row.sid);
@@ -329,7 +330,7 @@
       if (!row.unmatched && (own || !original.sid)) {
         var options = [{ value: '', label: 'Bez předmětu' }];
         model.subjects.forEach(function (name, sid) { options.push({ value: sid, label: name, literal: true }); });
-        if (row.sid && !model.subjects.has(row.sid)) options.push({ value: row.sid, label: t('Bez odhadu') });
+        if (row.sid && !model.subjects.has(row.sid)) options.push({ value: row.sid, label: row.name || t('Bez odhadu'), literal: true });
         subject = ui.select({ label: 'Předmět', value: row.sid, options: options });
       }
       var date = !row.unmatched && ui.dateField({ label: 'Datum', value: row.date });
@@ -354,9 +355,10 @@
           date.setError(t('Vyberte dnešní nebo pozdější datum.')); date.focus(); return;
         }
         if (raw && !value) { w.setError(t('Zadejte kladnou váhu, nejvýše 6 desetinných míst.')); w.focus(); return; }
-        var change = { key: row.key || 'own:' + Date.now() };
+        var change = own ? Object.assign({ key: 'own:' + Date.now(), kind: 'test', done: false }, saved.find(function (e) { return e.key === row.key; })) : { key: row.key };
         if (own) change.title = name;
         if (subject) change.sid = subject.value();
+        if (own) change.subject = model.subjects.get(change.sid) || (change.sid && row.name) || '';
         if (own || (due && due !== original.date)) change.date = due;
         if (!row.points && (own || value !== original.weight)) change.weight = value ? value / SCALE : null;
         store(own || change.date || change.sid || 'weight' in change ? change : null);
