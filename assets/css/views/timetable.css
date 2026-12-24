@@ -682,7 +682,7 @@
 
 .tt-kv { margin-bottom: 4px; }
 .tt-kv .kv { flex-wrap: wrap; gap: 4px 12px; }
-.tt-kv .kv .k { width: auto; flex: 0 1 calc(96px * var(--fs)); }
+.tt-kv .kv .k { width: auto; flex: 0 1 calc(104px * var(--fs)); }
 .tt-kv .kv .v { flex: 1 1 calc(148px * var(--fs)); }
 .tt-kv .tt-wide .k { flex-basis: 100%; }
 .tt-kv .tt-wide .v { white-space: pre-wrap; }

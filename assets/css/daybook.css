@@ -632,8 +632,11 @@ html[data-ui="modern"][data-family="daybook"] .view > .tt-week { padding-block: 
 .tt-frame:has(.tt-fit) { overflow: visible; }
 html[data-ui="modern"][data-family="daybook"] .tt-frame:has(.tt-fit) { border: 0; margin-inline: 8px; }
 html[data-ui="modern"] .tt-fit :is(.tt-corner, .tt-dh, .tt-headtrack) { position: static; min-height: 0; border: 0; background: none; }
-html[data-ui="modern"] .tt-fit .tt-dh { flex-direction: row; gap: 4px; padding: 13px 0; }
-@media (max-height: 700px) { html[data-ui="modern"] .tt-fit .tt-dh { padding: 4px 0 8px; } } /* small iPhones need the height for the last lesson */
+html[data-ui="modern"] .tt-fit .tt-dh { flex-direction: row; gap: 4px; padding: 4px 0 8px; }
+@media (min-height: 701px) { /* smaller iPhones need the height for the last lesson */
+  html[data-ui="modern"] .tt-fit .tt-dh { padding: 13px 0; }
+  .tt-week.cal + .tt-body > .tt-frame:first-child:has(.tt-fit) { margin-top: -14px; } /* the taller header uses the gap above it, not the rows */
+}
 html[data-ui="modern"] .tt-fit :is(.tt-dn, .tt-dd) { min-width: 0; min-height: 0; padding: 0; background: none; font-size: min(14px * var(--fs), 3.9vw); white-space: nowrap; }
 html[data-ui="modern"] .tt-fit .tt-dd { font-weight: 650; }
 html[data-ui="modern"] .tt-fit .tt-dh.today :is(.tt-dn, .tt-dd) { color: var(--accent); background: none; }
@@ -652,6 +655,7 @@ html[data-ui="modern"] .tt-fit .tt-card :is(.tt-room, .tt-tch) { overflow: hidde
 html[data-ui="modern"] .tt-fit .tt-card .tt-tch { color: var(--text-3); }
 html[data-ui="modern"] .tt-fit .tt-card.ongoing .tt-tch { color: inherit; }
 html[data-ui="modern"] :is(.tt-fit, .tt-leg) .tt-card.v-roomChanged .tt-room, html[data-ui="modern"] :is(.tt-fit, .tt-leg) .tt-card.v-substitution .tt-tch { color: var(--change); font-weight: 700; }
+html[data-ui="modern"] :is(.tt-fit.tight, .tt-fit .stack) .tt-card.v-substitution .tt-subj { color: var(--change); } /* no room for the teacher there */
 .tt-fit .tt-grp, .tt-fit.tight .tt-ht + .tt-ht, .tt-fit.tight .tt-tch, .tt-fit .tt-cell.stack .tt-tch, .tt-fit .tt-badge, .tt-fit .f-record { display: none; }
 html[data-ui="modern"] .tt-fit .tt-cell.stack .tt-card { padding-inline: 2px; }
 .tt-fit .tt-flags { position: absolute; right: 3px; bottom: 3px; }
