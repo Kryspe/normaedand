@@ -1623,7 +1623,8 @@
         week.classList.add('cal');
         var mon = weekMonday();
         var selected = selectedDate();
-        var label = (model && weekRange(model)) || u.fmtDate(mon, false) + ' - ' + u.fmtDate(u.addDays(mon, 6), true);
+        // school days, so the label doesn't change when the lessons arrive
+        var label = (model && weekRange(model)) || weekRange({ days: [{ date: mon }, { date: u.addDays(mon, 4) }] });
         var picker = h('input', { type: 'date', class: 'tt-datein', tabindex: '-1', 'aria-label': t('Vyberte datum'), value: u.isoDate(selected) });
         picker.addEventListener('change', function () {
           if (picker.value) selectDate(u.parseDay(picker.value), true);

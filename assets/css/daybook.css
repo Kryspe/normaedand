@@ -627,6 +627,8 @@ html[data-ui="modern"][data-family="daybook"] .db-update { border: 0; min-height
 /* Minimal week: the class picker and legend sit under the grid, which gets the space. */
 html[data-ui="modern"][data-family="daybook"] .view > .tt-week { padding-block: 2px; }
 .tt-foot { margin-top: 4px; }
+/* its place is known only once the week or its skeleton is there */
+.tt-body:empty + .tt-foot { visibility: hidden; }
 .tt-grid.tt-fit { --lead: calc(40px * min(1.2, max(1, var(--fs)))); grid-template-columns: var(--lead) repeat(var(--days), minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; width: 100%; min-width: 0; }
 .tt-fit .tt-track, .tt-fit.flexi .tt-track { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--n), var(--col)); min-height: 0; border: 0; padding: 0; }
 .tt-fit.flexi .tt-track { grid-template-rows: calc(var(--col) * var(--n)); }
