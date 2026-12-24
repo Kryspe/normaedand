@@ -23,7 +23,7 @@ const data = {
   ] }, { Date: '2026-09-30', Atoms: [lesson] }]
 };
 
-async function timetable({ query = {}, mods = ['countdown'], modern = false, schedule = data, doubleTap, values = {} } = {}) {
+async function timetable({ query = {}, mods = ['countdown'], modern = false, schedule = data, doubleTap, values = {}, peek, fetch } = {}) {
   let now = new Date(date + 'T08:30:25').getTime();
   let render, timer, sheet, interval;
   const pages = {}, routes = {};
@@ -70,7 +70,7 @@ async function timetable({ query = {}, mods = ['countdown'], modern = false, sch
     get: (id, fallback) => values[id] ?? fallback,
     async put(id, value) { values[id] = value; return true; }, epoch: () => '1' };
   BK.util.h = node;
-  BK.ui = { tabs: () => ({}), setTabs: noop, setActions: noop, swipe: noop, icon: noop,
+  BK.ui = { tabs: () => ({}), setTabs: noop, setSubtitle: noop, setActions: noop, swipe: noop, icon: noop,
     button: o => node('button', { onclick: o.onClick }, BK.t(o.label)), iconButton: (icon, label, onclick) => node('button', { icon, onclick }), tag: noop,
     toast: noop, dialog: async () => true,
     list: items => node('ul', {}, items), card: items => node('article', {}, items),
@@ -87,9 +87,10 @@ async function timetable({ query = {}, mods = ['countdown'], modern = false, sch
       return sheet = { title, body: node('div', {}, content), foot: node('div', {}, actions),
         el: { querySelector: () => node('h2') }, close() { this.closed = true; } };
     },
-    errorState(e) { throw e; } };
-  BK.api.peek = async () => null;
-  BK.api.fetch = async () => ({ data: schedule });
+    offlineState: () => node('section'),
+    errorState(e) { if (e.stack) throw e; return node('section'); } };
+  BK.api.peek = peek || (async () => null);
+  BK.api.fetch = fetch || (async () => ({ data: schedule }));
   BK.route = (path, def) => { routes[path] = def.render; if (path === '#/rozvrh') render = def.render; };
   load('i18n-dict');
   load('i18n');
@@ -242,6 +243,63 @@ test('personal timetable tools open without classroom or lesson parameters', asy
   const app = await timetable({ mods });
   app.root.querySelector('.tt-bar').children.find(b => b.icon === 'dots-vertical').onclick();
   assert.deepEqual(app.sheet.body.querySelectorAll('a').map(a => a.href), mods.map(id => '#/mods/' + id));
+  app.close();
+});
+
+test('a week nobody saved falls back to the permanent timetable only without an answer from the school', async () => {
+  const perm = { ...data, Days: [{ DayOfWeek: 2, Atoms: [{ ...lesson, HomeworkIds: ['h'] }] }] };
+  const line = app => app.root.querySelector('.tt-regular')?.textContent;
+  const open = (saved, error, query = {}) => timetable({ query, mods: [],
+    peek: async (method, path) => path.includes('/permanent') && saved ? { data: saved } : null,
+    fetch: async () => { throw error; } });
+  const offline = { offline: true };
+  const app = await open(perm, offline);
+  assert.match(line(app), /^Regular timetable/);
+  assert.equal(app.root.querySelectorAll('.v-normal').length, 1);
+  assert.equal(app.root.querySelector('.f-homework'), undefined);
+  // the school answers again
+  app.BK.api.fetch = async () => ({ data, body: 'real' });
+  app.BK.events.emit('refresh');
+  await new Promise(setImmediate);
+  assert.equal(line(app), undefined);
+  assert.ok(app.root.querySelector('.v-canceled'));
+  app.close();
+  for (const [saved, error, query] of [[null, offline], [perm, { status: 500 }], [perm, offline, { class: '2A' }],
+    [{ ...perm, Cycles: [{ Id: '1' }, { Id: '2' }] }, offline]]) {
+    const other = await open(saved, error, query);
+    assert.equal(line(other), undefined);
+    assert.equal(other.root.querySelector('.tt-frame'), undefined);
+    other.close();
+  }
+});
+
+test('adding a task from a lesson proposes the subject\'s next real lesson, or no date', async () => {
+  const atom = (SubjectId, more) => ({ HourId: 2, SubjectId, ...more });
+  const saved = [{ Date: '2026-09-28', Atoms: [atom('M')] }, { Date: '2026-09-29', Atoms: [atom('M')] },
+    { Date: '2026-09-30', Atoms: [atom('M', { Change: { ChangeType: 'Canceled' } }), atom('M', { LessonRelease: 'Released' })] },
+    { Date: '2026-10-01', DayType: 'Holiday', Atoms: [atom('M')] },
+    { Date: '2026-10-02', Atoms: [atom('B', { Change: { ChangeType: 'Substitution', ChangeSubject: data.Subjects[0] } })] }];
+  let days = saved;
+  const app = await timetable({ mods: [], query: { view: 'day' }, peek: async (method, path) => path.includes('2026-09-28') ? { data: { ...data, Days: days } } : null });
+  const { BK } = app;
+  modules(app);
+  const edits = [];
+  const add = () => app.sheet.body.querySelectorAll('button').find(b => /Add homework/.test(b.textContent));
+  const open = () => { app.root.querySelector('.d-normal').onclick(); return add(); };
+  assert.equal(open(), undefined);
+  BK.ownTasks = { edit: x => edits.push({ ...x }) };
+  open().onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(edits.pop(), { sid: 'M', subject: 'Matematika', date: '2026-10-02', kind: 'hw' });
+  days = saved.slice(0, 4);
+  open().onclick();
+  await new Promise(setImmediate);
+  assert.equal(edits.pop().date, '');
+  app.mods.push('privacy');
+  assert.equal(open(), undefined);
+  app.mods.pop();
+  BK.profile = { id: 'guest', oneTime: true };
+  assert.equal(open(), undefined);
   app.close();
 });
 

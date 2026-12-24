@@ -969,6 +969,35 @@
     BK.go('#/mods/nextBySubject?subject=' + u.enc(l.subjectId));
   }
 
+  function canAddTask(l, ctx) {
+    return BK.ownTasks && !ctx.perm && !ctx.cls && l.kind === 'teach' && !BK.user.isTeacher() &&
+      !(BK.profile && BK.profile.oneTime) && !BK.mod('privacy');
+  }
+
+  // The subject's first lesson after the given day, today at the earliest, from saved weeks only; '' when there is none.
+  function nextLesson(sid, after) {
+    var today = u.isoDate();
+    var monday = u.mondayOf(u.parseDay(after > today ? after : today));
+    return Promise.all([0, 7, 14].map(function (n) {
+      var q = BK.Q.timetable(u.addDays(monday, n));
+      return BK.api.peek(q.method, q.path, q.body);
+    })).then(function (weeks) {
+      var dates = [];
+      weeks.forEach(function (r) {
+        ((r && r.data && r.data.Days) || []).forEach(function (d) {
+          var iso = u.isoDate(u.parseDay(d.Date));
+          if (iso <= after || iso < today || FREE_DAYS[d.DayType]) return;
+          if ((d.Atoms || []).some(function (a) {
+            var change = a.Change || {};
+            return !STRUCK[CHANGE_VARIANT[change.ChangeType]] && !/^Released/.test(a.LessonRelease) &&
+              String((change.ChangeSubject && change.ChangeSubject.Id) || a.SubjectId) === String(sid);
+          })) dates.push(iso);
+        });
+      });
+      return dates.sort()[0] || '';
+    });
+  }
+
   function customizeSubject(l, redraw) {
     editSubject(l.subjectId, decode(l.subject.Name || l.subject.Abbrev), redraw);
   }
@@ -1158,7 +1187,21 @@
         var rn = decode(l.room.Name);
         roomText = ra && rn && ra !== rn ? ra + ' - ' + rn : (ra || rn);
       }
+      if (a.PlannedClasification && !BK.mod('privacy')) {
+        var weight = a.PlannedClasification.Weight;
+        body.push(detailBlock('Plánovaná klasifikace', [
+          h('p', { class: 'tt-dtext' }, [decode(a.PlannedClasification.Description) || t('Plánovaná klasifikace'),
+            weight != null && weight !== '' ? t('Váha: {w}', { w: weight }) : ''].filter(Boolean).join(' · ')),
+          BK.user.hasModule('Marks') ? ui.button({ label: 'Všechny známky', kind: 'tertiary', size: 's', icon: 'chevron-right', onClick: function () { s.close(); BK.go('#/znamky'); } }) : null
+        ], 'violet'));
+      }
       var teacherName = lessonTeacher(l);
+      if (teacherName && l.teacher && a.TeacherId && (ctx.cls || !BK.user.isTeacher()) && BK.komens && BK.komens.canWrite()) {
+        teacherName = h('button', { type: 'button', class: 'tt-write', title: t('Napsat zprávu'), onclick: function () {
+          s.close();
+          BK.komens.quickMessage({ code: a.TeacherId, name: decode(l.teacher.Name || l.teacher.Abbrev) });
+        } }, h('span', null, teacherName), ui.icon('send', 18));
+      }
       var rows = [
         kvRow('Místnost', roomText),
         kvRow('Skupina', l.groupNames.join(', ')),
@@ -1179,12 +1222,6 @@
           return h('div', { class: 'tt-arow' }, ui.icon('user', 18), h('span', null, x.name || t('Asistent')),
             ui.tag(x.present ? 'Přítomen' : 'Nepřítomen', x.present ? '--ok' : '--text-3'));
         }))));
-      }
-      if (a.PlannedClasification && !BK.mod('privacy')) {
-        body.push(detailBlock('Plánovaná klasifikace', [
-          h('p', { class: 'tt-dtext' }, decode(a.PlannedClasification.Description) || t('Plánovaná klasifikace')),
-          BK.user.hasModule('Marks') ? ui.button({ label: 'Přejít na klasifikaci', kind: 'tertiary', size: 's', icon: 'chevron-right', onClick: function () { s.close(); BK.go('#/znamky'); } }) : null
-        ], 'violet'));
       }
       var hwIds = (a.HomeworkIds || []).slice();
       var hws = [];
@@ -1224,6 +1261,15 @@
           actions.push(ui.button({ label: 'Další termíny', kind: 'tertiary', icon: 'calendar', onClick: function () {
             s.close();
             showUpcoming(l);
+          } }));
+        }
+        if (canAddTask(l, ctx)) {
+          actions.push(ui.button({ label: 'Přidat úkol nebo písemku', kind: 'tertiary', size: 's', icon: 'plus', onClick: function () {
+            nextLesson(l.subjectId, l.day.iso).then(function (date) {
+              if (s.closed) return;
+              s.close();
+              BK.ownTasks.edit({ sid: l.subjectId, subject: decode(l.subject.Name || l.subject.Abbrev), date: date, kind: 'hw' });
+            });
           } }));
         }
         actions.push(ui.button({ label: 'Přezdívka a barva', kind: 'tertiary', size: 's', icon: 'palette', onClick: function () {
