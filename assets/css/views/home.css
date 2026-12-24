@@ -161,7 +161,8 @@
 .hd-trail { display: flex; align-items: center; gap: 4px 10px; grid-column: 3; margin-top: 4px; flex-wrap: wrap; }
 .hd-status { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-size: calc(13px * var(--fs)); font-weight: 600; overflow-wrap: anywhere; }
 .hd-text, .hd-trail :is(.tag, .hd-soon) { white-space: normal; overflow-wrap: anywhere; }
-.hd-meta.ch { font-weight: 600; }
+.hd-meta.ch, .hd-test { font-weight: 600; }
+.hd-test { color: var(--accent); }
 @media (max-width: 359px) {
   .hd-row { grid-template-columns: max-content minmax(0, 1fr); gap: 2px 8px; }
   .hd-num { grid-area: 1 / 1; align-self: end; max-width: 4em; text-align: center; }
@@ -314,24 +315,31 @@ html[data-ui="modern"] .home-grid .list { margin: 12px 0 0; background: var(--bg
 .db-subject > * { font-weight: 660; }
 .db-subject > :last-child:not(:only-child) { font-size: calc(18px * var(--fs)); font-weight: 590; }
 .db-subject > b, .db-room { font-variant-numeric: tabular-nums; }
-.db-time, .db-next .db-change { font-size: calc(15px * var(--fs)); line-height: 1.33; margin-top: 4px; }
+.db-time, .db-next :is(.db-change, .db-test) { font-size: calc(15px * var(--fs)); line-height: 1.33; margin-top: 4px; }
 .db-time { color: var(--text-2); }
 .db-change { color: var(--event-color, var(--change)); }
+.db-test { color: var(--accent); }
 .db-row .db-lesson { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(max(3ch, 30%)); align-items: baseline; column-gap: 10px; row-gap: 3px; }
 .db-row b { font-size: calc(17px * var(--fs)); font-weight: 620; line-height: 1.29; }
 .db-row time, .db-room { color: var(--text-2); }
 .db-room { grid-area: 1 / 2; text-align: end; font-size: calc(16px * var(--fs)); line-height: 1.31; font-weight: 510; }
 .db-row small { grid-column: 1/-1; font-size: calc(15px * var(--fs)); line-height: 1.33; }
-.db-row small:not(.db-change) { color: var(--label-2); }
+.db-row small:not(.db-change, .db-test) { color: var(--label-2); }
 .db-row:not(:has(.db-room)) b { grid-column: 1/-1; }
 .db-row[data-kind=notice] { --event-color: var(--allday); }
 .db-row[data-kind=added] { --event-color: var(--added); }
 .db-row[data-kind=changed] { --event-color: var(--change); }
 .db-row[data-kind=cancelled], .db-row.off { --event-color: var(--cancel); }
+.db-finish { pointer-events: none; }
+.db-finish .db-lesson { color: var(--text-3); font-size: calc(15px * var(--fs)); }
+.db-finish .db-lesson::before { content: none; }
 .db-row.off b { text-decoration: line-through; color: var(--label-2); }
 .db-heading { min-height: 36px; margin: 18px 0 2px; }
+.db-heading a:active, .db-rest > summary:active { opacity: .6; }
 .db-heading h3 { font-size: calc(22px * var(--fs)); font-weight: 680; letter-spacing: -.022em; }
 .db-update { display: grid; grid-template-columns: auto minmax(0, 1fr) fit-content(44%) auto; align-items: center; min-height: 54px; column-gap: 10px; padding-block: 9px; color: var(--text); overflow-wrap: anywhere; }
+button.db-update { width: 100%; }
+.db-update > span:last-child { grid-column: 3 / -1; }
 .db-update .ic:first-child { color: var(--accent); }
 .db-update span:last-of-type { text-align: end; color: var(--label-2); font-variant-numeric: tabular-nums; font-size: calc(16px * var(--fs)); }
 .db-update + .db-update { border-top: 1px solid var(--separator); }
@@ -343,6 +351,10 @@ html[data-ui="modern"] .home-grid .list { margin: 12px 0 0; background: var(--bg
   .db-update span:last-of-type { text-align: start; }
 }
 .db-row:active, .db-update:active, .db-next:active .db-lesson { background: var(--surface-2); }
+.home-missing { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 18px; }
+.hd-none + .home-missing { padding-top: 10px; }
+.db-note { padding-bottom: 14px; color: var(--text-3); font-size: calc(15px * var(--fs)); line-height: 1.33; }
+.db-day-name + .db-agenda > .db-note { padding-top: 14px; }
 .db-empty { padding-block: 20px; overflow-wrap: anywhere; color: var(--label-2); }
 .db-schedule .hd-school { padding: 12px 2px; min-height: 54px; font-size: calc(16px * var(--fs)); }
 .db-schedule :not(.hd-school) + .hd-school { border-top: 0; margin-top: 12px; }

@@ -36,7 +36,7 @@ html[data-ui="modern"][data-family="material"] .db-day-name {
 :is(html[data-ui="modern"][data-family="material"] .db-schedule, [data-family="material"]:not(html) .ob-day) .db-next {
   background: var(--accent-soft); color: var(--on-accent-soft); border-radius: 20px; padding: 16px; margin-block: 0 8px;
 }
-:is(html[data-ui="modern"][data-family="material"] .db-schedule, [data-family="material"]:not(html) .ob-day) .db-next :is(.db-when, .db-subject, .db-time, .db-end, .db-change) { color: inherit; }
+:is(html[data-ui="modern"][data-family="material"] .db-schedule, [data-family="material"]:not(html) .ob-day) .db-next :is(.db-when, .db-subject, .db-time, .db-end, .db-change, .db-test) { color: inherit; }
 :is(html[data-ui="modern"][data-family="material"] .db-schedule, [data-family="material"]:not(html) .ob-day) .db-when {
   margin: 0 0 12px; gap: 4px 12px; font-weight: 500; line-height: 1.43;
 }

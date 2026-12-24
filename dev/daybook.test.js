@@ -521,19 +521,23 @@ test('cancelling Android authentication keeps AppLock on and safe mode off', asy
   assert.equal(BK.setting('mod.safeMode', false), false);
 });
 
-function renderDay(now, { classic = false, mods = [], hour = { Start: 535, Duration: 45 }, atoms } = {}) {
+function renderDay(now, { classic = false, mods = [], hour = { Start: 535, Duration: 45 }, atoms, setup = noop } = {}) {
   const { BK, load } = app(now);
   BK.uiStyle.current = () => classic ? 'classic' : 'modern';
   for (const id of mods) BK.settings['mod.' + id] = true;
   BK.profile.name = 'Private student';
   const node = (tag, attrs, ...children) => ({ ...attrs, tag, children, hidden: false,
     append(...items) { children.push(...items); }, appendChild(item) { children.push(item); }, contains: () => false,
+    replaceChildren(...items) { children.splice(0, children.length, ...items); },
     set textContent(value) { children.length = 0; if (value) children.push(value); } });
   const find = (el, cls) => el && (el.class === cls ? el : el.children?.flat().map(x => find(x, cls)).find(Boolean));
   BK.util.h = node;
   BK.ui.iconButton = noop;
   BK.ui.icon = noop;
   BK.ui.tileGrid = () => node('div');
+  BK.ui.swipe = noop;
+  BK.ui.button = o => node('button', { class: 'btn', label: o.label });
+  BK.sanitize = { toText: s => s };
   BK.ui.tag = label => node('span', { class: 'tag' }, BK.t(label));
   BK.api.peek = async () => null;
   load('views/mods');
@@ -543,12 +547,13 @@ function renderDay(now, { classic = false, mods = [], hour = { Start: 535, Durat
       { HourId: 4, Change: { ChangeType: 'Canceled' } }, { HourId: 4, SubjectId: 'M', RoomId: 'R' }] },
     { Date: '2026-09-30', DayDescription: 'Volno', DayType: 'Holiday' },
     { Date: '2026-10-01', Atoms: [{ HourId: 4, SubjectId: 'M' }] } ] });
+  setup(BK);
   let render;
   BK.route = (_, def) => { render = def.render; };
   load('views/home');
   const root = node('main');
   render(root);
-  return cls => find(root, cls);
+  return Object.assign(cls => find(root, cls), { again() { const el = node('main'); render(el); return cls => find(el, cls); } });
 }
 
 test('the next lesson skips cancellations and preserves the original overlapping atom index', () => {
@@ -562,6 +567,82 @@ test('the next lesson skips cancellations and preserves the original overlapping
   assert.equal(find('db-empty').children[0], 'Volno');
 });
 
+test('Today names a planned test, the substitute and the end of school', () => {
+  const atoms = [
+    { HourId: 1, Start: 535, Duration: 45, SubjectId: 'M', PlannedClasification: { Description: 'rovnice' } },
+    { HourId: 2, Start: 600, Duration: 45, SubjectId: 'M', TeacherId: 'T', Change: { ChangeType: 'Substitution', Description: 'Zastupuje' } },
+    { HourId: 3, Start: 655, Duration: 45, SubjectId: 'M', Change: { ChangeType: 'Canceled' }, PlannedClasification: { Description: 'nic' } }];
+  const setup = BK => {
+    const load = BK.load;
+    BK.load = (spec, render) => load(spec, tt => render({ ...tt, Teachers: [{ Id: 'T', Name: 'Jan Novák' }] }));
+  };
+  const find = renderDay('2026-09-29T08:45:00', { atoms, setup });
+  assert.equal(find('db-test').children[0], 'Písemka: rovnice');
+  const text = x => typeof x === 'string' ? x : (x?.children || []).flat().map(text).join('');
+  assert.equal(text(find('db-row').children[1].children[1]), 'Substitution · Zastupuje · Jan Novák');
+  assert.equal(find('db-finish'), undefined);
+  assert.equal(text(find('db-row db-finish')), '10:45End of school');
+  assert.equal(renderDay('2026-09-29T10:10:00', { atoms, setup })('db-row db-finish'), undefined);
+  assert.equal(renderDay('2026-09-29T08:45:00', { atoms, setup, mods: ['privacy'] })('db-test'), undefined);
+});
+
+test('a jump to the next school day says how far away it is', () => {
+  assert.equal(renderDay('2026-09-29T17:00:00')('db-when').children[1].children[0], 'In 2 days');
+});
+
+test('without a saved week Today draws the regular one, but only for a single cycle and no answer', async () => {
+  const permanent = { Hours: [{ Id: 4, Start: 535, Duration: 45 }], Subjects: [{ Id: 'M', Name: 'Matematika' }], Days: [{ DayOfWeek: 2, Atoms: [{ HourId: 4, SubjectId: 'M' }] }] };
+  let t;
+  const open = async (data, err) => {
+    const find = renderDay('2026-09-29T08:45:00', { setup(BK) {
+      t = BK.t;
+      BK.api.peek = async (method, path) => path === BK.Q.permanent.path && data ? { data } : null;
+      BK.load = (spec, render, opts) => opts.error(err, false);
+    } });
+    await new Promise(setImmediate);
+    return find;
+  };
+  const regular = await open(permanent, { offline: true });
+  assert.equal(regular('db-note').children[0], t('Stálý rozvrh. Změny a volné dny nejsou známé.'));
+  assert.match(regular('db-next').href, /2026-09-29/);
+  const cycles = await open({ ...permanent, Cycles: [{ Id: 1 }, { Id: 2 }] }, { offline: true });
+  assert.equal(cycles('db-next'), undefined);
+  assert.equal(cycles('home-missing').children.map(b => b.label).join(), 'Obnovit data,Otevřít stálý rozvrh');
+  const failed = await open(permanent, { status: 500 });
+  assert.equal(failed('db-note'), undefined);
+  assert.equal(failed('home-missing').children.filter(Boolean).length, 1);
+});
+
+test('the next visit to Today starts with the timetable already drawn', () => {
+  const find = renderDay('2026-09-29T08:45:00', { setup(BK) {
+    const load = BK.load;
+    let calls = 0;
+    BK.updateBadges = noop;
+    BK.load = (spec, render) => { if (++calls <= 2) load(spec, render); };
+  } });
+  assert.ok(find('db-next'));
+  assert.ok(find.again()('db-next'));
+});
+
+test('a task finished on Homework is gone from the first frame of Today', async () => {
+  let app;
+  const list = Finished => ({ Homeworks: [{ ID: 'h', DateEnd: '2026-09-30', Finished, Subject: { Name: 'Matematika' } }] });
+  const find = renderDay('2026-09-29T08:45:00', { setup(BK) {
+    app = BK;
+    let calls = 0;
+    BK.themes.family = () => 'daybook';
+    BK.dashboardModules = () => [{ id: 'homework' }];
+    BK.updateBadges = noop;
+    BK.komens = { waiting: () => 0 };
+    BK.load = (spec, render) => { if (++calls <= 3) render(spec.path === BK.Q.homeworks().path ? list(false) : {}); };
+    BK.api.peek = async (method, path) => path === BK.Q.homeworks().path ? { data: list(true) } : null;
+  } });
+  assert.ok(find('db-recent'));
+  app.events.emit('setting', { key: 'homework.pending.alice' });
+  await new Promise(setImmediate);
+  assert.equal(find.again()('db-recent'), undefined);
+});
+
 test('home shows lesson progress in either layout and hides the link in safe mode', () => {
   const now = '2026-09-29T09:10:00';
   for (const classic of [false, true]) {
@@ -570,6 +651,10 @@ test('home shows lesson progress in either layout and hides the link in safe mod
     assert.equal(link.children[1], '33% · 15 of 45 min elapsed');
     assert.equal(renderDay(now, { classic, mods: ['schoolProgress', 'safeMode'] })('hd-school'), undefined);
   }
+});
+
+test('a weekend missing from a loaded week means no lessons, not a failed timetable', () => {
+  assert.equal(renderDay('2026-10-03T09:00:00', { mods: ['schoolProgress'] })('hd-school').children[1], 'No lessons');
 });
 
 test('a school week without weekend atoms still allows browsing Saturday and returning to the live lesson', () => {
