@@ -253,9 +253,12 @@
     });
   };
 
+  var savedRights = Promise.resolve();
+
   function startSession() {
     var session = BK.session;
-    return loadUser(false).then(function (loaded) {
+    savedRights = loadUser(false);
+    return savedRights.then(function (loaded) {
       if (loaded) return BK.updateBadges(false);
     }).then(function () {
       if (session !== BK.session || (navigator.onLine === false && BK.user.data)) return;
@@ -411,7 +414,12 @@
     else BK.ui.toast(BK.t('Účet se nepodařilo přepnout.'));
   };
 
-  BK.onRoute = function (route) { BK.openRoute(route); };
+  // The home screen shortcut says '#/komens' and lands where the Messages tab does. A cold start is still reading the rights.
+  BK.onRoute = function (route) {
+    if (route !== '#/komens') return BK.openRoute(route);
+    function open() { BK.openRoute(BK.messagesRoute()); }
+    savedRights.then(open, open);
+  };
 
   window.addEventListener('online', function () {
     BK.events.emit('online');

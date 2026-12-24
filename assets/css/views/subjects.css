@@ -388,6 +388,7 @@ html[data-ui="modern"] :is(.subj-real, .subj-abbr, .subj-none, .teach-over, .tea
 
 html[data-ui="modern"] body:has(.view .teach-list) { --bg: var(--paper); }
 html[data-ui="modern"] .teach-list { gap: 12px; }
+html[data-ui="modern"] .teach-head { margin-top: 8px; }
 html[data-ui="modern"] .teach-card.card { margin: 0; border-radius: 0; background: transparent; }
 html[data-ui="modern"] .teach-card + .section { margin-top: 10px; }
 html[data-ui="modern"] .teach-tile { padding: 14px var(--gutter); gap: 6px 12px; }

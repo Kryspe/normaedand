@@ -294,6 +294,7 @@ html[data-ui="modern"] body:has(.view.homework) { --bg: var(--paper); }
 html[data-ui="modern"] body:has(.view.homework) .bar-row:not(:has(> .actions > :nth-child(4))) .bar-text { flex: 1 1 120px; order: 0; }
 html[data-ui="modern"] .homework .hw-list { gap: 0; }
 html[data-ui="modern"] .homework .hw-offline {
+  margin-top: 8px;
   background: none;
   padding: 0;
   color: var(--text-2);

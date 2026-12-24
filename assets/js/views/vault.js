@@ -273,7 +273,7 @@
 
   BK.mods.add('offlineVault', 'tools', 'OfflineVault', [
     'Uložte jednotlivé přílohy nebo je stahujte automaticky z vybraných složek Komens a domácích úkolů.',
-    'Keep individual attachments offline or download them automatically from selected Komens folders and homework.',
+    'Keep individual attachments offline or download them automatically from selected message folders and homework.',
     'Зберігайте вкладення окремо або автоматично завантажуйте їх із вибраних папок Komens та домашніх завдань.',
     'Lưu từng tệp đính kèm hoặc tự động tải từ thư mục Komens và bài tập đã chọn.'
   ], render);

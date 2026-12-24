@@ -25,7 +25,7 @@
     'Zbývá dní: {n}': ['{n} days left', 'Залишилось днів: {n}', 'Còn {n} ngày'],
     'Moje': ['Mine', 'Моє', 'Của tôi'],
     'Co je potřeba udělat': ['What needs doing', 'Що треба зробити', 'Việc cần làm'],
-    'Zůstane jen v tomto telefonu. Bez upozornění.': ['Stays on this phone. No reminder.', 'Лише на цьому телефоні. Без нагадування.', 'Chỉ lưu trên điện thoại này. Không nhắc nhở.'],
+    'Zůstane jen v tomto telefonu. Bez upozornění.': ['Stays only on this phone. No reminder.', 'Лише на цьому телефоні. Без нагадування.', 'Chỉ lưu trên điện thoại này. Không nhắc nhở.'],
     'Smazat položku?': ['Delete this item?', 'Видалити запис?', 'Xóa mục này?']
   };
   Object.keys(labels).forEach(function (key) {

@@ -21,7 +21,7 @@
     "Graf vyžaduje známky alespoň ze dvou dnů.": { en: "The chart needs marks on at least two dates.", uk: "Для графіка потрібні оцінки принаймні за два дні.", vi: "Cần điểm của ít nhất hai ngày để vẽ biểu đồ." },
     "Žádné číselné známky s kladnou váhou.": { en: "No numeric marks with positive weights.", uk: "Немає числових оцінок із додатною вагою.", vi: "Chưa có điểm số có trọng số dương." },
     "Výhled na pololetí": { en: "Semester outlook", uk: "Прогноз на семестр", vi: "Dự báo học kỳ" },
-    "Odhad z dosavadních známek. O výsledné známce rozhoduje učitel.": { en: "Estimate from marks so far. The teacher decides the final grade.", uk: "Оцінка за наявними оцінками. Підсумкову оцінку ставить учитель.", vi: "Ước tính từ điểm hiện có. Giáo viên quyết định điểm cuối." },
+    "Odhad z dosavadních známek. O výsledné známce rozhoduje učitel.": { en: "Estimate from marks so far. The teacher decides the final mark.", uk: "Прогноз за наявними оцінками. Підсумкову оцінку ставить учитель.", vi: "Ước tính từ điểm hiện có. Giáo viên quyết định điểm cuối." },
     "Ještě jedna 1 s váhou {w} a vyjde {g}": { en: "One more 1 with weight {w} makes it a {g}", uk: "Ще одна 1 з вагою {w}, і вийде {g}", vi: "Thêm một điểm 1 hệ số {w} sẽ thành {g}" },
     "Ještě dvě 1 s váhou {w} a vyjde {g}": { en: "Two more 1s with weight {w} make it a {g}", uk: "Ще дві 1 з вагою {w}, і вийде {g}", vi: "Thêm hai điểm 1 hệ số {w} sẽ thành {g}" },
     "Nezapočítané předměty: {n}": { en: "Subjects not included: {n}", uk: "Не враховано предметів: {n}", vi: "Môn chưa tính: {n}" },

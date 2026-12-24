@@ -52,9 +52,10 @@
   }
 
   // Messages open on the inbox. Its switcher leads to the other boxes.
-  function dockRoute(m) {
-    return m.id === 'komens' && BK.uiStyle.current() === 'modern' && BK.user.hasRight('Komens', 'ShowReceivedMessages') ? '#/komens/prijate' : m.route;
-  }
+  BK.messagesRoute = function () {
+    return BK.uiStyle.current() === 'modern' && BK.user.hasRight('Komens', 'ShowReceivedMessages') ? '#/komens/prijate' : '#/komens';
+  };
+  function dockRoute(m) { return m.id === 'komens' ? BK.messagesRoute() : m.route; }
 
   function dock() {
     var nav = document.getElementById('dock');

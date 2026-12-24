@@ -69,10 +69,10 @@
     if (all.length && !specs.length) return null;
     var found = (await Promise.all(specs.map(saved))).filter(function (r) { return r && r.ts; });
     var full = found.length > 0 && found.length === specs.length;
-    var oldest = Math.min.apply(null, found.map(function (r) { return r.ts; }));
+    var age = u.fmtRel(Math.min.apply(null, found.map(function (r) { return r.ts; })));
     return ui.row({ icon: full ? 'circle-check' : 'alert-circle', iconColor: full ? '--accent' : '--text-3', title: t(title),
       meta: !found.length ? t('Zatím nestaženo') :
-        (count ? t(count, { n: found.length, m: specs.length }) + ' · ' : '') + u.fmtRel(oldest) });
+        count ? t(count, { n: found.length, m: specs.length }) + ' · ' + age : age.charAt(0).toUpperCase() + age.slice(1) });
   }
 
   async function savedRows() {

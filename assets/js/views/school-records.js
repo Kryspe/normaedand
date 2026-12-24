@@ -586,7 +586,7 @@
 
   BK.mods.add(id, 'grades', 'Školní záznamy', [
     'Uchovejte známky, vysvědčení, absenci a zprávy Komens i po změně pololetí. Volitelně můžete zaznamenávat svou aktivitu v aplikaci.',
-    'Keep marks, report cards, attendance and Komens messages across terms. You can also log your own activity in Normædand.',
+    'Keep marks, report cards, attendance and messages across terms. You can also log your own activity in Normædand.',
     'Зберігайте оцінки, табелі, відвідування та повідомлення Komens за різні семестри. За бажанням записуйте свої дії в Normædand.',
     'Lưu điểm, học bạ, chuyên cần và tin nhắn Komens qua các học kỳ. Bạn cũng có thể ghi lại hoạt động của mình trong Normædand.'
   ], render);

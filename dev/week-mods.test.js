@@ -254,7 +254,7 @@ test('a week nobody saved falls back to the permanent timetable only without an 
     fetch: async () => { throw error; } });
   const offline = { offline: true };
   const app = await open(perm, offline);
-  assert.match(line(app), /^Regular timetable/);
+  assert.match(line(app), /^Permanent timetable/);
   assert.equal(app.root.querySelectorAll('.v-normal').length, 1);
   assert.equal(app.root.querySelector('.f-homework'), undefined);
   // the school answers again
