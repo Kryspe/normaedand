@@ -11,6 +11,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use ureq::config::RedirectAuthHeaders;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
+use ureq::unversioned::resolver::DefaultResolver;
+use ureq::unversioned::transport::{ConnectionDetails, Connector, DefaultConnector};
 
 use crate::{canon, now_ms, sha256_hex};
 
@@ -132,6 +134,26 @@ pub fn send(transport: &dyn Transport, req: &Request) -> Result<Response, NetErr
     transport.execute(req)
 }
 
+/// A web page where data belongs: maintenance, a redirect to a login form or a filtering network.
+pub(crate) fn is_page(text: &str) -> bool {
+    text.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}').starts_with('<')
+}
+
+pub(crate) const UNREADABLE: &str = "network: unreadable answer";
+
+// A failure in here, TLS handshake included, comes before the first byte of the request.
+#[derive(Debug)]
+struct Dial(DefaultConnector);
+
+impl Connector for Dial {
+    type Out = <DefaultConnector as Connector>::Out;
+
+    fn connect(&self, details: &ConnectionDetails, chained: Option<()>) -> Result<Option<Self::Out>, ureq::Error> {
+        self.0.connect(details, chained)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::ConnectionRefused, e.to_string()).into())
+    }
+}
+
 pub struct HttpTransport {
     agent: ureq::Agent,
 }
@@ -142,19 +164,24 @@ impl HttpTransport {
     }
 
     pub fn new() -> Self {
+        Self::with(true)
+    }
+
+    fn with(https_only: bool) -> Self {
         let config = ureq::Agent::config_builder()
+            .timeout_resolve(Some(Duration::from_secs(10)))
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_recv_response(Some(Duration::from_secs(30)))
             .timeout_recv_body(Some(Duration::from_secs(30)))
             .timeout_send_body(Some(Duration::from_secs(30)))
             .http_status_as_error(false)
-            .https_only(true)
+            .https_only(https_only)
             .max_redirects(5)
             .redirect_auth_headers(RedirectAuthHeaders::SameHost)
             .user_agent("Baka")
             .tls_config(Self::tls())
             .build();
-        HttpTransport { agent: config.into() }
+        HttpTransport { agent: ureq::Agent::with_parts(config, Dial(DefaultConnector::default()), DefaultResolver::default()) }
     }
 }
 
@@ -170,7 +197,12 @@ impl Transport for HttpTransport {
         for (k, v) in &req.headers {
             builder = builder.header(k.as_str(), v.as_str());
         }
+        let write = is_write(&req.method, fixture_path(&req.url).split('?').next().unwrap_or(""));
         let result = match &req.body {
+            // A redirected write arrives as a GET at best, and a failed second hop would look like it never left.
+            Some(body) if write => builder
+                .body(body.as_slice())
+                .map(|r| self.agent.run(self.agent.configure_request(r).max_redirects(0).build())),
             Some(body) => builder.body(body.as_slice()).map(|r| self.agent.run(r)),
             None => builder.body(()).map(|r| self.agent.run(r)),
         };
@@ -180,6 +212,9 @@ impl Transport for HttpTransport {
             Err(e) => return Err(NetError::Network(format!("bad request: {e}"))),
         };
         let status = resp.status().as_u16();
+        if write && (300..400).contains(&status) {
+            return Err(NetError::Network(format!("write redirected {status}")));
+        }
         let headers = resp
             .headers()
             .iter()
@@ -533,5 +568,53 @@ mod tests {
         assert!(api_url(b, "/api/3x").is_err());
         assert!(api_url(b, "central:/api/v1/Emergency/Status").is_err());
         assert!(api_url("http://skola.example", "/api/3").is_err());
+    }
+
+    fn answer_once(answer: String) -> (String, std::thread::JoinHandle<Vec<u8>>) {
+        use std::io::Read;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/api/3/komens/message", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let mut stream = listener.accept().unwrap().0;
+            let mut seen = Vec::new();
+            let mut buf = [0; 1024];
+            while !seen.ends_with(b"{}") && !seen.starts_with(b"GET") {
+                match stream.read(&mut buf).unwrap() {
+                    0 => break,
+                    n => seen.extend_from_slice(&buf[..n]),
+                }
+            }
+            stream.write_all(answer.as_bytes()).unwrap();
+            seen
+        });
+        (url, server)
+    }
+
+    // The outbox resends after Unreachable, so a request the school has read must never end up there.
+    #[test]
+    fn a_connection_dropped_after_the_request_is_not_unreachable() {
+        let (url, server) = answer_once(String::new());
+        let err = HttpTransport::with(false).execute(&Request::new("POST", &url).body(b"{}".to_vec())).unwrap_err();
+        assert!(server.join().unwrap().ends_with(b"{}"));
+        assert!(!matches!(err, NetError::Unreachable(_) | NetError::Offline), "{err:?}");
+    }
+
+    #[test]
+    fn a_write_redirected_to_a_dead_host_is_not_unreachable() {
+        let redirect = "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:1/\r\nContent-Length: 0\r\n\r\n";
+        let (url, server) = answer_once(redirect.into());
+        let err = HttpTransport::with(false).execute(&Request::new("POST", &url).body(b"{}".to_vec())).unwrap_err();
+        assert!(server.join().unwrap().ends_with(b"{}"));
+        assert!(!matches!(err, NetError::Unreachable(_) | NetError::Offline), "{err:?}");
+        let (url, server) = answer_once(redirect.into());
+        let err = HttpTransport::with(false).execute(&Request::new("GET", &url)).unwrap_err();
+        server.join().unwrap();
+        assert!(matches!(err, NetError::Unreachable(_)), "reads still follow redirects: {err:?}");
+    }
+
+    #[test]
+    fn web_pages_are_told_from_data() {
+        assert!(is_page("\u{feff}\r\n <!DOCTYPE html>") && is_page("<html>"));
+        assert!(!is_page("") && !is_page(" {\"a\":\"<b>\"}") && !is_page("\"<p>\""));
     }
 }
